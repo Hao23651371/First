@@ -6,6 +6,8 @@ import { fetchProductsServer } from '@/lib/api';
 
 export const revalidate = 60;
 
+const HOME_LOCAL_IMAGES = ['/images/TaoMy.png', '/images/OiLe.png', '/images/Chuoi.png', '/images/Bo.png'] as const;
+
 async function BestSellerProducts() {
   const { products, error } = await fetchProductsServer();
 
@@ -27,8 +29,13 @@ async function BestSellerProducts() {
 
   return (
     <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-4">
-      {products.map((item) => (
-        <ProductCard key={item.id} name={item.name} price={item.price} image={item.image} />
+      {products.map((item, index) => (
+        <ProductCard
+          key={item.id}
+          name={item.name}
+          price={item.price}
+          image={HOME_LOCAL_IMAGES[index % HOME_LOCAL_IMAGES.length]}
+        />
       ))}
     </div>
   );
