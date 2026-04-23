@@ -5,4 +5,9 @@ export type Product = {
   unit: string;
   image: string;
   rating?: number;
+  isBestSeller?: boolean;
+  category?: 'tropical' | 'citrus' | 'berries' | 'melon' | 'imported';
+  isOnSale?: boolean;
+  isNewArrival?: boolean;
+  isOrganic?: boolean;
 };
