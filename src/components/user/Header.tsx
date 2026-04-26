@@ -1,8 +1,9 @@
 "use client";
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useCartCount } from '@/store/hooks';
+import { useAppStore } from '@/store/store';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Trang chủ' },
@@ -12,9 +13,62 @@ const NAV_ITEMS = [
   { href: '/contact', label: 'Liên hệ' },
 ];
 
+function normalizeText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function formatCartItemName(name: string): string {
+  if (!name) {
+    return name;
+  }
+
+  // Keep names that already contain Vietnamese accents unchanged.
+  if (/[\u00C0-\u024F\u1E00-\u1EFF]/.test(name)) {
+    return name;
+  }
+
+  const normalized = normalizeText(name);
+
+  const phraseMap: Array<{ pattern: RegExp; replacement: string }> = [
+    { pattern: /\btao\b/g, replacement: 'Táo' },
+    { pattern: /\bcam\b/g, replacement: 'Cam' },
+    { pattern: /\bchuoi\b/g, replacement: 'Chuối' },
+    { pattern: /\bxoai\b/g, replacement: 'Xoài' },
+    { pattern: /\bnho\b/g, replacement: 'Nho' },
+    { pattern: /\bdua\b/g, replacement: 'Dứa' },
+    { pattern: /\bviet\s+quat\b/g, replacement: 'Việt quất' },
+    { pattern: /\bdau\s+tay\b/g, replacement: 'Dâu tây' },
+    { pattern: /\bthanh\s+long\b/g, replacement: 'Thanh long' },
+    { pattern: /\ble\b/g, replacement: 'Lê' },
+    { pattern: /\bkiwi\b/g, replacement: 'Kiwi' },
+    { pattern: /\bkhong\s+hat\b/g, replacement: 'không hạt' },
+    { pattern: /\bda\s+lat\b/g, replacement: 'Đà Lạt' },
+    { pattern: /\bhan\s+quoc\b/g, replacement: 'Hàn Quốc' },
+    { pattern: /\bmy\b/g, replacement: 'Mỹ' },
+    { pattern: /\buc\b/g, replacement: 'Úc' },
+  ];
+
+  let formatted = normalized;
+  phraseMap.forEach(({ pattern, replacement }) => {
+    formatted = formatted.replace(pattern, replacement);
+  });
+
+  return formatted
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => (/[A-ZÀ-Ỵ]/.test(word[0]) ? word : word.charAt(0).toUpperCase() + word.slice(1)))
+    .join(' ');
+}
+
 export function Header() {
   const pathname = usePathname();
-  const cartCount = useCartCount();
+  const cartCount = useAppStore((state) => state.cartCount);
+  const cartItems = useAppStore((state) => state.cartItems);
+  const cartPreviewItems = cartItems.slice(0, 3);
+  const cartTotal = cartItems.reduce((total, item) => total + item.price, 0);
 
   const isActive = (href: string) => {
     if (href === '/') {
@@ -25,13 +79,22 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-neutral-200 bg-white">
-      <div className="border-b border-neutral-200 bg-neutral-100 px-4 py-1 text-xs text-neutral-500 md:px-6 lg:px-8">
-        Trang chủ
-      </div>
+    <header className="sticky top-0 z-50 border-b border-neutral-200 bg-white/95 backdrop-blur">
       <div className="flex items-center justify-between gap-4 px-4 py-4 md:px-6 lg:px-8">
         <div className="flex items-center gap-8">
-          <h1 className="text-4xl font-semibold leading-none text-green-700">Fresh Fruit</h1>
+          <Link href="/" className="flex items-center gap-3">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[linear-gradient(135deg,#ffcb57_0%,#ff8d2a_100%)] shadow-[0_10px_20px_rgba(255,141,42,0.18)]">
+              <svg viewBox="0 0 24 24" className="h-6 w-6 text-white" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                <circle cx="12" cy="12.5" r="6.5" />
+                <path d="M12 6c1.6-2.4 3.8-3.7 6.5-3.9-.4 2.8-1.8 4.9-4.4 6.4" />
+                <path d="M10.5 9.2c1.5 1.4 3.8 2.3 6.8 2.7" />
+              </svg>
+            </span>
+            <span className="flex flex-col leading-none">
+              <span className="text-4xl font-black tracking-tight text-green-700">Fresh Fruit</span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.28em] text-neutral-400">Trái cây tươi</span>
+            </span>
+          </Link>
           <nav className="hidden items-center gap-8 text-xl font-medium text-neutral-800 lg:flex">
             {NAV_ITEMS.map((item) => {
               const active = isActive(item.href);
@@ -54,7 +117,7 @@ export function Header() {
           <div className="relative hidden md:block">
             <input
               type="search"
-              placeholder="Search"
+              placeholder="Tìm kiếm sản phẩm..."
               className="h-11 w-72 rounded-full border border-neutral-300 bg-neutral-50 pl-5 pr-12 text-base text-neutral-700 outline-none transition focus:border-green-600"
               aria-label="Search"
             />
@@ -82,16 +145,56 @@ export function Header() {
             </svg>
           </Link>
 
-          <Link href="/products" aria-label="Giỏ hàng" className="relative text-neutral-600 transition hover:text-neutral-900">
-            <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <circle cx="9" cy="20" r="1.6" />
-              <circle cx="18" cy="20" r="1.6" />
-              <path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 8H7" />
-            </svg>
-            <span className="absolute -right-2 -top-1 grid h-5 w-5 place-items-center rounded-full bg-green-600 text-xs font-semibold text-white">
-              {cartCount}
-            </span>
-          </Link>
+          <div className="group relative">
+            <Link href="/cart" aria-label="Giỏ hàng" className="relative block text-neutral-600 transition hover:text-neutral-900">
+              <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <circle cx="9" cy="20" r="1.6" />
+                <circle cx="18" cy="20" r="1.6" />
+                <path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.5L22 8H7" />
+              </svg>
+              <span className="absolute -right-2 -top-1 grid h-5 w-5 place-items-center rounded-full bg-green-600 text-xs font-semibold text-white">
+                {cartCount}
+              </span>
+            </Link>
+
+            {cartItems.length > 0 && (
+              <div className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-[320px] translate-y-1 rounded-2xl border border-[#dce8d6] bg-[#f2f8ef]/95 p-3 shadow-[0_18px_38px_rgba(32,90,45,0.22)] opacity-0 transition duration-200 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100">
+                <p className="mb-2 text-xs font-semibold text-neutral-700">
+                  Giỏ hàng của bạn ({cartItems.length} mặt hàng)
+                </p>
+
+                <div className="space-y-2">
+                  {cartPreviewItems.map((item) => {
+                    const displayName = formatCartItemName(item.name);
+
+                    return (
+                    <div key={`${item.id}-${item.source}`} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-white/85 px-2 py-1.5">
+                      <div className="relative h-8 w-8 overflow-hidden rounded-full border border-[#d5e4ce] bg-white">
+                        <Image src={item.image} alt={displayName} fill unoptimized sizes="32px" className="object-cover" />
+                      </div>
+                      <p className="line-clamp-1 text-xs font-medium text-neutral-800">{displayName}</p>
+                      <p className="text-xs font-semibold text-neutral-700">{item.price.toLocaleString('vi-VN')}đ</p>
+                    </div>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-2 flex items-center justify-between rounded-lg bg-white/80 px-2 py-1.5 text-sm font-semibold text-neutral-800">
+                  <span>Tạm tính:</span>
+                  <span>{cartTotal.toLocaleString('vi-VN')}đ</span>
+                </div>
+
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <Link href="/cart" className="rounded-full bg-[#9fc08f] px-3 py-1.5 text-center text-xs font-semibold text-[#204d2f] transition hover:bg-[#90b47f]">
+                    Xem giỏ hàng
+                  </Link>
+                  <Link href="/cart" className="rounded-full bg-[#5ea964] px-3 py-1.5 text-center text-xs font-semibold text-white transition hover:bg-[#4f9b56]">
+                    Thanh toán
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </header>

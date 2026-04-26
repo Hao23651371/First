@@ -1,4 +1,4 @@
-const FALLBACK_PRODUCT_IMAGE = '/images/TaoMy.png';
+const FALLBACK_PRODUCT_IMAGE = 'https://images.unsplash.com/photo-1579613832125-5d34a13ffe2a?auto=format&fit=crop&w=1200&q=80';
 
 export function normalizeImageUrl(image: unknown): string {
   if (typeof image !== 'string' || !image.trim()) {
@@ -6,7 +6,7 @@ export function normalizeImageUrl(image: unknown): string {
   }
 
   if (image.startsWith('/')) {
-    return image;
+    return FALLBACK_PRODUCT_IMAGE;
   }
 
   try {

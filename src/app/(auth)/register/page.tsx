@@ -39,7 +39,7 @@ export default function RegisterPage() {
 
   return (
     <AuthSplitLayout
-      imageSrc="/images/Bo.png"
+      imageSrc="https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=1200&q=80"
       badge="100% Tuoi Ngon & Tu Nhien"
       title="Chao mung ban den voi Fresh Fruit"
       description="Dang ky de luu don hang, theo doi khuyen mai va nhan uu dai danh rieng cho thanh vien."

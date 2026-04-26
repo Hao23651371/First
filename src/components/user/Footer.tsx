@@ -1,41 +1,76 @@
 export function Footer() {
   return (
-    <footer className="mt-16 border-t bg-[#edf5ee] text-slate-800">
-      <div className="mx-auto max-w-7xl px-8 py-10">
-        <div className="grid gap-8 md:grid-cols-3">
-          <div>
-            <h3 className="mb-4 text-xl font-bold">Fresh Fruit</h3>
-            <p className="max-w-sm text-sm text-slate-600">
-              Trái cây tươi ngon, giao diện rõ ràng và sẵn sàng mở rộng cho các module tiếp theo.
-            </p>
+    <footer className="mt-16 border-t border-[#e8ddc7] bg-[linear-gradient(180deg,#17321f_0%,#11212b_100%)] text-white">
+      <div className="mx-auto max-w-7xl px-6 py-12 sm:px-8 lg:px-10">
+        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-2xl font-black">Fresh Fruit</h3>
+              <p className="mt-2 max-w-sm text-sm text-white/72">
+                Trái cây tươi tuyển chọn, giao diện sáng sủa, giàu cảm hứng và luôn sẵn sàng cho những ưu đãi mỗi ngày.
+              </p>
+            </div>
+            <div className="space-y-2 text-sm text-white/72">
+              <p>Hotline: 1900 123 456</p>
+              <p>Email: hello@freshfruit.vn</p>
+              <p>Địa chỉ: 12 Đường Mùa Hè, Quận 7, TP. Hồ Chí Minh</p>
+            </div>
           </div>
 
           <div>
-            <h4 className="mb-4 text-lg font-semibold">Quick Links</h4>
-            <ul className="space-y-2 text-sm text-slate-600">
+            <h4 className="mb-4 text-lg font-semibold">Liên kết</h4>
+            <ul className="space-y-3 text-sm text-white/72">
               <li>Trang chủ</li>
               <li>Sản phẩm</li>
-              <li>Đăng nhập</li>
+              <li>Khuyến mãi</li>
+              <li>Cẩm nang trái cây</li>
             </ul>
           </div>
 
           <div>
-            <h4 className="mb-4 text-lg font-semibold">Newsletter</h4>
-            <div className="flex overflow-hidden rounded-full bg-white shadow-sm">
-              <input
-                type="email"
-                placeholder="Nhập email của bạn"
-                className="min-w-0 flex-1 px-4 py-3 text-sm outline-none"
-              />
-              <button className="bg-orange-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-orange-600">
-                Subscribe
-              </button>
+            <h4 className="mb-4 text-lg font-semibold">Hỗ trợ</h4>
+            <ul className="space-y-3 text-sm text-white/72">
+              <li>Câu hỏi thường gặp</li>
+              <li>Chính sách vận chuyển</li>
+              <li>Chính sách đổi trả</li>
+              <li>Điều khoản sử dụng</li>
+            </ul>
+          </div>
+
+          <div className="space-y-4">
+            <h4 className="text-lg font-semibold">Kết nối</h4>
+            <div className="flex gap-3">
+              <a
+                href="#"
+                aria-label="Facebook"
+                className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/10 text-white transition hover:-translate-y-0.5 hover:bg-white/15"
+              >
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+                  <path d="M13.5 22v-7h2.4l.4-3h-2.8V9.4c0-.9.3-1.5 1.6-1.5h1.4V5.2c-.8-.1-1.8-.2-2.7-.2-2.7 0-4.4 1.6-4.4 4.6V12H7v3h2.4v7h4.1Z" />
+                </svg>
+              </a>
+              <a
+                href="#"
+                aria-label="Instagram"
+                className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/10 text-white transition hover:-translate-y-0.5 hover:bg-white/15"
+              >
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <rect x="4" y="4" width="16" height="16" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="17" cy="7" r="1" fill="currentColor" stroke="none" />
+                </svg>
+              </a>
+            </div>
+
+            <div className="rounded-[22px] border border-white/10 bg-white/8 p-4 text-sm text-white/75">
+              <p className="font-semibold text-white">Nhận tin khuyến mãi</p>
+              <p className="mt-1">Cập nhật ưu đãi trái cây tươi, voucher mới và combo theo mùa.</p>
             </div>
           </div>
         </div>
 
-        <div className="mt-10 border-t border-slate-200 pt-6 text-center text-sm text-slate-500">
-          © Copyright 2026 Fresh Fruit. All rights reserved.
+        <div className="mt-10 border-t border-white/10 pt-6 text-center text-sm text-white/55">
+          © 2026 Fresh Fruit. Tất cả quyền được bảo lưu.
         </div>
       </div>
     </footer>

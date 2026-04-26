@@ -2,34 +2,23 @@
 
 import { SiteShell } from '@/components/user/SiteShell';
 import { ProductCard } from '@/components/user/ProductCard';
-import { PRODUCTS_MOCK } from '@/utils/mockData';
-import { useState } from 'react';
+import { layAnhSanPham } from '@/data/san-pham/anh-san-pham';
+import { SAN_PHAM_MOCK, getMoTaNganSanPham } from '@/data/san-pham/du-lieu-san-pham';
+import { taoDuLieuCartTrangSanPham } from '@/data/gio-hang/san-pham/du-lieu-cart-trang-san-pham';
+import { useAppStore } from '@/store/store';
+import { useEffect, useState } from 'react';
 
 const categoryOptions = [
   { value: 'all', label: 'Tất cả' },
-  { value: 'tropical', label: 'Trái Cây Nhiệt Đới' },
-  { value: 'citrus', label: 'Trái Cây Có Múi' },
-  { value: 'berries', label: 'Quả Mọng (Berries)' },
-  { value: 'melon', label: 'Dưa & Bí' },
-  { value: 'imported', label: 'Trái Cây Nhập Khẩu' },
+  { value: 'sale', label: 'Sale' },
+  { value: 'new', label: 'Mới nhất' },
+  { value: 'hot', label: 'HOT' },
+  { value: 'normal', label: 'Bình thường' },
 ] as const;
 
-const pricePoints = [
-  { value: '0', label: '0đ' },
-  { value: '30000', label: '30.000đ' },
-  { value: '50000', label: '50.000đ' },
-  { value: '80000', label: '80.000đ' },
-  { value: '100000', label: '100.000đ' },
-  { value: '150000', label: '150.000đ' },
-] as const;
+type TrangThaiTheSanPham = Exclude<(typeof categoryOptions)[number]['value'], 'all'>;
 
-const specialOptions = [
-  { value: 'sale', label: 'Đang Khuyến Mãi' },
-  { value: 'new', label: 'Hàng Mới Về' },
-  { value: 'organic', label: 'Organic' },
-] as const;
-
-const CATEGORY_DISPLAY: Record<NonNullable<(typeof categoryOptions)[number]['value']>, string> = {
+const CATEGORY_DISPLAY: Record<string, string> = {
   all: 'TẤT CẢ SẢN PHẨM',
   tropical: 'TRÁI CÂY NHIỆT ĐỚI',
   citrus: 'TRÁI CÂY CÓ MÚI',
@@ -38,31 +27,143 @@ const CATEGORY_DISPLAY: Record<NonNullable<(typeof categoryOptions)[number]['val
   imported: 'TRÁI CÂY NHẬP KHẨU',
 };
 
+function layNhomTrangThaiSanPham(product: (typeof SAN_PHAM_MOCK)[number]): TrangThaiTheSanPham {
+  if (product.isOnSale) return 'sale';
+  if (product.isBestSeller) return 'hot';
+  if (product.isNewArrival) return 'new';
+
+  return 'normal';
+}
+
+function khopDanhMucTrangThai(
+  selectedCategory: (typeof categoryOptions)[number]['value'],
+  product: (typeof SAN_PHAM_MOCK)[number]
+): boolean {
+  if (selectedCategory === 'all') return true;
+
+  return layNhomTrangThaiSanPham(product) === selectedCategory;
+}
+
+function phanTichGiaTriNhap(rawValue: string): { type: 'empty' | 'number' | 'invalid'; value?: number } {
+  const raw = rawValue.trim();
+
+  if (raw === '') {
+    return { type: 'empty' };
+  }
+
+  const normalized = raw.replace(/[.,\s]/g, '');
+  if (/^\d+$/.test(normalized)) {
+    return { type: 'number', value: Number(normalized) };
+  }
+
+  return { type: 'invalid' };
+}
+
+function getLoaiIchSanPham(name: string): string {
+  const normalized = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  if (normalized.includes('tao')) return 'Giàu vitamin C, chất xơ';
+  if (normalized.includes('cam')) return 'Giàu vitamin C, tăng đề kháng';
+  if (normalized.includes('buoi')) return 'Múi mọng, vị thanh mát';
+  if (normalized.includes('chuoi')) return 'Giàu kali, tốt cho tim mạch';
+  if (normalized.includes('viet quat') || normalized.includes('dau tay')) return 'Giàu chất chống oxy hóa';
+  if (normalized.includes('sau rieng')) return 'Đậm vị, thơm béo đặc trưng';
+  if (normalized.includes('mang cut')) return 'Ngọt dịu, hậu vị thanh';
+  if (normalized.includes('chom chom') || normalized.includes('vai')) return 'Vị ngọt mát, dễ ăn';
+  if (normalized.includes('dua hau') || normalized.includes('dua luoi')) return 'Mọng nước, giải nhiệt tốt';
+  if (normalized.includes('du du')) return 'Mềm thơm, dễ tiêu hóa';
+  if (normalized.includes('luu')) return 'Giàu polyphenol tự nhiên';
+  if (normalized.includes('bo sap')) return 'Béo mịn, giàu chất béo tốt';
+  if (normalized.includes('mit')) return 'Thơm nức, múi dày ngọt';
+  if (normalized.includes('na') || normalized.includes('man cau')) return 'Thịt quả mềm, ngọt thơm';
+  if (normalized.includes('dao')) return 'Hương thơm nhẹ, vị ngọt';
+  if (normalized.includes('chanh day')) return 'Chua thơm, giàu vitamin';
+  if (normalized.includes('nho')) return 'Hỗ trợ sức khỏe tim mạch';
+  if (normalized.includes('xoai')) return 'Bổ sung vitamin A, C';
+
+  const moTaNgan = [
+    'Tươi giòn, vị tự nhiên',
+    'Ngọt dịu, dễ thưởng thức',
+    'Mọng nước, thơm nhẹ',
+    'Hậu vị thanh mát',
+    'Chọn lọc chuẩn mỗi ngày',
+  ] as const;
+  const hash = normalized.split('').reduce((tong, kyTu) => tong + kyTu.charCodeAt(0), 0);
+
+  return moTaNgan[hash % moTaNgan.length];
+}
+
 export default function ProductsPage() {
+  const addSanPhamItem = useAppStore((state) => state.addSanPhamItem);
   const [selectedCategory, setSelectedCategory] = useState<(typeof categoryOptions)[number]['value']>('all');
   const [draftMinPrice, setDraftMinPrice] = useState<string>('');
   const [draftMaxPrice, setDraftMaxPrice] = useState<string>('');
   const [appliedMinPrice, setAppliedMinPrice] = useState<number>(0);
   const [appliedMaxPrice, setAppliedMaxPrice] = useState<number>(150000);
-  const [selectedSpecial, setSelectedSpecial] = useState<'' | 'sale' | 'new' | 'organic'>('');
+  const [priceNotice, setPriceNotice] = useState<string>('');
 
   const effectiveMinPrice = Math.min(appliedMinPrice, appliedMaxPrice);
   const effectiveMaxPrice = Math.max(appliedMinPrice, appliedMaxPrice);
 
-  const filteredProducts = PRODUCTS_MOCK.filter(
+  const filteredProducts = SAN_PHAM_MOCK.filter(
     (product) =>
-      (selectedCategory === 'all' || product.category === selectedCategory) &&
+      khopDanhMucTrangThai(selectedCategory, product) &&
       product.price >= effectiveMinPrice &&
-      product.price <= effectiveMaxPrice &&
-      (selectedSpecial === '' ||
-        (selectedSpecial === 'sale' && product.isOnSale) ||
-        (selectedSpecial === 'new' && product.isNewArrival) ||
-        (selectedSpecial === 'organic' && product.isOrganic))
+      product.price <= effectiveMaxPrice
   );
 
+  useEffect(() => {
+    if (!priceNotice) return;
+
+    const timeoutId = window.setTimeout(() => {
+      setPriceNotice('');
+    }, 2000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [priceNotice]);
+
   const handleApplyPrice = () => {
-    setAppliedMinPrice(draftMinPrice ? Number(draftMinPrice) : 0);
-    setAppliedMaxPrice(draftMaxPrice ? Number(draftMaxPrice) : 150000);
+    const minValue = phanTichGiaTriNhap(draftMinPrice);
+    const maxValue = phanTichGiaTriNhap(draftMaxPrice);
+
+    const laSaiDangMotChuMotSo =
+      (minValue.type === 'invalid' && maxValue.type === 'number') ||
+      (minValue.type === 'number' && maxValue.type === 'invalid');
+
+    if (laSaiDangMotChuMotSo) {
+      setPriceNotice('Không tìm thấy vì bạn chọn sai, vui lòng chọn lại giá.');
+      return;
+    }
+
+    if (minValue.type === 'invalid' || maxValue.type === 'invalid') {
+      setPriceNotice('Không tìm thấy vì bạn chọn sai, vui lòng chọn lại giá.');
+      return;
+    }
+
+    const nextMinPrice = minValue.type === 'number' ? minValue.value ?? 0 : 0;
+    const nextMaxPrice = maxValue.type === 'number' ? maxValue.value ?? 150000 : 150000;
+    const effectiveNextMin = Math.min(nextMinPrice, nextMaxPrice);
+    const effectiveNextMax = Math.max(nextMinPrice, nextMaxPrice);
+
+    setAppliedMinPrice(nextMinPrice);
+    setAppliedMaxPrice(nextMaxPrice);
+
+    const soSanPhamSauLoc = SAN_PHAM_MOCK.filter(
+      (product) =>
+        khopDanhMucTrangThai(selectedCategory, product) &&
+        product.price >= effectiveNextMin &&
+        product.price <= effectiveNextMax
+    ).length;
+
+    if (minValue.type === 'number' && maxValue.type === 'number' && soSanPhamSauLoc === 0) {
+      setPriceNotice('Không có sản phẩm.');
+      return;
+    }
+
+    setPriceNotice('');
   };
 
   const handleResetFilters = () => {
@@ -71,7 +172,7 @@ export default function ProductsPage() {
     setDraftMaxPrice('');
     setAppliedMinPrice(0);
     setAppliedMaxPrice(150000);
-    setSelectedSpecial('');
+    setPriceNotice('');
   };
 
   const isDefaultFilterState =
@@ -79,8 +180,7 @@ export default function ProductsPage() {
     draftMinPrice === '' &&
     draftMaxPrice === '' &&
     appliedMinPrice === 0 &&
-    appliedMaxPrice === 150000 &&
-    selectedSpecial === '';
+    appliedMaxPrice === 150000;
 
   return (
     <SiteShell>
@@ -106,8 +206,8 @@ export default function ProductsPage() {
                 <div className="space-y-3">
                   {categoryOptions.map((option) => {
                     const count = option.value === 'all'
-                      ? PRODUCTS_MOCK.length
-                      : PRODUCTS_MOCK.filter((product) => product.category === option.value).length;
+                      ? SAN_PHAM_MOCK.length
+                      : SAN_PHAM_MOCK.filter((product) => khopDanhMucTrangThai(option.value, product)).length;
                     const checked = selectedCategory === option.value;
 
                     return (
@@ -136,31 +236,21 @@ export default function ProductsPage() {
                 </h3>
                 <div className="space-y-3">
                   <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-                    <select
+                    <input
+                      type="text"
                       value={draftMinPrice}
                       onChange={(e) => setDraftMinPrice(e.target.value)}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700"
-                    >
-                      <option value="">Từ</option>
-                      {pricePoints.map((option) => (
-                        <option key={`min-${option.value}`} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Từ (vd: 30000)"
+                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 placeholder:text-gray-400"
+                    />
                     <span className="text-lg font-semibold text-gray-400">-</span>
-                    <select
+                    <input
+                      type="text"
                       value={draftMaxPrice}
                       onChange={(e) => setDraftMaxPrice(e.target.value)}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700"
-                    >
-                      <option value="">Đến</option>
-                      {pricePoints.map((option) => (
-                        <option key={`max-${option.value}`} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Đến (vd: 100000)"
+                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 placeholder:text-gray-400"
+                    />
                   </div>
                   <button
                     onClick={handleApplyPrice}
@@ -168,27 +258,6 @@ export default function ProductsPage() {
                   >
                     Áp Dụng
                   </button>
-                </div>
-              </section>
-
-              <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-                <h3 className="mb-4 flex items-center gap-2 text-xl font-bold text-green-700">
-                  <span className="text-lg">☆</span>
-                  <span>Đặc Biệt</span>
-                </h3>
-                <div className="space-y-3">
-                  {specialOptions.map((option) => (
-                    <label key={option.value} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 hover:bg-gray-50">
-                      <input
-                        type="radio"
-                        name="special"
-                        checked={selectedSpecial === option.value}
-                        onChange={() => setSelectedSpecial(option.value)}
-                        className="h-4 w-4 accent-green-600"
-                      />
-                      <span className={selectedSpecial === option.value ? 'font-semibold text-green-700' : 'text-gray-700'}>{option.label}</span>
-                    </label>
-                  ))}
                 </div>
               </section>
 
@@ -209,52 +278,45 @@ export default function ProductsPage() {
                 </p>
               </div>
 
+              {priceNotice && (
+                <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 shadow-sm">
+                  {priceNotice}
+                </div>
+              )}
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {filteredProducts.map((product) => {
-                  const originalPrice = product.isOnSale ? Math.ceil((product.price * 1.18) / 1000) * 1000 : undefined;
-                  const saleLabel = product.isOnSale ? '-15% SALE' : undefined;
+                  const coSale = Boolean(product.isOnSale);
+                  const originalPrice = coSale ? Math.ceil((product.price * 1.18) / 1000) * 1000 : undefined;
+                  const badgeText = coSale
+                    ? 'Sale'
+                    : product.isBestSeller
+                      ? 'HOT'
+                      : product.isNewArrival
+                        ? 'Mới nhất'
+                        : undefined;
+
                   return (
                   <ProductCard
                     key={product.id}
                     name={product.name}
                     price={product.price}
-                    image={product.image}
+                    image={layAnhSanPham(product.imageKey)}
                     unit={product.unit}
+                    description={getMoTaNganSanPham(product.name)}
+                    benefitText={getLoaiIchSanPham(product.name)}
                     categoryLabel={CATEGORY_DISPLAY[product.category ?? 'all']}
                     originalPrice={originalPrice}
-                    saleLabel={saleLabel}
-                    isBestSeller={product.isBestSeller}
+                    badgeText={badgeText}
+                    highlightAsPromotion={coSale}
                     compact
+                    showCartIcon
+                    onAddToCart={() => addSanPhamItem(taoDuLieuCartTrangSanPham(product))}
                   />
                   );
                 })}
               </div>
 
-              {filteredProducts.length === 0 && (
-                <div className="col-span-full py-12 text-center">
-                  <p className="text-gray-500 text-lg">Không có sản phẩm phù hợp với điều kiện lọc của bạn</p>
-                </div>
-              )}
-
-              {/* Pagination */}
-              {filteredProducts.length > 0 && (
-                <div className="mt-12 flex justify-center">
-                  <div className="flex gap-2">
-                    {[1, 2, 3, 4].map((page) => (
-                      <button
-                        key={page}
-                        className={`rounded px-4 py-2 font-medium transition-all ${
-                          page === 1
-                            ? 'bg-green-500 text-white'
-                            : 'border border-gray-300 text-gray-700 hover:bg-gray-100'
-                        }`}
-                      >
-                        {page}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </div>

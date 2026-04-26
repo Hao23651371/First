@@ -50,7 +50,7 @@ export default function LoginPage() {
 
   return (
     <AuthSplitLayout
-      imageSrc="/images/TaoMy.png"
+      imageSrc="https://images.unsplash.com/photo-1579613832125-5d34a13ffe2a?auto=format&fit=crop&w=1200&q=80"
       badge="100% Tuoi Ngon & Tu Nhien"
       title="Dang nhap de tiep tuc"
       description="Kham pha trai cay chat luong cao va mua sam nhanh hon voi tai khoan cua ban."
