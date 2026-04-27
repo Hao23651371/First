@@ -32,7 +32,13 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
 
-      const payload = (await response.json()) as { message?: string; token?: string };
+      const payload = (await response.json()) as {
+        message?: string;
+        token?: string;
+        user?: {
+          role?: 'user' | 'admin';
+        };
+      };
 
       if (!response.ok || !payload.token) {
         setError(payload.message ?? 'Dang nhap that bai.');
@@ -40,7 +46,10 @@ export default function LoginPage() {
       }
 
       localStorage.setItem('demo_token', payload.token);
-      router.push('/');
+      const role = payload.user?.role ?? 'user';
+      localStorage.setItem('demo_role', role);
+
+      router.push(role === 'admin' ? '/admin' : '/');
     } catch {
       setError('Khong the ket noi den may chu. Vui long thu lai.');
     } finally {
@@ -94,7 +103,8 @@ export default function LoginPage() {
 
           {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-          <p className="text-xs text-neutral-500">Tai khoan demo: email = 1, mat khau = 1</p>
+          <p className="text-xs text-neutral-500">Tai khoan user: email/sdt = 1, mat khau = 1</p>
+          <p className="text-xs text-neutral-500">Tai khoan admin: email/sdt = 2, mat khau = 2</p>
 
           <button
             type="submit"

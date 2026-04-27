@@ -5,7 +5,11 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith('/admin')) {
-    return NextResponse.redirect(new URL('/', request.url));
+    const role = request.cookies.get('demo_role')?.value;
+
+    if (role !== 'admin') {
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
   }
 
   return NextResponse.next();
