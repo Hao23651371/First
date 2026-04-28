@@ -9,6 +9,7 @@ type LoginBody = {
   password?: string;
 };
 
+<<<<<<< HEAD
 type DemoAccount = {
   email: string;
   password: string;
@@ -36,6 +37,15 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     token: 'demo-token-admin',
   },
 ];
+=======
+type User = {
+  id: string;
+  name: string;
+  role: 'user' | 'admin';
+};
+
+const DEMO_TOKEN = 'demo-token-' + Date.now();
+>>>>>>> 792a56d (feat: implement complete auth system with user/admin roles)
 
 export async function POST(request: Request) {
   try {
@@ -47,6 +57,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: 'Vui long nhap day du thong tin.' }, { status: 400 });
     }
 
+<<<<<<< HEAD
     const account = DEMO_ACCOUNTS.find((item) => item.email === email && item.password === password);
 
     if (account) {
@@ -57,8 +68,33 @@ export async function POST(request: Request) {
           id: account.id,
           name: account.name,
           role: account.role,
+=======
+    // User account
+    if (email === '1' && password === '1') {
+      const user: User = {
+        id: 'user-1',
+        name: 'User',
+        role: 'user',
+      };
+
+      const response = NextResponse.json(
+        {
+          message: 'Dang nhap thanh cong',
+          token: DEMO_TOKEN,
+          user,
+>>>>>>> 792a56d (feat: implement complete auth system with user/admin roles)
         },
+        { status: 200 }
+      );
+      
+      // Set auth token in cookie (httpOnly for security)
+      response.cookies.set('auth_token', DEMO_TOKEN, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60, // 24 hours
       });
+<<<<<<< HEAD
 
       response.cookies.set('demo_token', account.token, {
         path: '/',
@@ -69,6 +105,47 @@ export async function POST(request: Request) {
         sameSite: 'lax',
       });
 
+=======
+      response.cookies.set('user_role', 'user', {
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60,
+      });
+      
+      return response;
+    }
+
+    // Admin account
+    if (email === '2' && password === '2') {
+      const admin: User = {
+        id: 'admin-1',
+        name: 'Admin User',
+        role: 'admin',
+      };
+
+      const response = NextResponse.json(
+        {
+          message: 'Dang nhap thanh cong',
+          token: DEMO_TOKEN,
+          user: admin,
+        },
+        { status: 200 }
+      );
+      
+      // Set auth token in cookie (httpOnly for security)
+      response.cookies.set('auth_token', DEMO_TOKEN, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60, // 24 hours
+      });
+      response.cookies.set('user_role', 'admin', {
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60,
+      });
+      
+>>>>>>> 792a56d (feat: implement complete auth system with user/admin roles)
       return response;
     }
 

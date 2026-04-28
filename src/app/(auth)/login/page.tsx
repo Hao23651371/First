@@ -16,7 +16,7 @@ export default function LoginPage() {
 
   const registeredNotice = useMemo(() => {
     return searchParams.get('registered') === '1'
-      ? 'Dang ky thanh cong. Hay dang nhap voi tai khoan demo: email 1, mat khau 1.'
+      ? 'Dang ky thanh cong. Hay dang nhap voi tai khoan demo: User (email 1, mat khau 1) hoac Admin (email 2, mat khau 2).'
       : null;
   }, [searchParams]);
 
@@ -32,12 +32,19 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
 
+<<<<<<< HEAD
       const payload = (await response.json()) as {
         message?: string;
         token?: string;
         user?: {
           role?: 'user' | 'admin';
         };
+=======
+      const payload = (await response.json()) as { 
+        message?: string; 
+        token?: string;
+        user?: { id: string; name: string; role: string };
+>>>>>>> 792a56d (feat: implement complete auth system with user/admin roles)
       };
 
       if (!response.ok || !payload.token) {
@@ -46,10 +53,22 @@ export default function LoginPage() {
       }
 
       localStorage.setItem('demo_token', payload.token);
+<<<<<<< HEAD
       const role = payload.user?.role ?? 'user';
       localStorage.setItem('demo_role', role);
 
       router.push(role === 'admin' ? '/admin' : '/');
+=======
+      if (payload.user) {
+        localStorage.setItem('demo_user', JSON.stringify(payload.user));
+        // Redirect based on role
+        if (payload.user.role === 'admin') {
+          router.push('/admin');
+        } else {
+          router.push('/');
+        }
+      }
+>>>>>>> 792a56d (feat: implement complete auth system with user/admin roles)
     } catch {
       setError('Khong the ket noi den may chu. Vui long thu lai.');
     } finally {
@@ -103,8 +122,12 @@ export default function LoginPage() {
 
           {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
+<<<<<<< HEAD
           <p className="text-xs text-neutral-500">Tai khoan user: email/sdt = 1, mat khau = 1</p>
           <p className="text-xs text-neutral-500">Tai khoan admin: email/sdt = 2, mat khau = 2</p>
+=======
+          <p className="text-xs text-neutral-500">Demo: User (email 1, mat khau 1) | Admin (email 2, mat khau 2)</p>
+>>>>>>> 792a56d (feat: implement complete auth system with user/admin roles)
 
           <button
             type="submit"
