@@ -6,6 +6,14 @@ type User = {
   id: string;
   name: string;
   role: 'user' | 'admin';
+  email?: string;
+  phone?: string;
+  address?: string;
+  lastOrderCode?: string;
+  lastOrderDate?: string;
+  lastOrderTotal?: string;
+  lastOrderStatus?: string;
+  deliveryStatus?: string;
 };
 
 export function useAuth() {

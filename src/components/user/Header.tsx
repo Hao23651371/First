@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAppStore } from '@/store/store';
+import { useAuth } from '@/hooks/useAuth';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Trang chủ' },
@@ -133,17 +134,38 @@ export function Header() {
               <path d="m20 20-3.5-3.5" />
             </svg>
           </div>
+          {/* Auth / Account area - placed outside the search box to avoid overlap */}
+          {(() => {
+            const { user, isAuthenticated, isLoading } = useAuth();
 
-          <Link
-            href="/login"
-            aria-label="Tài khoản"
-            className="grid h-10 w-10 place-items-center rounded-full bg-orange-500 text-white"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 20c1.8-3.2 4.4-4.8 8-4.8s6.2 1.6 8 4.8" />
-            </svg>
-          </Link>
+            if (isLoading) {
+              return (
+                <div className="h-10 w-10 animate-pulse rounded-full bg-neutral-200" aria-hidden />
+              );
+            }
+
+            if (isAuthenticated) {
+              return (
+                <Link
+                  href="/account"
+                  aria-label={user?.name ?? 'Tài khoản'}
+                  className="ml-2 grid h-10 w-10 place-items-center rounded-full bg-orange-500 text-white"
+                >
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 20c1.8-3.2 4.4-4.8 8-4.8s6.2 1.6 8 4.8" />
+                  </svg>
+                </Link>
+              );
+            }
+
+            return (
+              <Link href="/login" className="ml-2 text-sm font-semibold text-green-700">
+                Đăng nhập/Đăng ký
+              </Link>
+            );
+          })()}
+          
 
           <div className="group relative">
             <Link href="/cart" aria-label="Giỏ hàng" className="relative block text-neutral-600 transition hover:text-neutral-900">

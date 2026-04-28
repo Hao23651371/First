@@ -9,35 +9,6 @@ type LoginBody = {
   password?: string;
 };
 
-<<<<<<< HEAD
-type DemoAccount = {
-  email: string;
-  password: string;
-  id: string;
-  name: string;
-  role: 'user' | 'admin';
-  token: string;
-};
-
-const DEMO_ACCOUNTS: DemoAccount[] = [
-  {
-    email: '1',
-    password: '1',
-    id: 'demo-user',
-    name: 'Demo User',
-    role: 'user',
-    token: 'demo-token-user',
-  },
-  {
-    email: '2',
-    password: '2',
-    id: 'demo-admin',
-    name: 'Admin User',
-    role: 'admin',
-    token: 'demo-token-admin',
-  },
-];
-=======
 type User = {
   id: string;
   name: string;
@@ -45,7 +16,6 @@ type User = {
 };
 
 const DEMO_TOKEN = 'demo-token-' + Date.now();
->>>>>>> 792a56d (feat: implement complete auth system with user/admin roles)
 
 export async function POST(request: Request) {
   try {
@@ -57,18 +27,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: 'Vui long nhap day du thong tin.' }, { status: 400 });
     }
 
-<<<<<<< HEAD
-    const account = DEMO_ACCOUNTS.find((item) => item.email === email && item.password === password);
-
-    if (account) {
-      const response = NextResponse.json({
-        message: 'Dang nhap thanh cong',
-        token: account.token,
-        user: {
-          id: account.id,
-          name: account.name,
-          role: account.role,
-=======
     // User account
     if (email === '1' && password === '1') {
       const user: User = {
@@ -82,7 +40,6 @@ export async function POST(request: Request) {
           message: 'Dang nhap thanh cong',
           token: DEMO_TOKEN,
           user,
->>>>>>> 792a56d (feat: implement complete auth system with user/admin roles)
         },
         { status: 200 }
       );
@@ -94,18 +51,6 @@ export async function POST(request: Request) {
         sameSite: 'lax',
         maxAge: 24 * 60 * 60, // 24 hours
       });
-<<<<<<< HEAD
-
-      response.cookies.set('demo_token', account.token, {
-        path: '/',
-        sameSite: 'lax',
-      });
-      response.cookies.set('demo_role', account.role, {
-        path: '/',
-        sameSite: 'lax',
-      });
-
-=======
       response.cookies.set('user_role', 'user', {
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
@@ -144,8 +89,7 @@ export async function POST(request: Request) {
         sameSite: 'lax',
         maxAge: 24 * 60 * 60,
       });
-      
->>>>>>> 792a56d (feat: implement complete auth system with user/admin roles)
+
       return response;
     }
 

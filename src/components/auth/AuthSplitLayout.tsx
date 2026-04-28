@@ -14,7 +14,7 @@ export function AuthSplitLayout({ imageSrc, badge, title, description, children 
     <main className="mx-auto min-h-screen max-w-[1280px] p-4 md:p-6">
       <div className="grid min-h-[calc(100vh-2rem)] overflow-hidden rounded-2xl border border-neutral-200 bg-[#f3f0ea] lg:grid-cols-2">
         <section className="relative hidden lg:block">
-          <Image src={imageSrc} alt="Fresh Fruit" fill className="object-cover" priority />
+          <Image src={imageSrc} alt="Fresh Fruit" fill sizes="(max-width: 1024px) 0px, 50vw" className="object-cover" priority />
           <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/45 to-black/70" />
 
           <div className="absolute inset-0 z-10 flex flex-col justify-end p-10 text-white">
