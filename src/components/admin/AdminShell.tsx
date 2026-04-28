@@ -1,7 +1,9 @@
 "use client";
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { AdminLogoutButton } from './AdminLogoutButton';
 
 const menuItems = [
@@ -13,7 +15,31 @@ const menuItems = [
 ] as const;
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const pathname = usePathname();
+  const { isAuthenticated, isLoading } = useAuth();
+  const [isReady, setIsReady] = useState(false);
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    if (!isAuthenticated) {
+      router.push('/login');
+      return;
+    }
+
+    setIsReady(true);
+  }, [isAuthenticated, isLoading, router]);
+
+  if (isLoading || !isReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#e9f5f3]">
+        <div className="text-center">
+          <p className="text-[#1f775f] font-semibold">Đang tải...</p>
+        </div>
+      </div>
+    );
+  }
 
   const isActive = (href: string) => {
     if (href === '/admin') {
