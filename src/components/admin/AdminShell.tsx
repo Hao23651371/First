@@ -7,11 +7,63 @@ import { useAuth } from '@/hooks/useAuth';
 import { AdminLogoutButton } from './AdminLogoutButton';
 
 const menuItems = [
-  { href: '/admin', label: 'Tổng quan' },
-  { href: '/admin/orders', label: 'Đơn hàng' },
-  { href: '/admin/inventory', label: 'Kho hàng' },
-  { href: '/admin/customers', label: 'Khách hàng' },
-  { href: '/admin/reports', label: 'Báo cáo' },
+  {
+    href: '/admin',
+    label: 'Tổng quan',
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </svg>
+    ),
+  },
+  {
+    href: '/admin/orders',
+    label: 'Đơn hàng',
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M6 6h15l-2 9H8L6 6Z" />
+        <path d="M6 6V4h2" />
+        <circle cx="9" cy="20" r="1" />
+        <circle cx="18" cy="20" r="1" />
+      </svg>
+    ),
+  },
+  {
+    href: '/admin/inventory',
+    label: 'Kho hàng',
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M4 7 12 3l8 4v10l-8 4-8-4V7Z" />
+        <path d="M12 3v18" />
+        <path d="M4 7l8 4 8-4" />
+      </svg>
+    ),
+  },
+  {
+    href: '/admin/customers',
+    label: 'Khách hàng',
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" />
+        <circle cx="12" cy="7" r="4" />
+      </svg>
+    ),
+  },
+  {
+    href: '/admin/reports',
+    label: 'Báo cáo',
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M7 16V10" />
+        <path d="M12 16V8" />
+        <path d="M17 16V12" />
+      </svg>
+    ),
+  },
 ] as const;
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -72,8 +124,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                         : 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#38685e] transition hover:bg-[#dcf3ee]'
                     }
                   >
-                    <span className="inline-block h-2 w-2 rounded-full bg-current" />
-                    {item.label}
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#e6f7f1] text-[#176652]">
+                      {item.icon}
+                    </span>
+                    <span>{item.label}</span>
                   </Link>
                 );
               })}
