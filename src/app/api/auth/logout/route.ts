@@ -13,7 +13,7 @@ export async function POST() {
     path: '/',
     maxAge: 0,
   });
-  
+
   // Also clear old cookie keys for compatibility
   response.cookies.set('demo_token', '', {
     path: '/',
