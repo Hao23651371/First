@@ -1,1 +1,1 @@
-export {};
+export async function logout() {\n  // Clear localStorage\n  localStorage.removeItem('demo_token');\n  localStorage.removeItem('demo_user');\n  localStorage.removeItem('demo_role');\n\n  // Call logout API\n  try {\n    await fetch('/api/auth/logout', {\n      method: 'POST',\n    });\n  } catch (error) {\n    console.error('Logout error:', error);\n  }\n}\n

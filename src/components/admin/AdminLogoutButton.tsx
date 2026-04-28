@@ -16,6 +16,7 @@ export function AdminLogoutButton() {
       });
     } finally {
       localStorage.removeItem('demo_token');
+      localStorage.removeItem('demo_user');
       localStorage.removeItem('demo_role');
       router.push('/login');
       router.refresh();

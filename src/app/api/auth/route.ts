@@ -9,6 +9,14 @@ type LoginBody = {
   password?: string;
 };
 
+type User = {
+  id: string;
+  name: string;
+  role: 'user' | 'admin';
+};
+
+const DEMO_TOKEN = 'demo-token-' + Date.now();
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as LoginBody;
@@ -19,16 +27,70 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: 'Vui long nhap day du thong tin.' }, { status: 400 });
     }
 
+    // User account
     if (email === '1' && password === '1') {
-      return NextResponse.json({
-        message: 'Dang nhap thanh cong',
-        token: 'demo-token',
-        user: {
-          id: 'demo-user',
-          name: 'Demo User',
-          role: 'user',
+      const user: User = {
+        id: 'user-1',
+        name: 'User',
+        role: 'user',
+      };
+
+      const response = NextResponse.json(
+        {
+          message: 'Dang nhap thanh cong',
+          token: DEMO_TOKEN,
+          user,
         },
+        { status: 200 }
+      );
+      
+      // Set auth token in cookie (httpOnly for security)
+      response.cookies.set('auth_token', DEMO_TOKEN, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60, // 24 hours
       });
+      response.cookies.set('user_role', 'user', {
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60,
+      });
+      
+      return response;
+    }
+
+    // Admin account
+    if (email === '2' && password === '2') {
+      const admin: User = {
+        id: 'admin-1',
+        name: 'Admin User',
+        role: 'admin',
+      };
+
+      const response = NextResponse.json(
+        {
+          message: 'Dang nhap thanh cong',
+          token: DEMO_TOKEN,
+          user: admin,
+        },
+        { status: 200 }
+      );
+      
+      // Set auth token in cookie (httpOnly for security)
+      response.cookies.set('auth_token', DEMO_TOKEN, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60, // 24 hours
+      });
+      response.cookies.set('user_role', 'admin', {
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60,
+      });
+      
+      return response;
     }
 
     return NextResponse.json({ message: 'Sai tai khoan hoac mat khau.' }, { status: 401 });

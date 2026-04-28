@@ -16,7 +16,7 @@ export default function LoginPage() {
 
   const registeredNotice = useMemo(() => {
     return searchParams.get('registered') === '1'
-      ? 'Dang ky thanh cong. Hay dang nhap voi tai khoan demo: email 1, mat khau 1.'
+      ? 'Dang ky thanh cong. Hay dang nhap voi tai khoan demo: User (email 1, mat khau 1) hoac Admin (email 2, mat khau 2).'
       : null;
   }, [searchParams]);
 
@@ -32,7 +32,11 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
 
-      const payload = (await response.json()) as { message?: string; token?: string };
+      const payload = (await response.json()) as { 
+        message?: string; 
+        token?: string;
+        user?: { id: string; name: string; role: string };
+      };
 
       if (!response.ok || !payload.token) {
         setError(payload.message ?? 'Dang nhap that bai.');
@@ -40,7 +44,15 @@ export default function LoginPage() {
       }
 
       localStorage.setItem('demo_token', payload.token);
-      router.push('/');
+      if (payload.user) {
+        localStorage.setItem('demo_user', JSON.stringify(payload.user));
+        // Redirect based on role
+        if (payload.user.role === 'admin') {
+          router.push('/admin');
+        } else {
+          router.push('/');
+        }
+      }
     } catch {
       setError('Khong the ket noi den may chu. Vui long thu lai.');
     } finally {
@@ -94,7 +106,7 @@ export default function LoginPage() {
 
           {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-          <p className="text-xs text-neutral-500">Tai khoan demo: email = 1, mat khau = 1</p>
+          <p className="text-xs text-neutral-500">Demo: User (email 1, mat khau 1) | Admin (email 2, mat khau 2)</p>
 
           <button
             type="submit"
