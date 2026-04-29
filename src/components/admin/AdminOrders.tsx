@@ -1,8 +1,32 @@
+import Link from 'next/link';
+import { ORDER_MOCK_LIST, getCustomerOrderSummaries } from '@/data/hoa-don/du-lieu-hoa-don';
+import { formatCurrency } from '@/utils/formatCurrency';
+
+const totalOrders = ORDER_MOCK_LIST.length;
+const completedOrders = ORDER_MOCK_LIST.filter((order) => order.status === 'completed').length;
+const processingOrders = ORDER_MOCK_LIST.filter((order) => order.status === 'pending' || order.status === 'shipping' || order.status === 'paid').length;
+const totalRevenue = ORDER_MOCK_LIST.filter((order) => order.status === 'completed').reduce((sum, order) => sum + order.total, 0);
+const successRate = totalOrders === 0 ? 0 : Math.round((completedOrders / totalOrders) * 100);
+const customerSummaries = getCustomerOrderSummaries();
+const pageSize = customerSummaries.length;
+const totalPages = 1;
+const ordersList = customerSummaries.map((customer) => ({
+  id: customer.latestOrderId,
+  code: customer.latestOrderCode,
+  customer: customer.name,
+  date: new Date(customer.latestOrderDate).toLocaleDateString('vi-VN'),
+  amount: formatCurrency(customer.totalSpent),
+  orders: customer.orderCount,
+  status: customer.latestOrderStatus === 'completed' ? 'Đã Thành Toán' : customer.latestOrderStatus === 'pending' ? 'Chờ Xác Nhận' : customer.latestOrderStatus === 'paid' ? 'Đã Thanh Toán' : customer.latestOrderStatus === 'shipping' ? 'Đang Xử Lý' : 'Đã Thành Toán',
+  delivery: customer.latestOrderStatus === 'completed' ? 'Đã Giao' : customer.latestOrderStatus === 'shipping' ? 'Đang Giao' : customer.latestOrderStatus === 'paid' ? 'Đang Giao' : customer.latestOrderStatus === 'pending' ? 'Chờ Giao' : 'Chờ Giao',
+  action: 'Xem',
+}));
+
 const ordersMetrics = [
   {
     title: 'Tổng Đơn Hàng',
-    value: '1,284',
-    trend: '+12.5%',
+    value: totalOrders.toLocaleString('vi-VN'),
+    trend: `từ ${customerSummaries.length} khách hàng`,
     statusClass: 'text-blue-600 bg-blue-50',
     icon: (
       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -15,8 +39,8 @@ const ordersMetrics = [
   },
   {
     title: 'Đang Xử Lý',
-    value: '42',
-    trend: '5 gian hàng nhập dữu',
+    value: processingOrders.toLocaleString('vi-VN'),
+    trend: `${processingOrders} đơn chờ xác nhận`,
     statusClass: 'text-amber-600 bg-amber-50',
     icon: (
       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -27,8 +51,8 @@ const ordersMetrics = [
   },
   {
     title: 'Hoàn Thành',
-    value: '156',
-    trend: 'Hoàn thành: 98%',
+    value: `${successRate}%`,
+    trend: `${completedOrders} / ${totalOrders} đơn`,
     statusClass: 'text-emerald-600 bg-emerald-50',
     icon: (
       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -38,8 +62,8 @@ const ordersMetrics = [
   },
   {
     title: 'Tổng Doanh Thu',
-    value: '$24,402',
-    trend: '+8.2% lần trước đó',
+    value: formatCurrency(totalRevenue),
+    trend: `từ các đơn hoàn thành`,
     statusClass: 'text-emerald-600 bg-emerald-50',
     icon: (
       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -50,24 +74,18 @@ const ordersMetrics = [
   },
 ] as const;
 
-const ordersList = [
-  { id: '#ORD-9402', customer: 'Nguyễn Thị An', date: '12/05/2024', amount: '$124.50', status: 'Đã Thành Toán', delivery: 'Đang Giao', action: 'Xem' },
-  { id: '#ORD-9398', customer: 'Trần Minh Hiệu', date: '12/05/2024', amount: '$89.00', status: 'Chờ Xác Nhận', delivery: 'Đã Giao', action: 'Xem' },
-  { id: '#ORD-9391', customer: 'Phạm Lân Anh', date: '11/05/2024', amount: '$210.20', status: 'Đã Thành Toán', delivery: 'Đã Giao', action: 'Xem' },
-  { id: '#ORD-9385', customer: 'Lê Hoàng Nam', date: '11/05/2024', amount: '$45.15', status: 'Hoàn Trả/Hủy', delivery: 'Đã Hủy', action: 'Xem' },
-  { id: '#ORD-9380', customer: 'Võ Minh Anh', date: '10/05/2024', amount: '$560.00', status: 'Đã Thành Toán', delivery: 'Đã Giao', action: 'Xem' },
-] as const;
-
 function getStatusColor(status: string): string {
   if (status === 'Đã Thành Toán') return 'bg-emerald-100 text-emerald-700';
   if (status === 'Chờ Xác Nhận') return 'bg-amber-100 text-amber-700';
   if (status === 'Hoàn Trả/Hủy') return 'bg-rose-100 text-rose-700';
+  if (status === 'Đã Thanh Toán') return 'bg-emerald-100 text-emerald-700';
   return 'bg-gray-100 text-gray-700';
 }
 
 function getDeliveryColor(delivery: string): string {
   if (delivery === 'Đã Giao') return 'bg-emerald-100 text-emerald-700';
   if (delivery === 'Đang Giao') return 'bg-amber-100 text-amber-700';
+  if (delivery === 'Chờ Giao') return 'bg-sky-100 text-sky-700';
   return 'bg-rose-100 text-rose-700';
 }
 
@@ -116,6 +134,7 @@ export function AdminOrders() {
               <tr className="border-b border-[#e2f1ed] text-xs uppercase tracking-wide text-[#7f9d95]">
                 <th className="px-2 py-3">Mã Đơn</th>
                 <th className="px-2 py-3">Khách Hàng</th>
+                <th className="px-2 py-3">Số Đơn</th>
                 <th className="px-2 py-3">Ngày Đặt</th>
                 <th className="px-2 py-3">Tổng Tiền</th>
                 <th className="px-2 py-3">Trạng Thái</th>
@@ -126,8 +145,9 @@ export function AdminOrders() {
             <tbody>
               {ordersList.map((order) => (
                 <tr key={order.id} className="border-b border-[#edf6f3]">
-                  <td className="px-2 py-3 font-semibold text-[#1f6658]">{order.id}</td>
+                  <td className="px-2 py-3 font-semibold text-[#1f6658]">{order.code}</td>
                   <td className="px-2 py-3">{order.customer}</td>
+                  <td className="px-2 py-3 font-semibold text-[#1f6658]">{order.orders} đơn</td>
                   <td className="px-2 py-3">{order.date}</td>
                   <td className="px-2 py-3 font-semibold">{order.amount}</td>
                   <td className="px-2 py-3">
@@ -137,9 +157,9 @@ export function AdminOrders() {
                     <span className={`rounded-full px-2 py-1 text-xs font-semibold ${getDeliveryColor(order.delivery)}`}>{order.delivery}</span>
                   </td>
                   <td className="px-2 py-3 text-center">
-                    <button type="button" className="text-[#2a8f76] hover:text-[#227861]">
+                    <Link href={`/admin/orders/${order.code}`} className="text-[#2a8f76] hover:text-[#227861]">
                       {order.action}
-                    </button>
+                    </Link>
                   </td>
                 </tr>
               ))}
@@ -148,22 +168,15 @@ export function AdminOrders() {
         </div>
 
         <div className="mt-4 flex items-center justify-between border-t border-[#e2f1ed] pt-4 text-sm text-[#7f9d95]">
-          <span>Hiển thị 1 - 5 / 284 đơn hàng</span>
+          <span>
+            Hiển thị 1 - {Math.min(pageSize, customerSummaries.length)} trong số {customerSummaries.length} khách hàng đã mua
+          </span>
           <div className="flex gap-1">
             <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
               ←
             </button>
             <button type="button" className="rounded bg-[#1f775f] px-2 py-1 text-white">
               1
-            </button>
-            <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
-              2
-            </button>
-            <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
-              3
-            </button>
-            <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
-              287
             </button>
             <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
               →
