@@ -43,19 +43,6 @@ const inventoryMetrics = [
       </svg>
     ),
   },
-  {
-    title: 'Danh Mục',
-    value: '0',
-    trend: 'Loại sản phẩm',
-    statusClass: 'text-violet-600 bg-violet-50',
-    icon: (
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-        <path d="M3 3h18v18H3z" />
-        <path d="M3 9h18" />
-        <path d="M9 3v18" />
-      </svg>
-    ),
-  },
 ] as const;
 
 const inventoryItems = [
@@ -318,7 +305,7 @@ export function AdminInventory() {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {inventoryMetrics.map((card, idx) => {
           let displayValue = '0';
           if (idx === 0) displayValue = metrics.total.toString();
