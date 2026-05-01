@@ -10,6 +10,7 @@ type CustomerSummary = {
   name: string;
   email?: string;
   phone?: string;
+  address?: string;
   customerCode?: string;
   orderCount: number;
   totalSpent: number;
@@ -35,6 +36,7 @@ export function AdminCustomers() {
           name: c.name,
           email: c.email,
           phone: c.phone,
+          address: c.address,
           customerCode: c.id,
           orderCount: Number(c.orderCount ?? 0),
           totalSpent: Number(c.totalSpent ?? 0),

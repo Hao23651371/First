@@ -12,6 +12,7 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
   const [selectedOrderCode, setSelectedOrderCode] = useState<string | null>(null);
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
   const [customerOrders, setCustomerOrders] = useState<any[]>([]);
+  const customerId = customer?.id;
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
@@ -31,16 +32,12 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen || !customer) {
-    return null;
-  }
-
   useEffect(() => {
     let mounted = true;
     async function loadOrders() {
-      if (!customer) return;
+      if (!customerId) return;
       try {
-        const res = await fetch(`/api/orders?userId=${encodeURIComponent(customer.id)}`);
+        const res = await fetch(`/api/orders?userId=${encodeURIComponent(customerId)}`);
         if (!res.ok) return;
         const payload = await res.json();
         if (mounted) setCustomerOrders(payload?.data ?? []);
@@ -49,14 +46,23 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
       }
     }
 
-    if (isOpen && customer) loadOrders();
+    if (isOpen && customerId) loadOrders();
     return () => { mounted = false; };
-  }, [isOpen, customer]);
+  }, [isOpen, customerId]);
+
+  if (!isOpen || !customer) {
+    return null;
+  }
 
   const isOrderView = viewMode === 'orders';
+  const customerAvatar = customer.avatar ?? customer.name?.charAt(0).toUpperCase() ?? '👤';
+  const customerActivities = Array.isArray(customer.activities) ? customer.activities : [];
+  const customerEmail = customer.email ?? 'Chưa cập nhật';
+  const customerPhone = customer.phone ?? 'Chưa cập nhật';
+  const customerAddress = customer.address ?? 'Chưa cập nhật';
   const selectedOrder = customerOrders.find((order) => order.code === selectedOrderCode) ?? customerOrders[0] ?? null;
 
-  const getOrderStatusClass = (status: 'completed' | 'pending' | 'cancelled') => {
+  const getOrderStatusClass = (status: 'completed' | 'pending' | 'cancelled' | 'paid' | 'shipping' | string) => {
     if (status === 'completed') return 'bg-emerald-100 text-emerald-700';
     if (status === 'pending') return 'bg-amber-100 text-amber-700';
     return 'bg-rose-100 text-rose-700';
@@ -106,8 +112,8 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
               {/* Avatar and Badge */}
               <div className="flex justify-center">
                 <div className="relative">
-                  <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-[#2a8f76] to-[#1f6658] text-5xl">
-                    {customer.avatar}
+                  <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-[#2a8f76] to-[#1f6658] text-5xl text-white">
+                    {customerAvatar}
                   </div>
                   <div className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-yellow-400 text-xs font-bold">
                     ★
@@ -131,7 +137,7 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
                     <span className="text-lg">✉️</span>
                     <div>
                       <p className="text-[#7f9d95]">Email</p>
-                      <p className="font-semibold text-[#1f6658]">{customer.email}</p>
+                      <p className="font-semibold text-[#1f6658]">{customerEmail}</p>
                     </div>
                 </div>
 
@@ -139,7 +145,7 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
                     <span className="text-lg">📱</span>
                     <div>
                       <p className="text-[#7f9d95]">Điện thoại</p>
-                      <p className="font-semibold text-[#1f6658]">{customer.phone}</p>
+                      <p className="font-semibold text-[#1f6658]">{customerPhone}</p>
                     </div>
                 </div>
 
@@ -147,7 +153,7 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
                     <span className="text-lg">📍</span>
                     <div>
                       <p className="text-[#7f9d95]">Địa chỉ</p>
-                      <p className="font-semibold text-[#1f6658]">{customer.address}</p>
+                      <p className="font-semibold text-[#1f6658]">{customerAddress}</p>
                     </div>
                 </div>
                 </div>
@@ -158,7 +164,7 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
                 <div className="text-xs font-semibold uppercase text-[#7f9d95]">Hoạt động gần đây</div>
 
                 <div className="space-y-2 max-h-56 overflow-y-auto pr-2">
-                  {customer.activities.map((activity, index) => (
+                  {customerActivities.length > 0 ? customerActivities.map((activity, index) => (
                     <div key={index} className="flex items-start gap-3 rounded-lg border border-[#e2f1ed] bg-white p-3 text-sm hover:bg-[#f9fdfb] transition-colors">
                       <div className="flex-shrink-0">
                         {activity.status === 'completed' ? (
@@ -174,7 +180,11 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
                         <p className="text-xs text-[#999]">{activity.date}</p>
                       </div>
                     </div>
-                  ))}
+                  )) : (
+                    <div className="rounded-lg border border-dashed border-[#d7ebe6] bg-white p-3 text-sm text-[#7f9d95]">
+                      Chưa có hoạt động gần đây để hiển thị.
+                    </div>
+                  )}
                 </div>
               </div>
             </>
@@ -188,7 +198,7 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
               <div className="grid gap-2">
                 {customerOrders.map((order) => (
                   <button
-                    key={order.code}
+                    key={order.code ?? order.id}
                     type="button"
                     onClick={() => setSelectedOrderCode(order.code)}
                     className={`rounded-xl border p-4 text-left transition-colors ${selectedOrder?.code === order.code ? 'border-[#2a8f76] bg-[#ecf6f4]' : 'border-[#e2f1ed] bg-white hover:bg-[#f9fdfb]'}`}
@@ -205,7 +215,7 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
 
                     <div className="mt-3 flex items-center justify-between text-sm">
                       <span className="text-[#7f9d95]">Tổng tiền</span>
-                      <span className="font-semibold text-[#1f6658]">{order.total.toLocaleString('vi-VN')}đ</span>
+                      <span className="font-semibold text-[#1f6658]">{Number(order.total ?? 0).toLocaleString('vi-VN')}đ</span>
                     </div>
                   </button>
                 ))}
