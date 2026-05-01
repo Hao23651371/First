@@ -94,6 +94,10 @@ export default function AccountPage() {
     phone: '',
     email: '',
   });
+  const [orders, setOrders] = useState<any[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -130,6 +134,30 @@ export default function AccountPage() {
     });
   }, [isLoading, user]);
 
+  // Fetch orders when user is loaded
+  useEffect(() => {
+    if (!user || !user.id || isLoading) return;
+
+    const fetchOrders = async () => {
+      try {
+        setOrdersLoading(true);
+        const response = await fetch(`/api/orders?userId=${user.id}`, {
+          cache: 'no-store',
+        });
+        if (response.ok) {
+          const result = await response.json();
+          setOrders(result.data || []);
+        }
+      } catch (err) {
+        console.error('Failed to fetch orders:', err);
+      } finally {
+        setOrdersLoading(false);
+      }
+    };
+
+    fetchOrders();
+  }, [user, isLoading]);
+
   const handleLogout = () => {
     try {
       localStorage.removeItem('demo_token');
@@ -164,6 +192,50 @@ export default function AccountPage() {
     }
   };
 
+  const handleCancelOrder = async (orderId: string) => {
+    if (!user?.id) return;
+
+    try {
+      setCancellingOrderId(orderId);
+      setCancelError(null);
+
+      const response = await fetch(`/api/orders/${orderId}/cancel`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ userId: user.id }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to cancel order');
+      }
+
+      setOrders((currentOrders) =>
+        currentOrders.map((order) =>
+          String(order.code) === String(orderId)
+            ? { ...order, status: 'cancelled' }
+            : order
+        )
+      );
+
+      // Refetch orders after successful cancellation
+      const ordersResponse = await fetch(`/api/orders?userId=${user.id}`, {
+        cache: 'no-store',
+      });
+      if (ordersResponse.ok) {
+        const result = await ordersResponse.json();
+        setOrders(result.data || []);
+      }
+    } catch (err: any) {
+      console.error('Failed to cancel order:', err);
+      setCancelError(err.message || 'Failed to cancel order');
+    } finally {
+      setCancellingOrderId(null);
+    }
+  };
+
   const profileFields = [
     { label: 'Họ và tên', name: 'name' as const, value: formData.name },
     { label: 'Địa chỉ', name: 'address' as const, value: formData.address },
@@ -172,7 +244,37 @@ export default function AccountPage() {
   ];
 
   const purchasedProducts: PurchasedProduct[] = [];
-  const recentOrders: RecentOrder[] = [];
+
+  const getStatusBadge = (status: string) => {
+    const statusMap: Record<string, { bg: string; text: string; label: string }> = {
+      pending: {
+        bg: 'bg-yellow-100',
+        text: 'text-yellow-800',
+        label: '⏳ Chờ xác nhận'
+      },
+      confirmed: {
+        bg: 'bg-emerald-100',
+        text: 'text-emerald-800',
+        label: '✅ Đã xác nhận'
+      },
+      shipping: {
+        bg: 'bg-blue-100',
+        text: 'text-blue-800',
+        label: '📦 Đang giao'
+      },
+      completed: {
+        bg: 'bg-green-100',
+        text: 'text-green-800',
+        label: '✓ Đã giao'
+      },
+      cancelled: {
+        bg: 'bg-red-100',
+        text: 'text-red-800',
+        label: '✕ Đã hủy'
+      }
+    };
+    return statusMap[status] || statusMap.pending;
+  };
 
   return (
     <SiteShell>
@@ -240,22 +342,65 @@ export default function AccountPage() {
               </Panel>
 
               <Panel title="Lịch sử đơn hàng gần đây">
+                {cancelError && (
+                  <div className="mb-4 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+                    {cancelError}
+                  </div>
+                )}
                 <table className="w-full border-separate border-spacing-0">
                   <tbody>
-                    {recentOrders.length > 0 ? (
-                      recentOrders.map((order) => (
-                        <tr key={order.code} className="border-b border-neutral-100 last:border-b-0 align-top">
-                          <td className="py-3 pr-3 text-sm text-neutral-900">
-                            <p className="font-semibold">Mã đơn hàng: {order.code}</p>
-                            <p>Ngày đặt: {order.date}</p>
-                            <p>Tổng tiền: {order.total}</p>
-                          </td>
-                          <td className="py-3 text-right text-sm font-medium text-neutral-700">{order.status}</td>
-                          <td className="py-3 pl-3 text-right text-sm text-neutral-700">{order.delivery}</td>
-                        </tr>
-                      ))
+                    {ordersLoading ? (
+                      <tr>
+                        <td colSpan={3} className="px-4 py-8 text-center text-sm font-medium text-neutral-500">
+                          <div className="flex items-center justify-center gap-2">
+                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-300 border-t-green-600"></div>
+                            Đang tải...
+                          </div>
+                        </td>
+                      </tr>
+                    ) : orders.length > 0 ? (
+                      orders.map((order) => {
+                        const statusBadge = getStatusBadge(order.status);
+                        const orderDate = new Date(order.createdAt).toLocaleDateString('vi-VN');
+                        return (
+                          <tr key={order.id} className="border-b border-neutral-100 last:border-b-0 align-top hover:bg-neutral-50">
+                            <td className="py-3 pr-3 text-sm text-neutral-900">
+                              <p className="font-semibold">{order.code}</p>
+                              <p className="text-xs text-neutral-600">{orderDate}</p>
+                              <p className="text-xs text-neutral-600 mt-1">{order.fullName} - {order.phone}</p>
+                            </td>
+                            <td className="py-3 px-3">
+                              <div className="flex flex-col gap-1">
+                                <p className="font-semibold text-neutral-900">{order.total?.toLocaleString('vi-VN')}đ</p>
+                                <span className={`inline-block px-2 py-1 rounded text-xs font-semibold w-fit ${statusBadge.bg} ${statusBadge.text}`}>
+                                  {statusBadge.label}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="py-3 pl-3 text-right">
+                              {order.status === 'pending' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleCancelOrder(order.code)}
+                                  disabled={cancellingOrderId === order.code}
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  {cancellingOrderId === order.code ? (
+                                    <>
+                                      <div className="h-3 w-3 animate-spin rounded-full border-2 border-red-300 border-t-red-600"></div>
+                                      Đang hủy...
+                                    </>
+                                  ) : (
+                                    'Hủy đơn'
+                                  )}
+                                </button>
+                              ) : null}
+                            </td>
+                          </tr>
+                        );
+                      })
                     ) : (
-                      <EmptyRow message="Không có thông tin" />
+                      <EmptyRow message="Không có đơn hàng" />
                     )}
                   </tbody>
                 </table>
@@ -266,11 +411,11 @@ export default function AccountPage() {
           <div className="space-y-4">
             <Panel title="Cài đặt bảo mật">
               <div className="space-y-2 text-sm text-neutral-800 sm:text-base">
-                <p><span className="font-semibold">Mã đơn hàng:</span> {user?.lastOrderCode ?? ''}</p>
-                <p><span className="font-semibold">Ngày đặt:</span> {user?.lastOrderDate ?? ''}</p>
-                <p><span className="font-semibold">Tổng tiền:</span> {user?.lastOrderTotal ?? ''}</p>
-                <p><span className="font-semibold">Trạng thái:</span> {user?.lastOrderStatus ?? ''}</p>
-                <p><span className="font-semibold">Vận chuyển:</span> {user?.deliveryStatus ?? ''}</p>
+                <p><span className="font-semibold">Mã đơn hàng:</span> {user?.lastOrderCode ?? '-'}</p>
+                <p><span className="font-semibold">Ngày đặt:</span> {user?.lastOrderDate ?? '-'}</p>
+                <p><span className="font-semibold">Tổng tiền:</span> {user?.lastOrderTotal ?? '-'}</p>
+                <p><span className="font-semibold">Trạng thái:</span> {user?.lastOrderStatus ?? '-'}</p>
+                <p><span className="font-semibold">Vận chuyển:</span> {user?.deliveryStatus ?? '-'}</p>
               </div>
             </Panel>
 

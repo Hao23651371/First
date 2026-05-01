@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
-import { getOrdersByUserId } from '@/data/hoa-don/du-lieu-hoa-don';
-import { CustomerDetail } from '@/data/khach_hang_chi_tiet';
 import { OrderInvoiceModal } from './OrderInvoiceModal';
 
 interface CustomerDetailModalProps {
   isOpen: boolean;
-  customer: CustomerDetail | null;
+  customer: any | null;
   onClose: () => void;
 }
 
@@ -13,6 +11,7 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
   const [viewMode, setViewMode] = useState<'info' | 'orders'>('info');
   const [selectedOrderCode, setSelectedOrderCode] = useState<string | null>(null);
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
+  const [customerOrders, setCustomerOrders] = useState<any[]>([]);
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
@@ -36,8 +35,25 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
     return null;
   }
 
+  useEffect(() => {
+    let mounted = true;
+    async function loadOrders() {
+      if (!customer) return;
+      try {
+        const res = await fetch(`/api/orders?userId=${encodeURIComponent(customer.id)}`);
+        if (!res.ok) return;
+        const payload = await res.json();
+        if (mounted) setCustomerOrders(payload?.data ?? []);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    if (isOpen && customer) loadOrders();
+    return () => { mounted = false; };
+  }, [isOpen, customer]);
+
   const isOrderView = viewMode === 'orders';
-  const customerOrders = getOrdersByUserId(customer.id);
   const selectedOrder = customerOrders.find((order) => order.code === selectedOrderCode) ?? customerOrders[0] ?? null;
 
   const getOrderStatusClass = (status: 'completed' | 'pending' | 'cancelled') => {

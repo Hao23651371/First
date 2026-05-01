@@ -68,6 +68,7 @@ export function Header() {
   const pathname = usePathname();
   const cartCount = useAppStore((state) => state.cartCount);
   const cartItems = useAppStore((state) => state.cartItems);
+  const { user, isAuthenticated, isLoading } = useAuth();
   const cartPreviewItems = cartItems.slice(0, 3);
   const cartTotal = cartItems.reduce((total, item) => total + item.price, 0);
 
@@ -135,36 +136,24 @@ export function Header() {
             </svg>
           </div>
           {/* Auth / Account area - placed outside the search box to avoid overlap */}
-          {(() => {
-            const { user, isAuthenticated, isLoading } = useAuth();
-
-            if (isLoading) {
-              return (
-                <div className="h-10 w-10 animate-pulse rounded-full bg-neutral-200" aria-hidden />
-              );
-            }
-
-            if (isAuthenticated) {
-              return (
-                <Link
-                  href="/account"
-                  aria-label={user?.name ?? 'Tài khoản'}
-                  className="ml-2 grid h-10 w-10 place-items-center rounded-full bg-orange-500 text-white"
-                >
-                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                    <circle cx="12" cy="8" r="4" />
-                    <path d="M4 20c1.8-3.2 4.4-4.8 8-4.8s6.2 1.6 8 4.8" />
-                  </svg>
-                </Link>
-              );
-            }
-
-            return (
-              <Link href="/login" className="ml-2 text-sm font-semibold text-green-700">
-                Đăng nhập/Đăng ký
-              </Link>
-            );
-          })()}
+          {isLoading ? (
+            <div className="ml-2 h-10 w-28 animate-pulse rounded-full bg-neutral-200" aria-hidden />
+          ) : isAuthenticated ? (
+            <Link
+              href="/account"
+              aria-label={user?.name ?? 'Tài khoản'}
+              className="ml-2 grid h-10 w-10 place-items-center rounded-full bg-orange-500 text-white"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c1.8-3.2 4.4-4.8 8-4.8s6.2 1.6 8 4.8" />
+              </svg>
+            </Link>
+          ) : (
+            <Link href="/login" className="ml-2 rounded-full border border-green-200 bg-green-50 px-4 py-2 text-sm font-semibold text-green-700 transition hover:border-green-300 hover:bg-green-100">
+              Đăng nhập/Đăng ký
+            </Link>
+          )}
           
 
           <div className="group relative">

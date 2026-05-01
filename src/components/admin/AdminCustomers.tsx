@@ -1,31 +1,57 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActionDropdown } from '../ui/ActionDropdown';
 import { CustomerDetailModal } from './CustomerDetailModal';
-import { ORDER_MOCK_LIST } from '@/data/hoa-don/du-lieu-hoa-don';
-import { customersDetailList, type CustomerDetail } from '@/data/khach_hang_chi_tiet';
 import { formatCurrency } from '@/utils/formatCurrency';
 
-const customersList = customersDetailList
-  .map((customer) => {
-    const customerOrders = ORDER_MOCK_LIST.filter((order) => order.userId === customer.id);
-    const totalSpending = customerOrders.reduce((sum, order) => sum + order.total, 0);
-
-    return {
-      ...customer,
-      orders: customerOrders.length,
-      spending: totalSpending,
-    };
-  })
-  .sort((left, right) => left.customerCode.localeCompare(right.customerCode));
+type CustomerSummary = {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  customerCode?: string;
+  orderCount: number;
+  totalSpent: number;
+  latestOrderCode?: string;
+};
 
 export function AdminCustomers() {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedCustomer, setSelectedCustomer] = useState<CustomerDetail | null>(null);
+  const [selectedCustomer, setSelectedCustomer] = useState<any | null>(null);
+  const [customersList, setCustomersList] = useState<CustomerSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    async function load() {
+      try {
+        const res = await fetch('/api/admin/customers');
+        if (!res.ok) return;
+        const payload = await res.json();
+        const data = payload?.data ?? [];
+        if (mounted) setCustomersList(data.map((c: any) => ({
+          id: c.id,
+          name: c.name,
+          email: c.email,
+          phone: c.phone,
+          customerCode: c.id,
+          orderCount: Number(c.orderCount ?? 0),
+          totalSpent: Number(c.totalSpent ?? 0),
+          latestOrderCode: c.latestOrderCode,
+        })));
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+    load();
+    return () => { mounted = false; };
+  }, []);
 
   const handleViewCustomer = (customerId: string) => {
-    const customer = customersDetailList.find((c) => c.id === customerId);
+    const customer = customersList.find((c) => c.id === customerId);
     if (customer) {
       setSelectedCustomer(customer);
       setIsModalOpen(true);
@@ -89,13 +115,13 @@ export function AdminCustomers() {
                   <td className="px-2 py-3 font-semibold text-[#1f6658]">{customer.customerCode}</td>
                   <td className="px-2 py-3">
                     <div className="flex items-center gap-3">
-                      <span className="text-2xl">{customer.avatar}</span>
+                      <span className="text-2xl">👤</span>
                       <span className="font-semibold text-[#1f6658]">{customer.name}</span>
                     </div>
                   </td>
                   <td className="px-2 py-3">{customer.email}</td>
-                  <td className="px-2 py-3 font-semibold text-[#1f6658]">{customer.orders} đơn</td>
-                  <td className="px-2 py-3 font-semibold text-[#1f6658]">{formatCurrency(customer.spending)}</td>
+                  <td className="px-2 py-3 font-semibold text-[#1f6658]">{customer.orderCount} đơn</td>
+                  <td className="px-2 py-3 font-semibold text-[#1f6658]">{formatCurrency(customer.totalSpent)}</td>
                   <td className="px-2 py-3 text-center">
                     <ActionDropdown
                       actions={[

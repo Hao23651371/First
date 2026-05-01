@@ -45,8 +45,6 @@ export default function CartPage() {
                   </div>
                   <div>
                     <p className="text-lg font-semibold text-neutral-800">{item.name}</p>
-                    <p className="text-sm text-neutral-500">Nguon: {item.source}</p>
-                    {item.quantity && item.quantity > 1 && <p className="text-sm text-neutral-500">So luong: {item.quantity}</p>}
                   </div>
                   <p className="text-base font-bold text-green-700">{(item.price * (item.quantity ?? 1)).toLocaleString('vi-VN')}đ</p>
                 </article>

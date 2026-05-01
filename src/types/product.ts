@@ -4,9 +4,13 @@ export type Product = {
   price: number;
   unit: string;
   image: string;
+  description?: string;
+  status?: string;
+  discountPercent?: number;
+  stock?: number;
   rating?: number;
   isBestSeller?: boolean;
-  category?: 'tropical' | 'citrus' | 'berries' | 'melon' | 'imported';
+  category?: string;
   isOnSale?: boolean;
   isNewArrival?: boolean;
   isOrganic?: boolean;

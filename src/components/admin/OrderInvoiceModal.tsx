@@ -1,16 +1,17 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Order } from '@/types/order';
-import { getOrderItemsWithProductInfo } from '@/data/hoa-don/du-lieu-hoa-don';
 import { OrderInvoiceView } from './OrderInvoiceView';
 
 type OrderInvoiceModalProps = {
   isOpen: boolean;
-  order: Order | null;
+  order: any | null;
   onClose: () => void;
 };
 
 export function OrderInvoiceModal({ isOpen, order, onClose }: OrderInvoiceModalProps) {
+  const [orderItems, setOrderItems] = useState<any[] | null>(null);
+
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -29,11 +30,33 @@ export function OrderInvoiceModal({ isOpen, order, onClose }: OrderInvoiceModalP
     };
   }, [isOpen, onClose]);
 
+  useEffect(() => {
+    let mounted = true;
+    async function loadItems() {
+      if (!order) return;
+      // if items embedded, use them
+      if (order.items && Array.isArray(order.items)) {
+        setOrderItems(order.items);
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/orders?code=${encodeURIComponent(order.code)}`);
+        if (!res.ok) return;
+        const payload = await res.json();
+        if (mounted) setOrderItems(payload?.data?.items ?? []);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    loadItems();
+    return () => { mounted = false; };
+  }, [order]);
+
   if (!isOpen || !order) {
     return null;
   }
-
-  const orderItems = getOrderItemsWithProductInfo(order);
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
@@ -60,7 +83,7 @@ export function OrderInvoiceModal({ isOpen, order, onClose }: OrderInvoiceModalP
           </div>
         </div>
 
-        <OrderInvoiceView order={order} orderItems={orderItems} />
+        <OrderInvoiceView order={order} orderItems={orderItems ?? []} />
       </div>
     </div>
   );

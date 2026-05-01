@@ -1,4 +1,7 @@
 import { NextResponse } from 'next/server';
+import { randomUUID } from 'crypto';
+import { compare } from 'bcryptjs';
+import db from '@/lib/db';
 
 export async function GET() {
   return NextResponse.json({ message: 'auth route placeholder' });
@@ -13,9 +16,10 @@ type User = {
   id: string;
   name: string;
   role: 'user' | 'admin';
+  email?: string;
+  phone?: string;
+  address?: string;
 };
-
-const DEMO_TOKEN = 'demo-token-' + Date.now();
 
 export async function POST(request: Request) {
   try {
@@ -27,73 +31,80 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: 'Vui long nhap day du thong tin.' }, { status: 400 });
     }
 
-    // User account
-    if (email === '1' && password === '1') {
-      const user: User = {
-        id: 'user-1',
-        name: 'User',
-        role: 'user',
-      };
+    const users = await db.query<any[]>(
+      `
+      SELECT TOP 1
+        id,
+        email,
+        password,
+        fullName,
+        phone,
+        address,
+        role
+      FROM users
+      WHERE email = ? AND isActive = 1
+      `,
+      [email]
+    );
 
-      const response = NextResponse.json(
-        {
-          message: 'Dang nhap thanh cong',
-          token: DEMO_TOKEN,
-          user,
-        },
-        { status: 200 }
-      );
-      
-      // Set auth token in cookie (httpOnly for security)
-      response.cookies.set('auth_token', DEMO_TOKEN, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 24 * 60 * 60, // 24 hours
-      });
-      response.cookies.set('user_role', 'user', {
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 24 * 60 * 60,
-      });
-      
-      return response;
+    const userRow = users[0];
+
+    if (!userRow) {
+      return NextResponse.json({ message: 'Sai tai khoan hoac mat khau.' }, { status: 401 });
     }
 
-    // Admin account
-    if (email === '2' && password === '2') {
-      const admin: User = {
-        id: 'admin-1',
-        name: 'Admin User',
-        role: 'admin',
-      };
+    const storedPassword = String(userRow.password ?? '');
+    let passwordValid = false;
 
-      const response = NextResponse.json(
-        {
-          message: 'Dang nhap thanh cong',
-          token: DEMO_TOKEN,
-          user: admin,
-        },
-        { status: 200 }
-      );
-      
-      // Set auth token in cookie (httpOnly for security)
-      response.cookies.set('auth_token', DEMO_TOKEN, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 24 * 60 * 60, // 24 hours
-      });
-      response.cookies.set('user_role', 'admin', {
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 24 * 60 * 60,
-      });
-
-      return response;
+    if (storedPassword.startsWith('$2a$') || storedPassword.startsWith('$2b$') || storedPassword.startsWith('$2y$')) {
+      try {
+        passwordValid = await compare(password, storedPassword);
+      } catch (error) {
+        console.error('Password compare failed:', error);
+        return NextResponse.json({ message: 'Du lieu mat khau trong database khong hop le.' }, { status: 500 });
+      }
+    } else {
+      passwordValid = password === storedPassword;
     }
 
-    return NextResponse.json({ message: 'Sai tai khoan hoac mat khau.' }, { status: 401 });
+    if (!passwordValid) {
+      return NextResponse.json({ message: 'Sai tai khoan hoac mat khau.' }, { status: 401 });
+    }
+
+    const user: User = {
+      id: userRow.id,
+      name: userRow.fullName ?? userRow.email ?? 'User',
+      role: userRow.role === 'admin' ? 'admin' : 'user',
+      email: userRow.email,
+      phone: userRow.phone,
+      address: userRow.address,
+    };
+
+    const token = randomUUID();
+    const response = NextResponse.json(
+      {
+        message: 'Dang nhap thanh cong',
+        token,
+        user,
+      },
+      { status: 200 }
+    );
+
+    response.cookies.set('auth_token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 24 * 60 * 60,
+      path: '/',
+    });
+    response.cookies.set('user_role', user.role, {
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 24 * 60 * 60,
+      path: '/',
+    });
+
+    return response;
   } catch {
     return NextResponse.json({ message: 'Du lieu gui len khong hop le.' }, { status: 400 });
   }

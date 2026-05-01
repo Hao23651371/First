@@ -16,7 +16,7 @@ export default function LoginForm() {
 
   const registeredNotice = useMemo(() => {
     return searchParams.get('registered') === '1'
-      ? 'Dang ky thanh cong. Hay dang nhap voi tai khoan demo: User (email 1, mat khau 1) hoac Admin (email 2, mat khau 2).'
+      ? 'Dang ky thanh cong. Hay dang nhap bang email da dang ky.'
       : null;
   }, [searchParams]);
 
@@ -77,13 +77,13 @@ export default function LoginForm() {
 
         <form className="space-y-5" onSubmit={handleSubmit}>
           <label className="block text-sm font-medium text-neutral-700">
-            Email hoac So dien thoai
+            Email
             <input
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               type="text"
               className="mt-2 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 outline-none transition focus:border-orange-500"
-              placeholder="Nhap email hoac so dien thoai"
+              placeholder="Nhap email"
               autoComplete="username"
             />
           </label>
@@ -106,7 +106,7 @@ export default function LoginForm() {
 
           {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-          <p className="text-xs text-neutral-500">Demo: User (email 1, mat khau 1) | Admin (email 2, mat khau 2)</p>
+          <p className="text-xs text-neutral-500">Dang nhap bang email da co trong database.</p>
 
           <button
             type="submit"

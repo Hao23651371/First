@@ -1,10 +1,13 @@
 import Image from 'next/image';
+import { cookies } from 'next/headers';
 import { SiteShell } from '@/components/user/SiteShell';
 import { ANH_TRANG_CHU, ANH_TRANG_CHU_MAC_DINH } from '@/data/trang-chu/anh-trang-chu';
 import { layAnhSanPham } from '@/data/san-pham/anh-san-pham';
-import { SAN_PHAM_MOCK, getMoTaNganSanPham } from '@/data/san-pham/du-lieu-san-pham';
+import { getMoTaNganSanPham } from '@/data/san-pham/du-lieu-san-pham';
+import { fetchProductsServer } from '@/lib/api';
 import { layAnhKhuyenMai } from '@/data/khuyen-mai/anh-khuyen-mai';
 import { KHUYEN_MAI_SAN_PHAM } from '@/data/khuyen-mai/du-lieu-khuyen-mai';
+import LoginForm from './(auth)/login/LoginForm';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,7 +88,8 @@ function layNgauNhienPhanTu<T>(danhSach: readonly T[], soLuong: number): T[] {
 }
 
 async function HomeProducts() {
-  const sanPhamNgauNhien = layNgauNhienPhanTu(SAN_PHAM_MOCK, SO_SAN_PHAM_TRANG_CHU);
+  const { products } = await fetchProductsServer();
+  const sanPhamNgauNhien = layNgauNhienPhanTu(products, SO_SAN_PHAM_TRANG_CHU);
   const khuyenMaiNgauNhien = layNgauNhienPhanTu(KHUYEN_MAI_SAN_PHAM, SO_KHUYEN_MAI_TRANG_CHU);
 
   const tuSanPham: HomeDisplayProduct[] = sanPhamNgauNhien.map((item) => {
@@ -99,7 +103,7 @@ async function HomeProducts() {
       image: layAnhSanPham(item.imageKey),
       summary: getMoTaNganSanPham(item.name),
       benefit: getLoaiIchSanPham(item.name),
-      badge: item.isOnSale ? 'Sale' : item.isBestSeller ? 'HOT' : item.isNewArrival ? 'Mới nhất' : undefined,
+      badge: item.isBestSeller ? 'HOT' : item.isNewArrival ? 'Mới nhất' : item.isOnSale ? 'Sale' : undefined,
       originalPrice,
     };
   });
@@ -201,7 +205,14 @@ async function HomeProducts() {
   );
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const cookieStore = await cookies();
+  const authToken = cookieStore.get('auth_token')?.value;
+
+  if (!authToken) {
+    return <LoginForm />;
+  }
+
   return (
     <SiteShell>
       <div className="pb-16">
@@ -251,8 +262,12 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="home-products" className="mx-auto mt-6 max-w-[1600px] scroll-mt-28 px-4 sm:px-6 lg:px-8">
-          <HomeProducts />
+        <section className="mx-auto mt-6 max-w-[1600px] px-4 sm:px-6 lg:px-8">
+          <div className="rounded-[28px] border border-[#dfe5de] bg-white/80 p-10 text-center shadow-[0_12px_28px_rgba(15,23,42,0.06)]">
+            <h2 className="text-3xl font-bold text-[#1f4f2d]">Khám phá bộ sưu tập đầy đủ tại trang Sản phẩm</h2>
+            <p className="mt-3 text-base text-[#546a5a]">Trang Chủ hiện chỉ hiển thị thông tin chính. Bạn có thể xem tất cả sản phẩm tại trang Sản phẩm để xem danh sách đầy đủ.</p>
+            <a href="/products" className="mt-6 inline-flex rounded-full bg-green-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-green-700">Xem Sản phẩm</a>
+          </div>
         </section>
       </div>
     </SiteShell>

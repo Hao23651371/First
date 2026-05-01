@@ -12,16 +12,13 @@ type FetchProductsResult = {
 };
 
 export async function fetchProductsServer(): Promise<FetchProductsResult> {
-	const mockApiUrl = process.env.NEXT_PUBLIC_MOCK_API_URL;
-	if (!mockApiUrl) {
-		return { products: [], error: 'Missing NEXT_PUBLIC_MOCK_API_URL' };
-	}
+	const apiUrl = process.env.NEXT_PUBLIC_MOCK_API_URL ?? API_BASE_URL;
 
 	const controller = new AbortController();
 	const timeoutId = setTimeout(() => controller.abort(), PRODUCTS_TIMEOUT_MS);
 
 	try {
-		const res = await fetch(`${mockApiUrl}/products`, {
+		const res = await fetch(`${apiUrl}/products`, {
 			cache: 'force-cache',
 			next: { revalidate: PRODUCTS_REVALIDATE_SECONDS },
 			headers: { 'Content-Type': 'application/json' },
@@ -35,11 +32,13 @@ export async function fetchProductsServer(): Promise<FetchProductsResult> {
 			};
 		}
 
-		const rawData: unknown = await res.json();
+		const payload = await res.json();
+		// API returns { data: [...] } from our route
+		const rawData: unknown = Array.isArray(payload) ? payload : payload?.data ?? [];
 		const rawProducts = Array.isArray(rawData) ? rawData : [];
 
 		const products: Product[] = rawProducts.map((item) => {
-			const value = item as Partial<Product>;
+			const value = item as Partial<Product> & { image?: string };
 			return {
 				id: String(value.id ?? ''),
 				name: String(value.name ?? 'Sản phẩm'),
