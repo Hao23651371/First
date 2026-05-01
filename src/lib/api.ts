@@ -1,62 +1,59 @@
 import type { Product } from '@/types';
 import { normalizeImageUrl } from '@/utils/normalizeImageUrl';
-
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? '/api';
+import db from '@/lib/db';
 
 const PRODUCTS_REVALIDATE_SECONDS = 60;
-const PRODUCTS_TIMEOUT_MS = 8000;
 
 type FetchProductsResult = {
-	products: Product[];
-	error: string | null;
+  products: Product[];
+  error: string | null;
 };
 
 export async function fetchProductsServer(): Promise<FetchProductsResult> {
-	const apiUrl = process.env.NEXT_PUBLIC_MOCK_API_URL ?? API_BASE_URL;
+  try {
+    const rows = await db.query<any[]>(`
+      SELECT TOP 100
+        CAST(productId AS VARCHAR(50)) AS id,
+        productName AS name,
+        description,
+        price,
+        origin,
+        weight,
+        imageUrl,
+        status,
+        stock,
+        discountPercent
+      FROM products
+      WHERE isActive = 1
+      ORDER BY createdAt DESC
+    `);
 
-	const controller = new AbortController();
-	const timeoutId = setTimeout(() => controller.abort(), PRODUCTS_TIMEOUT_MS);
+    const products: Product[] = rows.map((r) => {
+      const status = String(r.status ?? '').trim().toLowerCase();
+      const productId = String(r.id ?? '').trim();
+      const rawName = String(r.name ?? 'Sản phẩm');
+      const rawDescription = String(r.description ?? '');
 
-	try {
-		const res = await fetch(`${apiUrl}/products`, {
-			cache: 'force-cache',
-			next: { revalidate: PRODUCTS_REVALIDATE_SECONDS },
-			headers: { 'Content-Type': 'application/json' },
-			signal: controller.signal,
-		});
+      return {
+        id: productId,
+        name: rawName,
+        price: Number(r.price ?? 0),
+        unit: String(r.weight ?? 'kg'),
+        image: normalizeImageUrl(r.imageUrl),
+        description: rawDescription,
+        status: String(r.status ?? undefined),
+        discountPercent: typeof r.discountPercent === 'number' ? r.discountPercent : Number(r.discountPercent ?? 0),
+        stock: typeof r.stock === 'number' ? r.stock : Number(r.stock ?? 0),
+        category: status,
+        isOnSale: status === 'sale',
+        isBestSeller: status === 'hot',
+        isNewArrival: status === 'new',
+      } as Product;
+    });
 
-		if (!res.ok) {
-			return {
-				products: [],
-				error: `Failed to fetch products: ${res.statusText}`,
-			};
-		}
-
-		const payload = await res.json();
-		// API returns { data: [...] } from our route
-		const rawData: unknown = Array.isArray(payload) ? payload : payload?.data ?? [];
-		const rawProducts = Array.isArray(rawData) ? rawData : [];
-
-		const products: Product[] = rawProducts.map((item) => {
-			const value = item as Partial<Product> & { image?: string };
-			return {
-				id: String(value.id ?? ''),
-				name: String(value.name ?? 'Sản phẩm'),
-				price: Number(value.price ?? 0),
-				unit: String(value.unit ?? 'kg'),
-				image: normalizeImageUrl(value.image),
-				rating: typeof value.rating === 'number' ? value.rating : undefined,
-			};
-		});
-
-		return { products, error: null };
-	} catch (error) {
-		if (error instanceof Error && error.name === 'AbortError') {
-			return { products: [], error: 'Request to product source timed out' };
-		}
-
-		return { products: [], error: 'Internal server error' };
-	} finally {
-		clearTimeout(timeoutId);
-	}
+    return { products, error: null };
+  } catch (err) {
+    console.error('fetchProductsServer error:', err);
+    return { products: [], error: 'Internal server error' };
+  }
 }
