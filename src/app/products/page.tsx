@@ -108,7 +108,7 @@ export default function ProductsPage() {
   const [draftMinPrice, setDraftMinPrice] = useState<string>('');
   const [draftMaxPrice, setDraftMaxPrice] = useState<string>('');
   const [appliedMinPrice, setAppliedMinPrice] = useState<number>(0);
-  const [appliedMaxPrice, setAppliedMaxPrice] = useState<number>(150000);
+  const [appliedMaxPrice, setAppliedMaxPrice] = useState<number>(Number.POSITIVE_INFINITY);
   const [priceNotice, setPriceNotice] = useState<string>('');
 
   const effectiveMinPrice = Math.min(appliedMinPrice, appliedMaxPrice);
@@ -169,7 +169,7 @@ export default function ProductsPage() {
     }
 
     const nextMinPrice = minValue.type === 'number' ? minValue.value ?? 0 : 0;
-    const nextMaxPrice = maxValue.type === 'number' ? maxValue.value ?? 150000 : 150000;
+    const nextMaxPrice = maxValue.type === 'number' ? maxValue.value ?? Number.POSITIVE_INFINITY : Number.POSITIVE_INFINITY;
     const effectiveNextMin = Math.min(nextMinPrice, nextMaxPrice);
     const effectiveNextMax = Math.max(nextMinPrice, nextMaxPrice);
 
@@ -196,7 +196,7 @@ export default function ProductsPage() {
     setDraftMinPrice('');
     setDraftMaxPrice('');
     setAppliedMinPrice(0);
-    setAppliedMaxPrice(150000);
+    setAppliedMaxPrice(Number.POSITIVE_INFINITY);
     setPriceNotice('');
   };
 
@@ -205,7 +205,7 @@ export default function ProductsPage() {
     draftMinPrice === '' &&
     draftMaxPrice === '' &&
     appliedMinPrice === 0 &&
-    appliedMaxPrice === 150000;
+    appliedMaxPrice === Number.POSITIVE_INFINITY;
 
   return (
     <SiteShell>

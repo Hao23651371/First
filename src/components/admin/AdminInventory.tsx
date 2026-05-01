@@ -1,3 +1,8 @@
+'use client';
+
+import { useState } from 'react';
+import { AdminAddProduct } from './AdminAddProduct';
+
 const inventoryMetrics = [
   {
     title: 'Tổng Sản Phẩm',
@@ -103,15 +108,64 @@ function getInventoryStatusColor(status: string): string {
 }
 
 export function AdminInventory() {
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleAddProduct = async (formData: any) => {
+    setIsLoading(true);
+    try {
+      const response = await fetch('/api/admin/products', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          productId: formData.productId,
+          productName: formData.productName,
+          description: formData.description,
+          price: formData.price,
+          stock: formData.stock,
+          origin: formData.origin,
+          weight: formData.weight,
+          imageUrl: formData.imageUrl,
+          status: formData.status,
+          discountPercent: formData.discountPercent,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Thêm sản phẩm thất bại');
+      }
+
+      // Hiển thị thông báo thành công
+      alert('Thêm sản phẩm thành công!');
+      setShowAddForm(false);
+      // Có thể refresh danh sách hoặc cập nhật state ở đây
+      window.location.reload();
+    } catch (error) {
+      alert('Lỗi: ' + (error instanceof Error ? error.message : 'Không thể thêm sản phẩm'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <>
+      {showAddForm && (
+        <AdminAddProduct onClose={() => setShowAddForm(false)} onSubmit={handleAddProduct} />
+      )}
       <section className="mb-3 rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold text-[#123f36]">Quản lý Kho hàng</h1>
             <p className="text-sm text-[#63837b]">Quản lý mục tồn kho và cập nhật giá các danh mục.</p>
           </div>
-          <button type="button" className="rounded-xl bg-[#2a8f76] px-4 py-2 text-sm font-semibold text-white hover:bg-[#227861]">
+          <button
+            type="button"
+            onClick={() => setShowAddForm(true)}
+            disabled={isLoading}
+            className="rounded-xl bg-[#2a8f76] px-4 py-2 text-sm font-semibold text-white hover:bg-[#227861] disabled:opacity-50 disabled:cursor-not-allowed"
+          >
             + Thêm sản phẩm
           </button>
         </div>

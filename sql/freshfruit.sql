@@ -146,7 +146,24 @@ VALUES
 ('P003',N'Cam sành',N'Cam sành trái to',35000,90,N'Việt Nam','1kg','https://fresco.vn/public/upload/product/cam-sanh-loai-2-kg-H99WFTzMfg.jpg','Sale',5,1,GETDATE(),GETDATE()),
 ('P004',N'Xoài cát',N'Xoài cát thơm ngọt',60000,60,N'Việt Nam','1-2kg','https://cdn.tgdd.vn/Products/Images/8788/222842/bhx/xoai-cat-hoa-loc-chin-tui-1kg-1-3-trai-202211171439042124.jpg','Hot',0,1,GETDATE(),GETDATE()),
 ('P005',N'Dâu tây',N'Dâu tây sạch',120000,40,N'Hàn Quốc','500g','https://res.cloudinary.com/dxk6xlsre/image/upload/v1777524115/dautay_mecn9z.jpg','New',0,1,GETDATE(),GETDATE()),
-('P006',N'Dừa tươi',N'Dừa xiêm tươi',25000,150,N'Bến Tre','1 trái','https://res.cloudinary.com/dxk6xlsre/image/upload/v1777524262/duatuoi_ilxomo.png','normal',0,1,GETDATE(),GETDATE());
+('P006',N'Dừa tươi',N'Dừa xiêm tươi',25000,150,N'Bến Tre','1 trái','https://res.cloudinary.com/dxk6xlsre/image/upload/v1777524262/duatuoi_ilxomo.png','normal',0,1,GETDATE(),GETDATE()),
+
+('P007', N'Nho', N'Nho mẫu đơn xanh, vị kẹo ngọt', 550000, 30, N'Nhật Bản', '500g', 'https://product.hstatic.net/200000423303/product/nho_mau_don_han_quoc_f5a8965f1ce2426d9d50c15b7636d6fc_large.png', 'Hot', 10, 1, GETDATE(), GETDATE()),
+('P008', N'Việt quất', N'Việt quất tươi mọng nước', 85000, 80, N'Mỹ', '125g', 'https://csfood.vn/wp-content/uploads/2019/05/Vi%E1%BB%87t-qu%E1%BB%91c.png', 'New', 0, 1, GETDATE(), GETDATE()),
+('P009', N'Sầu riêng Ri6', N'Sầu riêng cơm vàng hạt lép', 150000, 50, N'Việt Nam', '2-3kg', 'https://img5.thuthuatphanmem.vn/uploads/2021/12/29/anh-nen-trai-sau-rieng-ngon-nhat_042722109.jpg', 'Hot', 0, 1, GETDATE(), GETDATE()),
+
+('P010', N'Măng cụt', N'Măng cụt Bảo Lộc chua ngọt', 75000, 100, N'Việt Nam', '1kg', 'https://file.hstatic.net/1000377918/file/anh-trong-bai-viet_53b0060e71034684be74e4ee82f61d38.jpg', 'Sale', 5, 1, GETDATE(), GETDATE()),
+
+
+
+('P011', N'Lê Hàn Quốc', N'Lê vàng size lớn, cực giòn', 95000, 45, N'Hàn Quốc', '800g', 'https://cdn.abphotos.link/photos/resized/1000x/2023/02/10/1676023300_cQ7zP3eN9L0kjiAb_1676023568-phpqjcivy.png', 'Normal', 0, 1, GETDATE(), GETDATE()),
+('P012', N'Bơ sáp', N'Bơ sáp Đắk Lắk dẻo thơm', 45000, 70, N'Việt Nam', '1kg', 'https://4.bp.blogspot.com/-Ttjg783w8kI/VXp7Gdk210I/AAAAAAAAAgg/DwwyNL3_6mA/s1600/bo-sap-daklak-ngon.jpg', 'New', 0, 1, GETDATE(), GETDATE()),
+('P013', N'Đào tiên', N'Đào tiên hồng hào, mọng nước', 110000, 25, N'Trung Quốc', '1kg', 'https://360fruit.vn/uploads/file/360%20fruit%20bai%20viet/dao-tuyet.jpg', 'Hot', 0, 1, GETDATE(), GETDATE()),
+('P014', N'Thanh long', N'Thanh long ruột đỏ ngọt đậm', 30000, 150, N'Việt Nam', '1kg', 'https://tse1.mm.bing.net/th/id/OIP.QQTqgjhgzQ1WrV0fKpl29gHaD4?pid=Api&h=220&P=0', 'Sale', 15, 1, GETDATE(), GETDATE()),
+('P015', N'Kiwi vàng', N'Kiwi vàng Zespri giàu vitamin', 160000, 60, N'New Zealand', '500g', 'https://c.pxhere.com/photos/7f/b8/food_fruits_kiwis-1074480.jpg!d', 'New', 5, 1, GETDATE(), GETDATE());
+
+
+
 
 -- CART
 INSERT INTO cart (customerId,productId,quantity,addedAt)
