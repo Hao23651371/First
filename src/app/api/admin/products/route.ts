@@ -1,10 +1,25 @@
 import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
 
-// GET: Lấy mã sản phẩm tiếp theo tăng dần
+// GET: Lấy danh sách sản phẩm hoặc mã sản phẩm tiếp theo
 export async function GET(req: NextRequest) {
   try {
-    // Lấy productId cao nhất từ database
+    const searchParams = req.nextUrl.searchParams;
+    const listProducts = searchParams.get('list');
+
+    // Nếu có query ?list=true, lấy danh sách sản phẩm
+    if (listProducts === 'true') {
+      const products = await db.query<any[]>(
+        `SELECT * FROM products WHERE isActive = 1 ORDER BY productId`
+      );
+
+      return NextResponse.json(
+        { data: products },
+        { status: 200 }
+      );
+    }
+
+    // Mặc định: lấy mã sản phẩm tiếp theo
     const result = await db.query<any[]>(
       `SELECT TOP 1 productId FROM products ORDER BY productId DESC`
     );
@@ -36,9 +51,9 @@ export async function GET(req: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
-    console.error('Error getting next product ID:', error);
+    console.error('Error getting products:', error);
     return NextResponse.json(
-      { error: 'Lỗi khi lấy mã sản phẩm tiếp theo' },
+      { error: 'Lỗi khi lấy dữ liệu sản phẩm' },
       { status: 500 }
     );
   }

@@ -1,13 +1,98 @@
 import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
 
+// PUT: Cập nhật thông tin sản phẩm
+export async function PUT(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id: productId } = await params;
+    const body = await req.json();
+
+    const {
+      productName,
+      description,
+      price,
+      stock,
+      origin,
+      weight,
+      imageUrl,
+      status,
+      discountPercent,
+    } = body;
+
+    if (!productId || !productName || price === undefined || stock === undefined) {
+      return NextResponse.json(
+        { error: 'Thông tin sản phẩm không hợp lệ' },
+        { status: 400 }
+      );
+    }
+
+    // Kiểm tra sản phẩm tồn tại
+    const existingProduct = await db.query<any[]>(
+      `SELECT * FROM products WHERE productId = ?`,
+      [productId]
+    );
+
+    if (existingProduct.length === 0) {
+      return NextResponse.json(
+        { error: 'Sản phẩm không tồn tại' },
+        { status: 404 }
+      );
+    }
+
+    // Update sản phẩm
+    await db.query(
+      `UPDATE products SET 
+        productName = ?,
+        description = ?,
+        price = ?,
+        stock = ?,
+        origin = ?,
+        weight = ?,
+        imageUrl = ?,
+        status = ?,
+        discountPercent = ?,
+        updatedAt = GETDATE()
+      WHERE productId = ?`,
+      [
+        productName,
+        description || null,
+        price,
+        stock,
+        origin || null,
+        weight || null,
+        imageUrl || null,
+        status || 'normal',
+        discountPercent || 0,
+        productId,
+      ]
+    );
+
+    return NextResponse.json(
+      {
+        message: 'Cập nhật sản phẩm thành công',
+        productId,
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error('Error updating product:', error);
+    return NextResponse.json(
+      { error: 'Lỗi khi cập nhật sản phẩm' },
+      { status: 500 }
+    );
+  }
+}
+
 // DELETE: Xóa sản phẩm (soft delete - ẩn sản phẩm)
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const productId = params.id;
+    const { id: productId } = await params;
 
     if (!productId) {
       return NextResponse.json(
@@ -64,10 +149,10 @@ export async function DELETE(
 // GET: Lấy thông tin sản phẩm
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const productId = params.id;
+    const { id: productId } = await params;
 
     const result = await db.query<any[]>(
       `SELECT * FROM products WHERE productId = ?`,

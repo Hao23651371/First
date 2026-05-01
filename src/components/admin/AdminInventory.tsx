@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AdminAddProduct } from './AdminAddProduct';
 
 const inventoryMetrics = [
   {
     title: 'Tổng Sản Phẩm',
-    value: '1,284',
+    value: '0',
     trend: 'Trong kho',
     statusClass: 'text-blue-600 bg-blue-50',
     icon: (
@@ -20,7 +20,7 @@ const inventoryMetrics = [
   },
   {
     title: 'Sắp Hết Hàng',
-    value: '12',
+    value: '0',
     trend: 'Cần nhập ngay',
     statusClass: 'text-rose-600 bg-rose-50',
     icon: (
@@ -33,7 +33,7 @@ const inventoryMetrics = [
   },
   {
     title: 'Hết Hàng',
-    value: '4',
+    value: '0',
     trend: 'Cần tái lập kế',
     statusClass: 'text-gray-600 bg-gray-50',
     icon: (
@@ -45,7 +45,7 @@ const inventoryMetrics = [
   },
   {
     title: 'Danh Mục',
-    value: '8',
+    value: '0',
     trend: 'Loại sản phẩm',
     statusClass: 'text-violet-600 bg-violet-50',
     icon: (
@@ -107,8 +107,62 @@ function getInventoryStatusColor(status: string): string {
   return 'bg-rose-100 text-rose-700';
 }
 
+interface Product {
+  productId: string;
+  productName: string;
+  price: number;
+  stock: number;
+  status: string;
+  origin?: string;
+  weight?: string;
+  imageUrl?: string;
+  description?: string;
+  discountPercent?: number;
+}
+
+interface EditingProduct extends Product {
+  isEditing?: boolean;
+}
+
 export function AdminInventory() {
   const [showAddForm, setShowAddForm] = useState(false);
+  const [products, setProducts] = useState<EditingProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editFormData, setEditFormData] = useState<EditingProduct | null>(null);
+  const [metrics, setMetrics] = useState({
+    total: 0,
+    lowStock: 0,
+    outOfStock: 0,
+  });
+
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  const fetchProducts = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch('/api/admin/products?list=true');
+      const data = await response.json();
+
+      if (response.ok && data.data) {
+        const productList = data.data;
+        setProducts(productList);
+
+        // Calculate metrics
+        const total = productList.length;
+        const lowStock = productList.filter((p: Product) => p.stock > 0 && p.stock <= 20).length;
+        const outOfStock = productList.filter((p: Product) => p.stock === 0).length;
+
+        setMetrics({ total, lowStock, outOfStock });
+      }
+    } catch (error) {
+      console.error('Failed to fetch products:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleAddProduct = async (formData: any) => {
     const response = await fetch('/api/admin/products', {
@@ -136,11 +190,68 @@ export function AdminInventory() {
       throw new Error(data.error || 'Thêm sản phẩm thất bại');
     }
 
-    // Hiển thị thông báo thành công
     alert('✅ Thêm sản phẩm thành công!');
     setShowAddForm(false);
-    // Refresh danh sách sản phẩm
-    window.location.reload();
+    fetchProducts();
+  };
+
+  const handleEditStart = (product: Product) => {
+    setEditingId(product.productId);
+    setEditFormData(product);
+  };
+
+  const handleEditCancel = () => {
+    setEditingId(null);
+    setEditFormData(null);
+  };
+
+  const handleEditChange = (field: keyof Product, value: any) => {
+    if (editFormData) {
+      setEditFormData({
+        ...editFormData,
+        [field]: value,
+      });
+    }
+  };
+
+  const handleEditSave = async () => {
+    if (!editFormData || !editingId) return;
+
+    try {
+      const response = await fetch(`/api/admin/products/${editingId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          productName: editFormData.productName,
+          description: editFormData.description,
+          price: editFormData.price,
+          stock: editFormData.stock,
+          origin: editFormData.origin,
+          weight: editFormData.weight,
+          imageUrl: editFormData.imageUrl,
+          status: editFormData.status,
+          discountPercent: editFormData.discountPercent,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert('❌ Lỗi: ' + (data.error || 'Cập nhật thất bại'));
+        return;
+      }
+
+      alert('✅ Cập nhật sản phẩm thành công!');
+      setEditingId(null);
+      setEditFormData(null);
+      fetchProducts();
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : 'Không thể cập nhật sản phẩm';
+      alert('❌ Lỗi: ' + errorMsg);
+      console.error('Error updating product:', error);
+    }
   };
 
   const handleDeleteProduct = async (productId: string, productName: string) => {
@@ -161,12 +272,18 @@ export function AdminInventory() {
       }
 
       alert('✅ Xóa sản phẩm thành công!');
-      window.location.reload();
+      fetchProducts();
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : 'Không thể xóa sản phẩm';
       alert('❌ Lỗi: ' + errorMsg);
       console.error('Error deleting product:', error);
     }
+  };
+
+  const getProductStatus = (stock: number) => {
+    if (stock === 0) return 'Hết hàng';
+    if (stock <= 20) return 'Sắp hết';
+    return 'Còn hàng';
   };
 
   return (
@@ -191,16 +308,23 @@ export function AdminInventory() {
       </section>
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {inventoryMetrics.map((card) => (
-          <article key={card.title} className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#ecf6f4] text-[#2d6b60]">{card.icon}</span>
-              <span className={`rounded-full px-2 py-1 text-xs font-semibold ${card.statusClass}`}>{card.trend}</span>
-            </div>
-            <p className="text-sm text-[#5e7e76]">{card.title}</p>
-            <p className="mt-1 text-xl font-bold text-[#123f36]">{card.value}</p>
-          </article>
-        ))}
+        {inventoryMetrics.map((card, idx) => {
+          let displayValue = '0';
+          if (idx === 0) displayValue = metrics.total.toString();
+          else if (idx === 1) displayValue = metrics.lowStock.toString();
+          else if (idx === 2) displayValue = metrics.outOfStock.toString();
+
+          return (
+            <article key={card.title} className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#ecf6f4] text-[#2d6b60]">{card.icon}</span>
+                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${card.statusClass}`}>{card.trend}</span>
+              </div>
+              <p className="text-sm text-[#5e7e76]">{card.title}</p>
+              <p className="mt-1 text-xl font-bold text-[#123f36]">{displayValue}</p>
+            </article>
+          );
+        })}
       </section>
 
       <section className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
@@ -218,10 +342,8 @@ export function AdminInventory() {
           <table className="min-w-full text-left text-sm text-[#365f56]">
             <thead>
               <tr className="border-b border-[#e2f1ed] text-xs uppercase tracking-wide text-[#7f9d95]">
-                <th className="px-2 py-3">Hình Ảnh</th>
                 <th className="px-2 py-3">Mã Sản Phẩm</th>
                 <th className="px-2 py-3">Tên Sản Phẩm</th>
-                <th className="px-2 py-3">Danh Mục</th>
                 <th className="px-2 py-3">Số Lượng Tồn</th>
                 <th className="px-2 py-3">Giá Bán</th>
                 <th className="px-2 py-3">Trạng Thái</th>
@@ -229,66 +351,194 @@ export function AdminInventory() {
               </tr>
             </thead>
             <tbody>
-              {inventoryItems.map((item) => (
-                <tr key={item.id} className="border-b border-[#edf6f3]">
-                  <td className="px-2 py-3 text-center text-xl">{item.image}</td>
-                  <td className="px-2 py-3 font-semibold text-[#1f6658]">{item.id}</td>
-                  <td className="px-2 py-3">{item.name}</td>
-                  <td className="px-2 py-3">{item.category}</td>
-                  <td className="px-2 py-3">
-                    <div className="flex items-center gap-2">
-                      <div className="h-1.5 w-20 overflow-hidden rounded-full bg-gray-200">
-                        <div className="h-full bg-emerald-500" style={{ width: `${Math.min(item.stock / 100 * 100, 100)}%` }} />
-                      </div>
-                      <span className="text-xs font-semibold">{item.stock}%</span>
-                    </div>
-                  </td>
-                  <td className="px-2 py-3 font-semibold">{item.price}</td>
-                  <td className="px-2 py-3">
-                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ${getInventoryStatusColor(item.status)}`}>{item.status}</span>
-                  </td>
-                  <td className="px-2 py-3 text-center">
-                    <button type="button" className="text-[#2a8f76] hover:text-[#227861]">
-                      ✏️
-                    </button>
-                    <button 
-                      type="button" 
-                      onClick={() => handleDeleteProduct(item.id, item.name)}
-                      className="ml-2 text-rose-600 hover:text-rose-700"
-                    >
-                      🗑️
-                    </button>
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">
+                    Đang tải...
                   </td>
                 </tr>
-              ))}
+              ) : products.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">
+                    Không có sản phẩm
+                  </td>
+                </tr>
+              ) : (
+                products.map((product) => (
+                  <tr key={product.productId} className="border-b border-[#edf6f3]">
+                    <td className="px-2 py-3 font-semibold text-[#1f6658]">{product.productId}</td>
+                    <td className="px-2 py-3">{product.productName}</td>
+                    <td className="px-2 py-3">
+                      <div className="flex items-center gap-2">
+                        <div className="h-1.5 w-20 overflow-hidden rounded-full bg-gray-200">
+                          <div className="h-full bg-emerald-500" style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }} />
+                        </div>
+                        <span className="text-xs font-semibold">{product.stock}</span>
+                      </div>
+                    </td>
+                    <td className="px-2 py-3 font-semibold">{(product.price || 0).toLocaleString('vi-VN')}đ</td>
+                    <td className="px-2 py-3">
+                      <span className={`rounded-full px-2 py-1 text-xs font-semibold ${getInventoryStatusColor(getProductStatus(product.stock))}`}>
+                        {getProductStatus(product.stock)}
+                      </span>
+                    </td>
+                    <td className="px-2 py-3 text-center">
+                      <button
+                        type="button"
+                        onClick={() => handleEditStart(product)}
+                        className="text-[#2a8f76] hover:text-[#227861]"
+                        title="Sửa sản phẩm"
+                      >
+                        ✏️
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteProduct(product.productId, product.productName)}
+                        className="ml-2 text-rose-600 hover:text-rose-700"
+                        title="Xóa sản phẩm"
+                      >
+                        🗑️
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
 
         <div className="mt-4 flex items-center justify-between border-t border-[#e2f1ed] pt-4 text-sm text-[#7f9d95]">
-          <span>Hiển thị 1 - 5 / 1.284 sản phẩm</span>
-          <div className="flex gap-1">
-            <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
-              ←
-            </button>
-            <button type="button" className="rounded bg-[#1f775f] px-2 py-1 text-white">
-              1
-            </button>
-            <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
-              2
-            </button>
-            <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
-              3
-            </button>
-            <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
-              287
-            </button>
-            <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
-              →
-            </button>
-          </div>
+          <span>Hiển thị {Math.min(products.length, 10)} / {metrics.total} sản phẩm</span>
         </div>
       </section>
+
+      {/* Edit Modal */}
+      {editingId && editFormData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+            <h2 className="mb-4 text-xl font-bold text-[#123f36]">Sửa Sản Phẩm</h2>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Tên sản phẩm</label>
+                <input
+                  type="text"
+                  value={editFormData.productName}
+                  onChange={(e) => handleEditChange('productName', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#2a8f76]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Mô tả</label>
+                <textarea
+                  value={editFormData.description || ''}
+                  onChange={(e) => handleEditChange('description', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#2a8f76]"
+                  rows={3}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Giá bán (VNĐ)</label>
+                  <input
+                    type="number"
+                    value={editFormData.price}
+                    onChange={(e) => handleEditChange('price', parseInt(e.target.value))}
+                    className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#2a8f76]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Số lượng tồn</label>
+                  <input
+                    type="number"
+                    value={editFormData.stock}
+                    onChange={(e) => handleEditChange('stock', parseInt(e.target.value))}
+                    className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#2a8f76]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Xuất xứ</label>
+                  <input
+                    type="text"
+                    value={editFormData.origin || ''}
+                    onChange={(e) => handleEditChange('origin', e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#2a8f76]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Trọng lượng</label>
+                  <input
+                    type="text"
+                    value={editFormData.weight || ''}
+                    onChange={(e) => handleEditChange('weight', e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#2a8f76]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700">URL Hình ảnh</label>
+                <input
+                  type="text"
+                  value={editFormData.imageUrl || ''}
+                  onChange={(e) => handleEditChange('imageUrl', e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#2a8f76]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Trạng thái</label>
+                  <select
+                    value={editFormData.status}
+                    onChange={(e) => handleEditChange('status', e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#2a8f76]"
+                  >
+                    <option value="normal">Normal</option>
+                    <option value="Hot">Hot</option>
+                    <option value="Sale">Sale</option>
+                    <option value="New">New</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Giảm giá (%)</label>
+                  <input
+                    type="number"
+                    value={editFormData.discountPercent || 0}
+                    onChange={(e) => handleEditChange('discountPercent', parseInt(e.target.value))}
+                    className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#2a8f76]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={handleEditCancel}
+                className="flex-1 rounded-lg border border-gray-300 px-4 py-2 font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={handleEditSave}
+                className="flex-1 rounded-lg bg-[#2a8f76] px-4 py-2 font-medium text-white hover:bg-[#227861]"
+              >
+                Lưu Thay Đổi
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
