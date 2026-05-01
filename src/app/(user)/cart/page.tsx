@@ -253,9 +253,12 @@ export default function CartPage() {
                 </div>
 
                 {/* Checkout Button */}
-                <button className="w-full rounded-full bg-gradient-to-r from-green-600 to-green-700 px-6 py-3 font-semibold text-white transition hover:from-green-700 hover:to-green-800 shadow-sm hover:shadow-md">
+                <Link
+                  href="/checkout"
+                  className="inline-flex w-full items-center justify-center rounded-full bg-gradient-to-r from-green-600 to-green-700 px-6 py-3 font-semibold text-white shadow-sm transition hover:from-green-700 hover:to-green-800 hover:shadow-md"
+                >
                   Thanh toán ngay
-                </button>
+                </Link>
               </div>
 
               {/* Shipping Options */}

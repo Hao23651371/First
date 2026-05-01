@@ -9,7 +9,7 @@ export async function GET() {
     const completedRow = await db.query<any[]>("SELECT COUNT(*) AS completedOrders FROM orders WHERE orderStatus = 'completed'");
     const completedOrders = Number(completedRow[0]?.completedOrders ?? 0);
 
-    const processingRow = await db.query<any[]>("SELECT COUNT(*) AS processingOrders FROM orders WHERE orderStatus IN ('pending','shipping','paid')");
+    const processingRow = await db.query<any[]>("SELECT COUNT(*) AS processingOrders FROM orders WHERE orderStatus IN ('pending','confirmed','shipping')");
     const processingOrders = Number(processingRow[0]?.processingOrders ?? 0);
 
     const revenueRow = await db.query<any[]>("SELECT COALESCE(SUM(totalAmount),0) AS totalRevenue FROM orders WHERE orderStatus = 'completed'");

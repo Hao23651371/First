@@ -110,6 +110,7 @@ export async function GET(req: Request) {
         fullName,
         phone,
         address,
+        shippingMethod,
         note
       FROM orders
       ORDER BY orderDate DESC
@@ -124,7 +125,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { customerId, fullName, phone, email, address, note, items, totalAmount, paymentMethod, paymentStatus } = body;
+    const { customerId, fullName, phone, email, address, note, items, totalAmount, paymentMethod, paymentStatus, shippingMethod } = body;
 
     // Validate required fields
     if (!customerId || !fullName || !phone || !address || !items || !Array.isArray(items) || items.length === 0 || !totalAmount) {
@@ -143,11 +144,11 @@ export async function POST(req: Request) {
         // Insert order
         const inserted = await txnQuery(
           `
-          INSERT INTO orders (customerId, fullName, phone, address, note, orderStatus, totalAmount, paymentMethod, paymentStatus)
+          INSERT INTO orders (customerId, fullName, phone, address, note, shippingMethod, orderStatus, totalAmount, paymentMethod, paymentStatus)
           OUTPUT INSERTED.orderId AS orderId
-          VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
           `,
-          [customerId, fullName, phone, address, note || '', totalAmount, paymentMethod || 'COD', paymentStatus || 'unpaid']
+          [customerId, fullName, phone, address, note || '', shippingMethod || 'standard', totalAmount, paymentMethod || 'COD', paymentStatus || 'unpaid']
         );
         const newOrderId = inserted[0]?.orderId;
 

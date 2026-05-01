@@ -338,6 +338,7 @@ export default function ProductsPage() {
                         saleText={saleText}
                         highlightAsPromotion={Boolean(salePercent)}
                         compact={false}
+                        showCartIcon={true}
                         onAddToCart={(e) => {
                           e.stopPropagation();
                           addSanPhamItem(taoDuLieuCartTrangSanPham(product as any, 1));

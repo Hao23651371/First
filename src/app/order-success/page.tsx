@@ -110,7 +110,7 @@ export default function OrderSuccessPage() {
                 <div>
                   <h3 className="mb-2 font-semibold">Thông tin giao hàng</h3>
                   <div className="text-sm text-neutral-700">
-                    <div>{order.name}</div>
+                    <div>{order.fullName}</div>
                     <div className="text-neutral-600">{order.phone} - {order.email}</div>
                     <div className="mt-2 text-neutral-600">{order.address}</div>
 

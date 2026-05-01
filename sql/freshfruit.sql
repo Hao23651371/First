@@ -103,6 +103,7 @@ CREATE TABLE orders (
     fullName NVARCHAR(255),
     phone VARCHAR(20),
     address NVARCHAR(255),
+    shippingMethod VARCHAR(100),
 
     note NVARCHAR(500),
 
