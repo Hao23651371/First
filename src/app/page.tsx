@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { SiteShell } from '@/components/user/SiteShell';
 import { ANH_TRANG_CHU } from '@/data/trang-chu/anh-trang-chu';
 import { ProductCard } from '@/components/user/ProductCard';
+import ProductCardClient from '@/components/user/ProductCardClient';
 import { fetchProductsServer } from '@/lib/api';
 import { normalizeImageUrl } from '@/utils/normalizeImageUrl';
 import { getMoTaNganSanPham } from '@/data/san-pham/du-lieu-san-pham';
@@ -95,7 +96,8 @@ async function HomeProducts() {
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
       {chosen.map((p) => (
         <Link key={p.id} href={`/products/${p.id}`} className="group block">
-          <ProductCard
+          <ProductCardClient
+            id={p.id}
             name={p.name}
             price={p.price}
             image={normalizeImageUrl(p.image)}
