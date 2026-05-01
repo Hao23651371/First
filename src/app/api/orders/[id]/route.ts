@@ -15,6 +15,7 @@ export async function GET(
     const orders = await db.query<any[]>(
       `
       SELECT
+        orderId AS orderIdNumeric,
         ${orderCodeExpression()} AS code,
         CAST(orderId AS VARCHAR(50)) AS id,
         customerId AS userId,
@@ -39,6 +40,7 @@ export async function GET(
 
     const order = orders[0];
 
+    const numericOrderId = Number(order.orderIdNumeric ?? order.id);
     const items = await db.query<any[]>(
       `
       SELECT
@@ -55,7 +57,7 @@ export async function GET(
       LEFT JOIN products p ON p.productId = oi.productId
       WHERE oi.orderId = ?
       `,
-      [id]
+      [numericOrderId]
     );
 
     order.items = items;
@@ -72,7 +74,14 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
-    const body = await req.json();
+    const raw = await req.text();
+    let body: any = {};
+    try {
+      body = raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      console.error('Invalid JSON in PATCH body:', raw, e);
+      return NextResponse.json({ message: 'Invalid JSON body' }, { status: 400 });
+    }
     const { orderStatus, paymentStatus, note } = body;
 
     // Build update query dynamically based on provided fields
@@ -101,16 +110,20 @@ export async function PATCH(
       );
     }
 
-    values.push(id);
+    // Support updating by order code (e.g., 'ORD000002') or numeric orderId
+    const updateQuery = `UPDATE orders SET ${updates.join(
+      ', '
+    )} WHERE ${orderCodeExpression()} = ? OR CAST(orderId AS VARCHAR(50)) = ?`;
+    // bind values for fields, then id twice for the WHERE placeholders
+    const execValues = [...values, id, id];
 
-    const updateQuery = `UPDATE orders SET ${updates.join(', ')} WHERE CAST(orderId AS VARCHAR(50)) = ?`;
-
-    await db.query(updateQuery, values);
+    await db.query(updateQuery, execValues);
 
     // Fetch updated order
     const orders = await db.query<any[]>(
       `
       SELECT
+        orderId AS orderIdNumeric,
         ${orderCodeExpression()} AS code,
         CAST(orderId AS VARCHAR(50)) AS id,
         customerId AS userId,
@@ -135,6 +148,7 @@ export async function PATCH(
 
     const order = orders[0];
 
+    const numericOrderId = Number(order.orderIdNumeric ?? order.id);
     const items = await db.query<any[]>(
       `
       SELECT
@@ -151,7 +165,7 @@ export async function PATCH(
       LEFT JOIN products p ON p.productId = oi.productId
       WHERE oi.orderId = ?
       `,
-      [id]
+      [numericOrderId]
     );
 
     order.items = items;
