@@ -114,6 +114,7 @@ interface EditingProduct extends Product {
 export function AdminInventory() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [products, setProducts] = useState<EditingProduct[]>([]);
+  const [displayedProducts, setDisplayedProducts] = useState<EditingProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editFormData, setEditFormData] = useState<EditingProduct | null>(null);
@@ -141,6 +142,7 @@ export function AdminInventory() {
       if (response.ok && data.data) {
         const productList = data.data;
         setProducts(productList);
+        setDisplayedProducts(productList);
 
         // Calculate metrics
         const total = productList.length;
@@ -154,6 +156,25 @@ export function AdminInventory() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const [searchInput, setSearchInput] = useState('');
+
+  const handleSearchSubmit = () => {
+    const q = searchInput.trim();
+    if (!q) {
+      setDisplayedProducts(products);
+      return;
+    }
+
+    const qLower = q.toLowerCase();
+    const matches = products.filter((p) => {
+      if (p.productId === q) return true; // exact match on code
+      if (p.productName && p.productName.toLowerCase() === qLower) return true; // case-insensitive exact match on name
+      return false;
+    });
+
+    setDisplayedProducts(matches);
   };
 
   const handleAddProduct = async (formData: any) => {
@@ -329,9 +350,28 @@ export function AdminInventory() {
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-semibold text-[#1f6053]">Đơn vị tồn kho</h2>
           <div className="flex gap-2">
-            <input type="text" placeholder="Tìm kiếm nhà hàng ..." className="rounded-lg border border-[#d7ebe6] px-3 py-1.5 text-sm" />
-            <button type="button" className="rounded-lg border border-[#d7ebe6] px-3 py-1.5 text-sm text-[#3a665d]">
-              ≡
+            <input
+              type="text"
+              placeholder="Tìm kiếm theo mã hoặc tên sản phẩm"
+              value={searchInput}
+              onChange={(e) => {
+                setSearchInput(e.target.value);
+                if (e.target.value.trim() === '') setDisplayedProducts(products);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleSearchSubmit();
+                }
+              }}
+              className="rounded-lg border border-[#d7ebe6] px-3 py-1.5 text-sm"
+            />
+            <button
+              type="button"
+              onClick={handleSearchSubmit}
+              className="rounded-lg border border-[#d7ebe6] px-3 py-1.5 text-sm text-[#3a665d]"
+            >
+              Tìm
             </button>
           </div>
         </div>
@@ -355,14 +395,14 @@ export function AdminInventory() {
                     Đang tải...
                   </td>
                 </tr>
-              ) : products.length === 0 ? (
+              ) : displayedProducts.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">
                     Không có sản phẩm
                   </td>
                 </tr>
               ) : (
-                products.map((product) => (
+                displayedProducts.map((product) => (
                   <tr key={product.productId} className="border-b border-[#edf6f3]">
                     <td className="px-2 py-3 font-semibold text-[#1f6658]">{product.productId}</td>
                     <td className="px-2 py-3">{product.productName}</td>
