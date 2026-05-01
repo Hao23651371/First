@@ -109,43 +109,63 @@ function getInventoryStatusColor(status: string): string {
 
 export function AdminInventory() {
   const [showAddForm, setShowAddForm] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
 
   const handleAddProduct = async (formData: any) => {
-    setIsLoading(true);
+    const response = await fetch('/api/admin/products', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        productId: formData.productId,
+        productName: formData.productName,
+        description: formData.description,
+        price: formData.price,
+        stock: formData.stock,
+        origin: formData.origin,
+        weight: formData.weight,
+        imageUrl: formData.imageUrl,
+        status: formData.status,
+        discountPercent: formData.discountPercent,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Thêm sản phẩm thất bại');
+    }
+
+    // Hiển thị thông báo thành công
+    alert('✅ Thêm sản phẩm thành công!');
+    setShowAddForm(false);
+    // Refresh danh sách sản phẩm
+    window.location.reload();
+  };
+
+  const handleDeleteProduct = async (productId: string, productName: string) => {
+    if (!confirm(`Bạn có chắc muốn xóa sản phẩm "${productName}" không?`)) {
+      return;
+    }
+
     try {
-      const response = await fetch('/api/admin/products', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          productId: formData.productId,
-          productName: formData.productName,
-          description: formData.description,
-          price: formData.price,
-          stock: formData.stock,
-          origin: formData.origin,
-          weight: formData.weight,
-          imageUrl: formData.imageUrl,
-          status: formData.status,
-          discountPercent: formData.discountPercent,
-        }),
+      const response = await fetch(`/api/admin/products/${productId}`, {
+        method: 'DELETE',
       });
 
+      const data = await response.json();
+
       if (!response.ok) {
-        throw new Error('Thêm sản phẩm thất bại');
+        alert('❌ Lỗi: ' + data.error);
+        return;
       }
 
-      // Hiển thị thông báo thành công
-      alert('Thêm sản phẩm thành công!');
-      setShowAddForm(false);
-      // Có thể refresh danh sách hoặc cập nhật state ở đây
+      alert('✅ Xóa sản phẩm thành công!');
       window.location.reload();
     } catch (error) {
-      alert('Lỗi: ' + (error instanceof Error ? error.message : 'Không thể thêm sản phẩm'));
-    } finally {
-      setIsLoading(false);
+      const errorMsg = error instanceof Error ? error.message : 'Không thể xóa sản phẩm';
+      alert('❌ Lỗi: ' + errorMsg);
+      console.error('Error deleting product:', error);
     }
   };
 
@@ -163,8 +183,7 @@ export function AdminInventory() {
           <button
             type="button"
             onClick={() => setShowAddForm(true)}
-            disabled={isLoading}
-            className="rounded-xl bg-[#2a8f76] px-4 py-2 text-sm font-semibold text-white hover:bg-[#227861] disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rounded-xl bg-[#2a8f76] px-4 py-2 text-sm font-semibold text-white hover:bg-[#227861]"
           >
             + Thêm sản phẩm
           </button>
@@ -232,7 +251,11 @@ export function AdminInventory() {
                     <button type="button" className="text-[#2a8f76] hover:text-[#227861]">
                       ✏️
                     </button>
-                    <button type="button" className="ml-2 text-rose-600 hover:text-rose-700">
+                    <button 
+                      type="button" 
+                      onClick={() => handleDeleteProduct(item.id, item.name)}
+                      className="ml-2 text-rose-600 hover:text-rose-700"
+                    >
                       🗑️
                     </button>
                   </td>

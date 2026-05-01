@@ -73,4 +73,5 @@ export async function transaction<T>(
   }
 }
 
+export const db = { getPool, query, transaction };
 export default { getPool, query, transaction };

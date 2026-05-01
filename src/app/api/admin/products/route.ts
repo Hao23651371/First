@@ -1,6 +1,49 @@
 import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
 
+// GET: Lấy mã sản phẩm tiếp theo tăng dần
+export async function GET(req: NextRequest) {
+  try {
+    // Lấy productId cao nhất từ database
+    const result = await db.query<any[]>(
+      `SELECT TOP 1 productId FROM products ORDER BY productId DESC`
+    );
+
+    let nextNumber = 1;
+
+    if (result.length > 0) {
+      const lastProductId = result[0].productId;
+      // Extract số từ productId (VD: "P001" → 1, "P015" → 15)
+      const match = lastProductId.match(/P(\d+)/);
+      if (match) {
+        nextNumber = parseInt(match[1], 10) + 1;
+      }
+    }
+
+    // Kiểm tra không vượt quá P999
+    if (nextNumber > 999) {
+      return NextResponse.json(
+        { error: 'Đã đạt giới hạn mã sản phẩm (P999)' },
+        { status: 400 }
+      );
+    }
+
+    // Format thành P001, P002, ..., P999
+    const nextProductId = `P${nextNumber.toString().padStart(3, '0')}`;
+
+    return NextResponse.json(
+      { nextProductId },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error('Error getting next product ID:', error);
+    return NextResponse.json(
+      { error: 'Lỗi khi lấy mã sản phẩm tiếp theo' },
+      { status: 500 }
+    );
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -19,20 +62,36 @@ export async function POST(req: NextRequest) {
     } = body;
 
     // Validate required fields
-    if (!productId || !productName || price === undefined || stock === undefined) {
+    if (!productId || !productName || price === undefined || stock === undefined || !imageUrl) {
       return NextResponse.json(
-        { error: 'Thiếu thông tin bắt buộc' },
+        { error: 'Thiếu thông tin bắt buộc: Tên sản phẩm, Giá, Số lượng tồn kho, và URL ảnh không được để trống' },
+        { status: 400 }
+      );
+    }
+
+    // Validate price >= 0
+    if (price < 0) {
+      return NextResponse.json(
+        { error: 'Giá không được là số âm' },
+        { status: 400 }
+      );
+    }
+
+    // Validate stock > 0
+    if (stock <= 0) {
+      return NextResponse.json(
+        { error: 'Số lượng tồn kho phải lớn hơn 0' },
         { status: 400 }
       );
     }
 
     // Check if productId already exists
-    const existingProduct = await db.query(
-      `SELECT productId FROM products WHERE productId = @productId`,
-      [{ name: 'productId', value: productId }]
+    const existingProduct = await db.query<any[]>(
+      `SELECT productId FROM products WHERE productId = ?`,
+      [productId]
     );
 
-    if ((existingProduct as any[]).length > 0) {
+    if (existingProduct.length > 0) {
       return NextResponse.json(
         { error: 'Mã sản phẩm đã tồn tại' },
         { status: 400 }
@@ -56,31 +115,19 @@ export async function POST(req: NextRequest) {
         createdAt,
         updatedAt
       ) VALUES (
-        @productId,
-        @productName,
-        @description,
-        @price,
-        @stock,
-        @origin,
-        @weight,
-        @imageUrl,
-        @status,
-        @discountPercent,
-        1,
-        GETDATE(),
-        GETDATE()
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, GETDATE(), GETDATE()
       )`,
       [
-        { name: 'productId', value: productId },
-        { name: 'productName', value: productName },
-        { name: 'description', value: description || null },
-        { name: 'price', value: price },
-        { name: 'stock', value: stock },
-        { name: 'origin', value: origin },
-        { name: 'weight', value: weight },
-        { name: 'imageUrl', value: imageUrl || null },
-        { name: 'status', value: status || 'normal' },
-        { name: 'discountPercent', value: discountPercent || 0 },
+        productId,
+        productName,
+        description || null,
+        price,
+        stock,
+        origin,
+        weight,
+        imageUrl || null,
+        status || 'normal',
+        discountPercent || 0,
       ]
     );
 

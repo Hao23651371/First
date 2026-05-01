@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface FormData {
   productId: string;
@@ -35,6 +35,37 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
   });
 
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
+  const [generalError, setGeneralError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Auto generate productId từ API khi component mount
+  useEffect(() => {
+    const fetchNextProductId = async () => {
+      try {
+        const res = await fetch('/api/admin/products');
+        const data = await res.json();
+        if (res.ok && data.nextProductId) {
+          setFormData((prev) => ({
+            ...prev,
+            productId: data.nextProductId,
+          }));
+        } else {
+          setFormData((prev) => ({
+            ...prev,
+            productId: 'P001',
+          }));
+        }
+      } catch (error) {
+        console.error('Error fetching product ID:', error);
+        setFormData((prev) => ({
+          ...prev,
+          productId: 'P001',
+        }));
+      }
+    };
+
+    fetchNextProductId();
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -63,12 +94,27 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
   const validateForm = (): boolean => {
     const newErrors: Partial<Record<keyof FormData, string>> = {};
 
-    if (!formData.productId.trim()) newErrors.productId = 'Mã sản phẩm không được để trống';
+    // Tên sản phẩm - bắt buộc
     if (!formData.productName.trim()) newErrors.productName = 'Tên sản phẩm không được để trống';
-    if (formData.price === '' || formData.price <= 0) newErrors.price = 'Giá phải lớn hơn 0';
-    if (formData.stock === '' || formData.stock < 0) newErrors.stock = 'Số lượng không được âm';
-    if (!formData.origin.trim()) newErrors.origin = 'Xuất xứ không được để trống';
-    if (!formData.weight.trim()) newErrors.weight = 'Trọng lượng/Đơn vị không được để trống';
+
+    // Giá - bắt buộc, phải là số, không được âm
+    if (formData.price === '') {
+      newErrors.price = 'Giá không được để trống';
+    } else if (formData.price < 0) {
+      newErrors.price = 'Giá không được là số âm';
+    }
+
+    // Số lượng tồn kho - phải lớn hơn 0
+    if (formData.stock === '') {
+      newErrors.stock = 'Số lượng tồn kho không được để trống';
+    } else if (formData.stock <= 0) {
+      newErrors.stock = 'Số lượng tồn kho phải lớn hơn 0';
+    }
+
+    // URL Ảnh - bắt buộc
+    if (!formData.imageUrl.trim()) newErrors.imageUrl = 'URL ảnh sản phẩm không được để trống';
+
+    // Phần trăm giảm giá - nếu có nhập thì phải từ 0-100
     if (formData.discountPercent !== '' && (formData.discountPercent < 0 || formData.discountPercent > 100)) {
       newErrors.discountPercent = 'Phần trăm giảm giá phải từ 0-100';
     }
@@ -77,26 +123,37 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setGeneralError('');
 
     if (!validateForm()) {
+      setGeneralError('❌ Vui lòng điền đầy đủ thông tin yêu cầu');
       return;
     }
 
-    onSubmit(formData);
-    setFormData({
-      productId: '',
-      productName: '',
-      description: '',
-      price: '',
-      stock: '',
-      origin: '',
-      weight: '',
-      imageUrl: '',
-      status: 'normal',
-      discountPercent: '',
-    });
+    setIsLoading(true);
+    try {
+      await onSubmit(formData);
+      setFormData({
+        productId: '',
+        productName: '',
+        description: '',
+        price: '',
+        stock: '',
+        origin: '',
+        weight: '',
+        imageUrl: '',
+        status: 'normal',
+        discountPercent: '',
+      });
+      setErrors({});
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : 'Không thể thêm sản phẩm';
+      setGeneralError('❌ ' + errorMsg);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -114,25 +171,26 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* General Error Message */}
+          {generalError && (
+            <div className="rounded-lg bg-rose-50 border border-rose-300 p-3">
+              <p className="text-sm text-rose-700 font-medium">{generalError}</p>
+            </div>
+          )}
           {/* Mã sản phẩm và Tên sản phẩm */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-semibold text-[#123f36] mb-2">
-                Mã Sản Phẩm *
+                Mã Sản Phẩm <span className="text-gray-500 text-xs">(Tự động)</span>
               </label>
               <input
                 type="text"
                 name="productId"
                 value={formData.productId}
-                onChange={handleChange}
-                placeholder="vd: P001"
-                className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
-                  errors.productId
-                    ? 'border-rose-500 focus:ring-rose-500'
-                    : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
-                }`}
+                disabled
+                placeholder="Tự động tạo"
+                className="w-full rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-500 cursor-not-allowed focus:outline-none"
               />
-              {errors.productId && <p className="mt-1 text-xs text-rose-600">{errors.productId}</p>}
             </div>
 
             <div>
@@ -215,7 +273,7 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-semibold text-[#123f36] mb-2">
-                Xuất Xứ *
+                Xuất Xứ
               </label>
               <input
                 type="text"
@@ -223,18 +281,13 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
                 value={formData.origin}
                 onChange={handleChange}
                 placeholder="vd: Việt Nam"
-                className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
-                  errors.origin
-                    ? 'border-rose-500 focus:ring-rose-500'
-                    : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
-                }`}
+                className="w-full rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
               />
-              {errors.origin && <p className="mt-1 text-xs text-rose-600">{errors.origin}</p>}
             </div>
 
             <div>
               <label className="block text-sm font-semibold text-[#123f36] mb-2">
-                Trọng Lượng/Đơn Vị *
+                Trọng Lượng/Đơn Vị
               </label>
               <input
                 type="text"
@@ -242,13 +295,8 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
                 value={formData.weight}
                 onChange={handleChange}
                 placeholder="vd: 1kg"
-                className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
-                  errors.weight
-                    ? 'border-rose-500 focus:ring-rose-500'
-                    : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
-                }`}
+                className="w-full rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
               />
-              {errors.weight && <p className="mt-1 text-xs text-rose-600">{errors.weight}</p>}
             </div>
           </div>
 
@@ -296,7 +344,7 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
           {/* URL Ảnh */}
           <div>
             <label className="block text-sm font-semibold text-[#123f36] mb-2">
-              URL Ảnh Sản Phẩm
+              URL Ảnh Sản Phẩm *
             </label>
             <input
               type="text"
@@ -304,8 +352,13 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
               value={formData.imageUrl}
               onChange={handleChange}
               placeholder="https://example.com/image.jpg"
-              className="w-full rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
+              className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                errors.imageUrl
+                  ? 'border-rose-500 focus:ring-rose-500'
+                  : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
+              }`}
             />
+            {errors.imageUrl && <p className="mt-1 text-xs text-rose-600">{errors.imageUrl}</p>}
           </div>
 
           {/* Nút hành động */}
@@ -313,15 +366,17 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-[#d7ebe6] px-4 py-2.5 text-sm font-semibold text-[#3a665d] hover:bg-[#ecf6f4]"
+              disabled={isLoading}
+              className="flex-1 rounded-lg border border-[#d7ebe6] px-4 py-2.5 text-sm font-semibold text-[#3a665d] hover:bg-[#ecf6f4] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="flex-1 rounded-lg bg-[#2a8f76] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#227861]"
+              disabled={isLoading}
+              className="flex-1 rounded-lg bg-[#2a8f76] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#227861] disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Thêm Sản Phẩm
+              {isLoading ? '⏳ Đang thêm...' : 'Thêm Sản Phẩm'}
             </button>
           </div>
         </form>
