@@ -85,11 +85,20 @@ function layNgauNhienPhanTu<T>(danhSach: readonly T[], soLuong: number): T[] {
 }
 
 async function HomeProducts() {
-  const { products } = await fetchProductsServer();
+  const { products, error } = await fetchProductsServer();
+  // Debug: show error or product count when empty
+  if (error) {
+    return <div className="text-center py-12 text-red-600">Lỗi khi tải sản phẩm: {error}</div>;
+  }
+
   const chosen = layNgauNhienPhanTu(products, SO_SAN_PHAM_TRANG_CHU);
 
   if (!chosen.length) {
-    return <div className="text-center py-12 text-neutral-500">Không có sản phẩm</div>;
+    return (
+      <div className="text-center py-12 text-neutral-500">
+        Không có sản phẩm (số sản phẩm trả về: {products.length})
+      </div>
+    );
   }
 
   return (
