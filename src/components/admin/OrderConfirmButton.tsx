@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 interface OrderConfirmButtonProps {
   orderId: string;
@@ -16,6 +17,7 @@ export default function OrderConfirmButton({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const router = useRouter();
 
   const handleConfirm = async () => {
     try {
@@ -40,6 +42,12 @@ export default function OrderConfirmButton({
 
       setSuccess(true);
       onConfirmed?.('confirmed');
+      // Refresh server-side data so admin list reflects updated status
+      try {
+        router.refresh();
+      } catch (e) {
+        // ignore if refresh isn't available
+      }
 
       // Reset success message after 2 seconds
       setTimeout(() => {
