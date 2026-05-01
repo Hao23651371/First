@@ -142,7 +142,7 @@ VALUES
 INSERT INTO products (productId,productName,description,price,stock,origin,weight,imageUrl,status,discountPercent,isActive,createdAt,updatedAt)
 VALUES
 ('P001',N'Táo đỏ',N'Táo đỏ ngọt, tươi',45000,120,N'New Zealand','1kg','https://tse3.mm.bing.net/th/id/OIP.w7ph8HRdI4pi-2_utOHNpQHaGU?pid=Api&h=220&P=0','Sale',10,1,GETDATE(),GETDATE()),
-('P002',N'Chuối tiêu',N'Chuối tiêu chín vàng',18000,200,N'Việt Nam','2-3kg','https://tse1.mm.bing.net/th/id/OIP.jZOuGtglsbzXtDF_F-Im4gHaEH?pid=Api&h=220&P=0','New',0,1,GETDATE(),GETDATE()),
+('P002',N'Chuối tiêu',N'Chuối tiêu chín vàng',18000,200,N'Việt Nam','2-3kg','https://tse3.mm.bing.net/th/id/OIP.1CHYBLG9h72Y4KXlh-um-QHaEu?pid=Api&h=220&P=0','New',0,1,GETDATE(),GETDATE()),
 ('P003',N'Cam sành',N'Cam sành trái to',35000,90,N'Việt Nam','1kg','https://fresco.vn/public/upload/product/cam-sanh-loai-2-kg-H99WFTzMfg.jpg','Sale',5,1,GETDATE(),GETDATE()),
 ('P004',N'Xoài cát',N'Xoài cát thơm ngọt',60000,60,N'Việt Nam','1-2kg','https://cdn.tgdd.vn/Products/Images/8788/222842/bhx/xoai-cat-hoa-loc-chin-tui-1kg-1-3-trai-202211171439042124.jpg','Hot',0,1,GETDATE(),GETDATE()),
 ('P005',N'Dâu tây',N'Dâu tây sạch',120000,40,N'Hàn Quốc','500g','https://res.cloudinary.com/dxk6xlsre/image/upload/v1777524115/dautay_mecn9z.jpg','New',0,1,GETDATE(),GETDATE()),
@@ -160,9 +160,38 @@ VALUES
 ('P012', N'Bơ sáp', N'Bơ sáp Đắk Lắk dẻo thơm', 45000, 70, N'Việt Nam', '1kg', 'https://4.bp.blogspot.com/-Ttjg783w8kI/VXp7Gdk210I/AAAAAAAAAgg/DwwyNL3_6mA/s1600/bo-sap-daklak-ngon.jpg', 'New', 0, 1, GETDATE(), GETDATE()),
 ('P013', N'Đào tiên', N'Đào tiên hồng hào, mọng nước', 110000, 25, N'Trung Quốc', '1kg', 'https://360fruit.vn/uploads/file/360%20fruit%20bai%20viet/dao-tuyet.jpg', 'Hot', 0, 1, GETDATE(), GETDATE()),
 ('P014', N'Thanh long', N'Thanh long ruột đỏ ngọt đậm', 30000, 150, N'Việt Nam', '1kg', 'https://tse1.mm.bing.net/th/id/OIP.QQTqgjhgzQ1WrV0fKpl29gHaD4?pid=Api&h=220&P=0', 'Sale', 15, 1, GETDATE(), GETDATE()),
-('P015', N'Kiwi vàng', N'Kiwi vàng Zespri giàu vitamin', 160000, 60, N'New Zealand', '500g', 'https://c.pxhere.com/photos/7f/b8/food_fruits_kiwis-1074480.jpg!d', 'New', 5, 1, GETDATE(), GETDATE());
+('P015', N'Kiwi vàng', N'Kiwi vàng Zespri giàu vitamin', 160000, 60, N'New Zealand', '500g', 'https://c.pxhere.com/photos/7f/b8/food_fruits_kiwis-1074480.jpg!d', 'New', 5, 1, GETDATE(), GETDATE()),
 
 
+('P016', N'Dưa hấu', N'Dưa hấu đỏ ngọt mát', 25000, 100, N'Việt Nam', '2-4kg', 'https://images.unsplash.com/photo-1563114773-84221bd62daa?auto=format&fit=crop&w=800&q=80', 'Sale', 5, 1, GETDATE(), GETDATE()),
+
+('P017', N'Dứa (thơm)', N'Dứa chín vàng, thơm ngọt', 20000, 120, N'Việt Nam', '1 trái', 'https://images.unsplash.com/photo-1550258987-190a2d41a8ba?auto=format&fit=crop&w=800&q=80', 'New', 0, 1, GETDATE(), GETDATE()),
+
+('P018', N'Ổi', N'Ổi giòn ngọt, ít hạt', 30000, 90, N'Việt Nam', '1kg', 'https://inkythuatso.com/uploads/thumbnails/800/2023/03/4-hinh-anh-qua-oi-inkythuatso-27-11-03-29.jpg', 'Normal', 0, 1, GETDATE(), GETDATE()),
+
+('P019', N'Chôm chôm', N'Chôm chôm tươi, ngọt thanh', 40000, 80, N'Việt Nam', '1kg', 'https://cayantrai.vn/wp-content/uploads/2025/03/chom-chom-thai-2.jpg', 'Hot', 10, 1, GETDATE(), GETDATE()),
+
+('P020', N'Nhãn lồng', N'Nhãn Hưng Yên thơm ngon', 55000, 70, N'Việt Nam', '1kg', 'https://danviet.ex-cdn.com/files/f1/upload/3-2015/images/2015-07-28/1438076053-cui3.jpg', 'Sale', 5, 1, GETDATE(), GETDATE()),
+
+('P021', N'Vải thiều', N'Vải thiều Bắc Giang', 60000, 85, N'Việt Nam', '1kg', 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT9joWhl5tkRQJXjLDU4LadRHlWolWKfMuOEw&s', 'Hot', 10, 1, GETDATE(), GETDATE()),
+
+('P022', N'Lựu đỏ', N'Lựu đỏ mọng nước', 70000, 60, N'Trung Quốc', '1kg', 'https://suckhoedoisong.qltns.mediacdn.vn/Images/duylinh/2018/11/18/pomegranate_image_hrws.png', 'New', 0, 1, GETDATE(), GETDATE()),
+
+('P023', N'Mận hậu', N'Mận hậu Sơn La chua ngọt', 50000, 75, N'Việt Nam', '1kg', 'https://binhdienonline.com/thumbs_size/product/2021_04/man-hau/[550x550-cr]man-bac-1_1.jpg', 'Sale', 5, 1, GETDATE(), GETDATE()),
+
+('P024', N'Dưa lưới', N'Dưa lưới ruột cam ngọt', 90000, 40, N'Việt Nam', '1.5kg', 'https://cdn.tgdd.vn/Files/2020/06/20/1264372/cong-dung-cua-dua-luoi-cac-loai-tren-thi-truong-v-11.jpg', 'Hot', 0, 1, GETDATE(), GETDATE()),
+
+('P025', N'Cherry đỏ', N'Cherry Mỹ nhập khẩu', 220000, 30, N'Mỹ', '500g', 'https://images.unsplash.com/photo-1559181567-c3190ca9959b?auto=format&fit=crop&w=800&q=80', 'Hot', 5, 1, GETDATE(), GETDATE()),
+
+('P026', N'Nho đen', N'Nho đen không hạt', 85000, 65, N'Mỹ', '500g', 'https://traicaytonyteo.com/uploads/source/anh-web-ngoc/nho-den-khong-hat-my.jpg', 'New', 0, 1, GETDATE(), GETDATE()),
+
+('P027', N'Táo xanh', N'Táo xanh giòn chua nhẹ', 50000, 90, N'Mỹ', '1kg', 'https://res.cloudinary.com/dxk6xlsre/image/upload/v1777634496/anhtaoxanh_b0zpnd.jpg', 'Normal', 0, 1, GETDATE(), GETDATE()),
+
+('P028', N'Dâu tằm', N'Dâu tằm tươi ngon', 60000, 50, N'Việt Nam', '500g', 'https://res.cloudinary.com/dxk6xlsre/image/upload/v1777634400/anhdautam_wir6n8.jpg', 'Sale', 5, 1, GETDATE(), GETDATE()),
+
+('P029', N'Sapoche', N'Sapoche chín mềm ngọt', 35000, 70, N'Việt Nam', '1kg', 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSd2cPhXKT1cG1KNkZ3n7O5EIi9pFkfHmOXw&s', 'Normal', 0, 1, GETDATE(), GETDATE()),
+
+('P030', N'Mít Thái', N'Mít Thái múi to, ngọt', 45000, 55, N'Việt Nam', '2-3kg', 'https://cafefcdn.com/203337114487263232/2022/3/25/photo-4-16481758595741567396634.jpg', 'Hot', 0, 1, GETDATE(), GETDATE());
 
 
 -- CART

@@ -8,6 +8,7 @@ import { taoDuLieuCartTrangSanPham } from '@/data/gio-hang/san-pham/du-lieu-cart
 import { useAppStore } from '@/store/store';
 import { useEffect, useState } from 'react';
 import { useProducts } from '@/hooks/useProducts';
+import { normalizeImageUrl } from '@/utils/normalizeImageUrl';
 import { getMoTaNganSanPham } from '@/data/san-pham/du-lieu-san-pham';
 
 const categoryOptions = [
@@ -323,11 +324,11 @@ export default function ProductsPage() {
                   const saleText = salePercent ? `-${salePercent}%` : undefined;
 
                   return (
-                    <Link key={product.id} href={`/products/${product.id}`} className="group block space-y-3">
+                    <Link key={product.id} href={`/products/${product.id}`} className="group block">
                       <ProductCard
                         name={product.name}
                         price={product.price}
-                        image={product.image || ''}
+                        image={normalizeImageUrl(product.image)}
                         unit={product.unit}
                         description={getMoTaNganSanPham(product.name)}
                         benefitText={getLoaiIchSanPham(product.name)}
@@ -336,8 +337,7 @@ export default function ProductsPage() {
                         badgeText={badgeText}
                         saleText={saleText}
                         highlightAsPromotion={Boolean(salePercent)}
-                        compact
-                        showCartIcon
+                        compact={false}
                         onAddToCart={(e) => {
                           e.stopPropagation();
                           addSanPhamItem(taoDuLieuCartTrangSanPham(product as any, 1));

@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { SiteShell } from '@/components/user/SiteShell';
 import { useAppStore } from '@/store/store';
 import { ANH_KHUYEN_MAI } from '@/data/khuyen-mai/anh-khuyen-mai';
+import { useProducts } from '@/hooks/useProducts';
+import { normalizeImageUrl } from '@/utils/normalizeImageUrl';
+import { ProductCard } from '@/components/user/ProductCard';
 
 function HeroFruitArt() {
   const heroOranges = ANH_KHUYEN_MAI.heroOrange;
@@ -111,12 +114,61 @@ export default function PromotionsPage() {
 
         <section className="products-section mx-auto mt-10 max-w-[1560px] px-4 sm:px-6 lg:px-8">
           <div className="mb-7 text-center">
-            <p className="text-sm font-semibold uppercase tracking-[0.32em] text-[#cc7f1f]">🔥 Khuyến mãi chỉ hiển thị thông tin chính 🔥</p>
-            <h2 className="mt-2 text-3xl font-black text-[#212121] sm:text-4xl">Ưu đãi nổi bật hôm nay</h2>
-            <p className="mt-3 text-sm text-[#6f6f6f]">Trang Khuyến mãi đã loại bỏ danh sách sản phẩm. Vui lòng truy cập trang Sản phẩm để xem các mặt hàng chi tiết.</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.32em] text-[#cc7f1f]">🔥 Khuyến mãi hôm nay</p>
+            <h2 className="mt-2 text-3xl font-black text-[#212121] sm:text-4xl">Sản phẩm đang Sale</h2>
+            <p className="mt-3 text-sm text-[#6f6f6f]">Danh sách các sản phẩm đang khuyến mãi — hiển thị tất cả mục Sale.</p>
           </div>
+
+          {/* Sale products grid */}
+          <SaleProductsList />
         </section>
       </div>
     </SiteShell>
+  );
+}
+
+function SaleProductsList() {
+  const { products, loading, error } = useProducts();
+  const saleProducts = products.filter((p) => Boolean(p.isOnSale) || Number(p.discountPercent) > 0);
+  const addSanPhamItem = useAppStore((state) => state.addSanPhamItem);
+
+  if (loading) {
+    return <div className="py-12 text-center">Đang tải sản phẩm khuyến mãi...</div>;
+  }
+
+  if (error) {
+    return <div className="py-12 text-center text-red-600">Lỗi khi tải sản phẩm: {error}</div>;
+  }
+
+  if (!saleProducts.length) {
+    return <div className="py-12 text-center text-neutral-600">Hiện không có sản phẩm khuyến mãi.</div>;
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {saleProducts.map((product) => {
+        const salePercent = Number(product.discountPercent) > 0 ? Number(product.discountPercent) : undefined;
+        const originalPrice = salePercent ? Math.ceil((product.price * 100) / (100 - salePercent) / 1000) * 1000 : undefined;
+
+        return (
+          <Link key={product.id} href={`/products/${product.id}`} className="group block">
+            <ProductCard
+              name={product.name}
+              price={product.price}
+              image={normalizeImageUrl(product.image || '')}
+              unit={product.unit}
+              description={product.description}
+              benefitText={product.description}
+              originalPrice={originalPrice}
+              badgeText={salePercent ? `Sale ${salePercent}%` : undefined}
+              saleText={salePercent ? `-${salePercent}%` : undefined}
+              highlightAsPromotion={Boolean(salePercent)}
+              showCartIcon
+              onAddToCart={() => addSanPhamItem({ id: product.id, name: product.name, price: product.price, image: product.image || '', quantity: 1, unit: product.unit })}
+            />
+          </Link>
+        );
+      })}
+    </div>
   );
 }

@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState, type MouseEvent } from 'react';
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1579613832125-5d34a13ffe2a?auto=format&fit=crop&w=1200&q=80';
@@ -62,13 +64,13 @@ export function ProductCard({
         </div>
       )}
 
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-gray-50">
+      <div className="relative aspect-square w-full overflow-hidden bg-gray-50">
         <img
           src={imageSrc}
           alt={name}
           loading="lazy"
           onError={handleImageError}
-          className={`h-full w-full transition-transform duration-500 object-contain group-hover:scale-105 ${compact ? 'p-0' : 'p-3'}`}
+          className={`h-full w-full transition-transform duration-500 object-cover object-center group-hover:scale-105 ${compact ? 'p-0' : 'p-3'}`}
         />
       </div>
 
