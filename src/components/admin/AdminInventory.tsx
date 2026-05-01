@@ -418,9 +418,7 @@ export function AdminInventory() {
           </table>
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-[#e2f1ed] pt-4 text-sm text-[#7f9d95]">
-          <span>Hiển thị {Math.min(products.length, 10)} / {metrics.total} sản phẩm</span>
-        </div>
+        {/* Footer count removed as requested */}
       </section>
 
       {/* Edit Modal */}
