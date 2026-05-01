@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -68,9 +69,11 @@ export function Header() {
   const pathname = usePathname();
   const cartCount = useAppStore((state) => state.cartCount);
   const cartItems = useAppStore((state) => state.cartItems);
+  const updateItemQuantity = useAppStore((state) => state.updateItemQuantity);
   const { user, isAuthenticated, isLoading } = useAuth();
+  const [isCartOpen, setIsCartOpen] = useState(false);
   const cartPreviewItems = cartItems.slice(0, 3);
-  const cartTotal = cartItems.reduce((total, item) => total + item.price, 0);
+  const cartTotal = cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
 
   const isActive = (href: string) => {
     if (href === '/') {
@@ -156,7 +159,10 @@ export function Header() {
           )}
           
 
-          <div className="group relative">
+          <div className="relative"
+            onMouseEnter={() => setIsCartOpen(true)}
+            onMouseLeave={() => setIsCartOpen(false)}
+          >
             <Link href="/cart" aria-label="Giỏ hàng" className="relative block text-neutral-600 transition hover:text-neutral-900">
               <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <circle cx="9" cy="20" r="1.6" />
@@ -168,23 +174,42 @@ export function Header() {
               </span>
             </Link>
 
-            {cartItems.length > 0 && (
-              <div className="pointer-events-none absolute right-0 top-full z-50 mt-2 w-[320px] translate-y-1 rounded-2xl border border-[#dce8d6] bg-[#f2f8ef]/95 p-3 shadow-[0_18px_38px_rgba(32,90,45,0.22)] opacity-0 transition duration-200 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100">
+            {cartItems.length > 0 && isCartOpen && (
+              <div className="absolute right-0 top-full z-50 mt-2 w-[320px] rounded-2xl border border-[#dce8d6] bg-[#f2f8ef]/95 p-3 shadow-[0_18px_38px_rgba(32,90,45,0.22)]">
                 <p className="mb-2 text-xs font-semibold text-neutral-700">
                   Giỏ hàng của bạn ({cartItems.length} mặt hàng)
                 </p>
 
-                <div className="space-y-2">
+                <div className="max-h-64 space-y-2 overflow-y-auto">
                   {cartPreviewItems.map((item) => {
                     const displayName = formatCartItemName(item.name);
 
                     return (
-                    <div key={`${item.id}-${item.source}`} className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-white/85 px-2 py-1.5">
-                      <div className="relative h-8 w-8 overflow-hidden rounded-full border border-[#d5e4ce] bg-white">
+                    <div key={`${item.id}-${item.source}`} className="flex items-center gap-2 rounded-lg bg-white/85 px-2 py-1.5">
+                      <div className="relative h-8 w-8 flex-shrink-0 overflow-hidden rounded-full border border-[#d5e4ce] bg-white">
                         <Image src={item.image} alt={displayName} fill unoptimized sizes="32px" className="object-cover" />
                       </div>
-                      <p className="line-clamp-1 text-xs font-medium text-neutral-800">{displayName}</p>
-                      <p className="text-xs font-semibold text-neutral-700">{item.price.toLocaleString('vi-VN')}đ</p>
+                      <div className="flex-1 min-w-0">
+                        <p className="line-clamp-1 text-xs font-medium text-neutral-800">{displayName}</p>
+                        <p className="text-xs text-neutral-600">{item.price.toLocaleString('vi-VN')}đ</p>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => updateItemQuantity(item.id, item.source, Math.max(1, item.quantity - 1))}
+                          className="flex h-6 w-6 items-center justify-center rounded border border-neutral-300 text-xs text-neutral-700 hover:bg-neutral-100"
+                          aria-label="Giảm số lượng"
+                        >
+                          −
+                        </button>
+                        <span className="w-6 text-center text-xs font-semibold text-neutral-800">{item.quantity}</span>
+                        <button
+                          onClick={() => updateItemQuantity(item.id, item.source, item.quantity + 1)}
+                          className="flex h-6 w-6 items-center justify-center rounded border border-neutral-300 text-xs text-neutral-700 hover:bg-neutral-100"
+                          aria-label="Tăng số lượng"
+                        >
+                          +
+                        </button>
+                      </div>
                     </div>
                     );
                   })}
