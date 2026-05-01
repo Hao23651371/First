@@ -1,9 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { cookies } from 'next/headers';
 import { SiteShell } from '@/components/user/SiteShell';
 import { ANH_TRANG_CHU } from '@/data/trang-chu/anh-trang-chu';
-import LoginForm from './(auth)/login/LoginForm';
 import { ProductCard } from '@/components/user/ProductCard';
 import { fetchProductsServer } from '@/lib/api';
 import { normalizeImageUrl } from '@/utils/normalizeImageUrl';
@@ -11,16 +9,7 @@ import { getMoTaNganSanPham } from '@/data/san-pham/du-lieu-san-pham';
 
 export const dynamic = 'force-dynamic';
 
-
-
 export default async function HomePage() {
-  const cookieStore = await cookies();
-  const authToken = cookieStore.get('auth_token')?.value;
-
-  if (!authToken) {
-    return <LoginForm />;
-  }
-
   return (
     <SiteShell>
       <div className="pb-16">
