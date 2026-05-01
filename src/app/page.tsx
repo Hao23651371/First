@@ -63,7 +63,6 @@ export default async function HomePage() {
         <section id="home-products" className="mx-auto mt-6 max-w-[1600px] px-4 sm:px-6 lg:px-8">
           <div className="mb-7 text-center">
             <h2 className="text-3xl font-black text-[#1f4f2d]">Sản phẩm nổi bật</h2>
-            <p className="mt-2 text-sm text-[#546a5a]">Hiển thị ngẫu nhiên 15 sản phẩm từ kho hàng của chúng tôi.</p>
           </div>
 
           <HomeProducts />
