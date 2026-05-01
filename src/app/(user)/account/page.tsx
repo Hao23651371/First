@@ -11,6 +11,9 @@ type ProfileFormData = {
   address: string;
   phone: string;
   email: string;
+  city: string;
+  district: string;
+  ward: string;
 };
 
 type PurchasedProduct = {
@@ -93,6 +96,9 @@ export default function AccountPage() {
     address: '',
     phone: '',
     email: '',
+    city: '',
+    district: '',
+    ward: '',
   });
   const [orders, setOrders] = useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
@@ -110,27 +116,38 @@ export default function AccountPage() {
       return;
     }
 
-    const savedUser = localStorage.getItem('demo_user');
-    if (savedUser) {
-      try {
-        const parsed = JSON.parse(savedUser) as Partial<ProfileFormData>;
-        setFormData({
-          name: parsed.name ?? user?.name ?? '',
-          address: parsed.address ?? user?.address ?? '',
-          phone: parsed.phone ?? user?.phone ?? '',
-          email: parsed.email ?? user?.email ?? '',
-        });
-        return;
-      } catch {
-        // ignore malformed storage data
+    // Load profile data from localStorage if it exists for this user
+    if (user?.id) {
+      const profileKey = `demo_profile_${user.id}`;
+      const savedProfile = localStorage.getItem(profileKey);
+      if (savedProfile) {
+        try {
+          const parsed = JSON.parse(savedProfile) as Partial<ProfileFormData>;
+          setFormData({
+            name: parsed.name ?? user?.name ?? '',
+            address: parsed.address ?? user?.address ?? '',
+            phone: parsed.phone ?? user?.phone ?? '',
+            email: parsed.email ?? user?.email ?? '',
+            city: parsed.city ?? user?.city ?? '',
+            district: parsed.district ?? user?.district ?? '',
+            ward: parsed.ward ?? user?.ward ?? '',
+          });
+          return;
+        } catch {
+          // ignore malformed storage data
+        }
       }
     }
 
+    // Fallback to user data
     setFormData({
       name: user?.name ?? '',
       address: user?.address ?? '',
       phone: user?.phone ?? '',
       email: user?.email ?? '',
+      city: user?.city ?? '',
+      district: user?.district ?? '',
+      ward: user?.ward ?? '',
     });
   }, [isLoading, user]);
 
@@ -163,6 +180,13 @@ export default function AccountPage() {
       localStorage.removeItem('demo_token');
       localStorage.removeItem('demo_user');
       localStorage.removeItem('demo_role');
+      // Clear all profile data for all users
+      const keys = Object.keys(localStorage);
+      keys.forEach(key => {
+        if (key.startsWith('demo_profile_')) {
+          localStorage.removeItem(key);
+        }
+      });
     } catch {
       // ignore
     }
@@ -181,6 +205,12 @@ export default function AccountPage() {
 
   const handleSaveProfile = () => {
     try {
+      if (user?.id) {
+        const profileKey = `demo_profile_${user.id}`;
+        localStorage.setItem(profileKey, JSON.stringify(formData));
+      }
+      
+      // Also update demo_user for backward compatibility
       const updatedUser = {
         ...user,
         ...formData,
@@ -238,9 +268,12 @@ export default function AccountPage() {
 
   const profileFields = [
     { label: 'Họ và tên', name: 'name' as const, value: formData.name },
-    { label: 'Địa chỉ', name: 'address' as const, value: formData.address },
     { label: 'Số điện thoại', name: 'phone' as const, value: formData.phone },
     { label: 'Email', name: 'email' as const, value: formData.email },
+    { label: 'Địa chỉ', name: 'address' as const, value: formData.address },
+    { label: 'Tỉnh / Thành phố', name: 'city' as const, value: formData.city },
+    { label: 'Quận / Huyện', name: 'district' as const, value: formData.district },
+    { label: 'Phường / Xã', name: 'ward' as const, value: formData.ward },
   ];
 
   const purchasedProducts: PurchasedProduct[] = [];
@@ -284,6 +317,9 @@ export default function AccountPage() {
             <Panel title="Thông tin cá nhân">
               {isLoading ? (
                 <div className="space-y-3 py-2">
+                  <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
+                  <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
+                  <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
                   <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
                   <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
                   <div className="h-10 animate-pulse rounded-full bg-neutral-100" />

@@ -9,6 +9,9 @@ type User = {
   email?: string;
   phone?: string;
   address?: string;
+  city?: string;
+  district?: string;
+  ward?: string;
   lastOrderCode?: string;
   lastOrderDate?: string;
   lastOrderTotal?: string;

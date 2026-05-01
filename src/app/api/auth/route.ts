@@ -19,6 +19,9 @@ type User = {
   email?: string;
   phone?: string;
   address?: string;
+  city?: string;
+  district?: string;
+  ward?: string;
 };
 
 export async function POST(request: Request) {
@@ -40,6 +43,9 @@ export async function POST(request: Request) {
         fullName,
         phone,
         address,
+        city,
+        district,
+        ward,
         role
       FROM users
       WHERE email = ? AND isActive = 1
@@ -78,6 +84,9 @@ export async function POST(request: Request) {
       email: userRow.email,
       phone: userRow.phone,
       address: userRow.address,
+      city: userRow.city,
+      district: userRow.district,
+      ward: userRow.ward,
     };
 
     const token = randomUUID();
