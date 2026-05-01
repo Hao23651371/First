@@ -6,7 +6,7 @@ export type CartItem = {
   price: number;
   image: string;
   source: CartSource;
-  quantity?: number;
+  quantity: number; // Required, must be >= 1
   unit?: string;
   originalPrice?: number;
   saleLabel?: string;

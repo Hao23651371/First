@@ -118,11 +118,11 @@ export default function ProductDetailPage() {
   const sectionEmptyText = similarProducts.length > 0 ? 'Không có sản phẩm tương tự.' : 'Không có sản phẩm trong giỏ hàng.';
 
   const handleAddToCart = () => {
-    addSanPhamItem({ ...taoDuLieuCartTrangSanPham(product), quantity });
+    addSanPhamItem(taoDuLieuCartTrangSanPham(product, quantity));
   };
 
   const handleBuyNow = () => {
-    const single = { ...taoDuLieuCartTrangSanPham(product), quantity };
+    const single = taoDuLieuCartTrangSanPham(product, quantity);
     try {
       sessionStorage.setItem('checkoutSingle', JSON.stringify(single));
     } catch (e) {

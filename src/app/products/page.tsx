@@ -340,7 +340,7 @@ export default function ProductsPage() {
                         showCartIcon
                         onAddToCart={(e) => {
                           e.stopPropagation();
-                          addSanPhamItem(taoDuLieuCartTrangSanPham(product as any));
+                          addSanPhamItem(taoDuLieuCartTrangSanPham(product as any, 1));
                         }}
                       />
                     </Link>
