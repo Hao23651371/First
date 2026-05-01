@@ -222,10 +222,15 @@ export function AdminInventory() {
 
   const handleEditChange = (field: keyof Product, value: any) => {
     if (editFormData) {
-      setEditFormData({
+      const newData = {
         ...editFormData,
         [field]: value,
-      });
+      };
+      // Reset discount to 0 if status changes away from "Sale"
+      if (field === 'status' && value !== 'Sale') {
+        newData.discountPercent = 0;
+      }
+      setEditFormData(newData);
     }
   };
 
@@ -457,8 +462,14 @@ export function AdminInventory() {
 
       {/* Edit Modal */}
       {editingId && editFormData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4"
+          onClick={() => handleEditCancel()}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-black/5"
+          >
             <h2 className="mb-4 text-xl font-bold text-[#123f36]">Sửa Sản Phẩm</h2>
 
             <div className="space-y-4">
@@ -557,7 +568,12 @@ export function AdminInventory() {
                     type="number"
                     value={editFormData.discountPercent || 0}
                     onChange={(e) => handleEditChange('discountPercent', parseInt(e.target.value))}
-                    className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#2a8f76]"
+                    disabled={editFormData.status !== 'Sale'}
+                    className={`mt-1 w-full rounded-lg border px-3 py-2 outline-none ${
+                      editFormData.status === 'Sale'
+                        ? 'border-gray-300 focus:border-[#2a8f76]'
+                        : 'border-gray-200 bg-gray-100 text-gray-500 cursor-not-allowed'
+                    }`}
                   />
                 </div>
               </div>
@@ -602,20 +618,23 @@ export function AdminInventory() {
 
       {/* Confirm Delete Modal */}
       {confirmDialog.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4"
+          onClick={() => setConfirmDialog({ open: false })}
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl ring-1 ring-black/5">
             <h3 className="text-lg font-semibold text-[#123f36]">Xác nhận xóa</h3>
             <p className="mt-3 text-sm text-[#37584f]">Bạn có chắc muốn xóa sản phẩm "{confirmDialog.productName}" không?</p>
             <div className="mt-6 flex justify-end gap-3">
               <button
                 onClick={() => setConfirmDialog({ open: false })}
-                className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
               >
                 Hủy
               </button>
               <button
                 onClick={performDeleteProduct}
-                className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700"
+                className="rounded-lg bg-rose-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-rose-700"
               >
                 Xóa
               </button>

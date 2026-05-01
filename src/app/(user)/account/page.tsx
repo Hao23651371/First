@@ -311,53 +311,52 @@ export default function AccountPage() {
 
   return (
     <SiteShell>
-      <div className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6 lg:px-8">
-        <div className="grid gap-4 xl:grid-cols-[2.15fr_1.05fr]">
-          <div className="space-y-4">
-            <Panel title="Thông tin cá nhân">
-              {isLoading ? (
-                <div className="space-y-3 py-2">
-                  <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
-                  <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
-                  <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
-                  <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
-                  <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
-                  <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
-                  <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
+      <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 lg:px-8">
+        <div className="space-y-4">
+          <Panel title="Thông tin cá nhân">
+            {isLoading ? (
+              <div className="space-y-3 py-2">
+                <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
+                <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
+                <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
+                <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
+                <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
+                <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
+                <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  {profileFields.map((field) => (
+                    <InfoRow
+                      key={field.label}
+                      label={field.label}
+                      name={field.name}
+                      value={field.value}
+                      disabled={!isEditing}
+                      onChange={handleInputChange}
+                    />
+                  ))}
                 </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    {profileFields.map((field) => (
-                      <InfoRow
-                        key={field.label}
-                        label={field.label}
-                        name={field.name}
-                        value={field.value}
-                        disabled={!isEditing}
-                        onChange={handleInputChange}
-                      />
-                    ))}
-                  </div>
 
-                  <button
-                    type="button"
-                    onClick={isEditing ? handleSaveProfile : handleEditProfile}
-                    className="mx-auto block rounded-full border border-[#cdbf9e] bg-[#efe4c9] px-5 py-2.5 text-sm font-semibold text-[#6d5a35] transition hover:bg-[#e7d7b3]"
-                  >
-                    {isEditing ? 'Lưu' : 'Chỉnh sửa'}
-                  </button>
-                </div>
-              )}
-            </Panel>
+                <button
+                  type="button"
+                  onClick={isEditing ? handleSaveProfile : handleEditProfile}
+                  className="mx-auto block rounded-full border border-[#cdbf9e] bg-[#efe4c9] px-5 py-2.5 text-sm font-semibold text-[#6d5a35] transition hover:bg-[#e7d7b3]"
+                >
+                  {isEditing ? 'Lưu' : 'Chỉnh sửa'}
+                </button>
+              </div>
+            )}
+          </Panel>
 
-            <div className="grid gap-4 xl:grid-cols-2">
-              <Panel title="Sản phẩm đã mua">
-                <table className="w-full border-separate border-spacing-0">
-                  <tbody>
-                    {purchasedProducts.length > 0 ? (
-                      purchasedProducts.map((product) => (
-                        <tr key={`${product.name}-${product.price}`} className="border-b border-neutral-100 last:border-b-0">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Panel title="Sản phẩm đã mua">
+              <table className="w-full border-separate border-spacing-0">
+                <tbody>
+                  {purchasedProducts.length > 0 ? (
+                    purchasedProducts.map((product) => (
+                      <tr key={`${product.name}-${product.price}`} className="border-b border-neutral-100 last:border-b-0">
                           <td className="py-3 align-top">
                             <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-3">
                               <div className="h-16 w-16 rounded-xl bg-neutral-100" aria-hidden />
@@ -442,38 +441,6 @@ export default function AccountPage() {
                 </table>
               </Panel>
             </div>
-          </div>
-
-          <div className="space-y-4">
-            <Panel title="Cài đặt bảo mật">
-              <div className="space-y-2 text-sm text-neutral-800 sm:text-base">
-                <p><span className="font-semibold">Mã đơn hàng:</span> {user?.lastOrderCode ?? '-'}</p>
-                <p><span className="font-semibold">Ngày đặt:</span> {user?.lastOrderDate ?? '-'}</p>
-                <p><span className="font-semibold">Tổng tiền:</span> {user?.lastOrderTotal ?? '-'}</p>
-                <p><span className="font-semibold">Trạng thái:</span> {user?.lastOrderStatus ?? '-'}</p>
-                <p><span className="font-semibold">Vận chuyển:</span> {user?.deliveryStatus ?? '-'}</p>
-              </div>
-            </Panel>
-
-            <Panel title="Đổi mật khẩu">
-              <div className="space-y-4">
-                <label className="block text-sm font-medium text-neutral-700">
-                  Current
-                  <input type="password" placeholder="Current mật khẩu" className="mt-2 w-full rounded-full border border-neutral-300 bg-neutral-50 px-4 py-2.5 outline-none transition focus:border-green-600" />
-                </label>
-                <label className="block text-sm font-medium text-neutral-700">
-                  Mới
-                  <input type="password" placeholder="Mới mật khẩu" className="mt-2 w-full rounded-full border border-neutral-300 bg-neutral-50 px-4 py-2.5 outline-none transition focus:border-green-600" />
-                </label>
-                <label className="block text-sm font-medium text-neutral-700">
-                  Confirm khẩu
-                  <input type="password" placeholder="Confirm mật khẩu" className="mt-2 w-full rounded-full border border-neutral-300 bg-neutral-50 px-4 py-2.5 outline-none transition focus:border-green-600" />
-                </label>
-                <button type="button" className="mx-auto block rounded-full border border-[#cdbf9e] bg-[#efe4c9] px-5 py-2.5 text-sm font-semibold text-[#6d5a35] transition hover:bg-[#e7d7b3]">
-                  Lưu thay đổi
-                </button>
-              </div>
-            </Panel>
 
             <button
               type="button"
@@ -482,7 +449,6 @@ export default function AccountPage() {
             >
               Đăng xuất
             </button>
-          </div>
         </div>
       </div>
     </SiteShell>
