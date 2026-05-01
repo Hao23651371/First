@@ -21,12 +21,12 @@ export default function RegisterPage() {
     setError(null);
 
     if (!fullName || !phone || !email || !password || !confirmPassword) {
-      setError('Vui long nhap day du thong tin.');
+      setError('Vui lòng nhập đầy đủ thông tin.');
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Xac nhan mat khau khong khop.');
+      setError('Xác nhận mật khẩu không khớp.');
       return;
     }
 
@@ -40,33 +40,33 @@ export default function RegisterPage() {
   return (
     <AuthSplitLayout
       imageSrc="https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=1200&q=80"
-      badge="100% Tuoi Ngon & Tu Nhien"
-      title="Chao mung ban den voi Fresh Fruit"
-      description="Dang ky de luu don hang, theo doi khuyen mai va nhan uu dai danh rieng cho thanh vien."
+      badge="100% Tươi Ngon & Tự Nhiên"
+      title="Chào mừng bạn đến với Fresh Fruit"
+      description="Đăng ký để lưu đơn hàng, theo dõi khuyến mãi và nhận ưu đãi dành riêng cho thành viên."
     >
       <div className="w-full max-w-[460px] rounded-2xl bg-white p-7 shadow-sm sm:p-8">
         <div className="mb-8 grid grid-cols-2 border-b border-neutral-200 text-center text-lg font-semibold">
           <Link href="/login" className="pb-3 text-neutral-500 transition hover:text-amber-600">
-            Dang Nhap
+            Đăng Nhập
           </Link>
-          <span className="border-b-2 border-amber-600 pb-3 text-amber-600">Dang Ky</span>
+          <span className="border-b-2 border-amber-600 pb-3 text-amber-600">Đăng Ký</span>
         </div>
 
         <form className="space-y-4" onSubmit={handleSubmit}>
           <label className="block text-sm font-medium text-neutral-700">
-            Ho va ten
+            Họ và tên
             <input
               value={fullName}
               onChange={(event) => setFullName(event.target.value)}
               type="text"
               className="mt-2 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 outline-none transition focus:border-amber-500"
-              placeholder="VD: Nguyen Van A"
+              placeholder="VD: Nguyễn Văn A"
             />
           </label>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium text-neutral-700">
-              So dien thoai
+              Số điện thoại
               <input
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
@@ -89,25 +89,25 @@ export default function RegisterPage() {
           </div>
 
           <label className="block text-sm font-medium text-neutral-700">
-            Mat khau
+            Mật khẩu
             <input
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               type="password"
               className="mt-2 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 outline-none transition focus:border-amber-500"
-              placeholder="Tao mat khau"
+              placeholder="Tạo mật khẩu"
               autoComplete="new-password"
             />
           </label>
 
           <label className="block text-sm font-medium text-neutral-700">
-            Xac nhan mat khau
+            Xác nhận mật khẩu
             <input
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
               type="password"
               className="mt-2 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 outline-none transition focus:border-amber-500"
-              placeholder="Nhap lai mat khau"
+              placeholder="Nhập lại mật khẩu"
               autoComplete="new-password"
             />
           </label>
@@ -119,14 +119,14 @@ export default function RegisterPage() {
             disabled={isSubmitting}
             className="w-full rounded-xl bg-[#c79f58] px-4 py-3 text-lg font-semibold text-white transition hover:bg-[#ae8948] disabled:cursor-not-allowed disabled:opacity-70"
           >
-            {isSubmitting ? 'Dang xu ly...' : 'Dang Ky Ngay'}
+            {isSubmitting ? 'Đang xử lý...' : 'Đăng Ký Ngay'}
           </button>
         </form>
 
         <p className="mt-7 text-center text-sm text-neutral-500">
-          Da co tai khoan?{' '}
+          Đã có tài khoản?{' '}
           <Link href="/login" className="font-semibold text-amber-600 hover:text-amber-700">
-            Dang nhap ngay
+            Đăng nhập ngay
           </Link>
         </p>
       </div>

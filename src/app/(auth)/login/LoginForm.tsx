@@ -16,7 +16,7 @@ export default function LoginForm() {
 
   const registeredNotice = useMemo(() => {
     return searchParams.get('registered') === '1'
-      ? 'Dang ky thanh cong. Hay dang nhap bang email da dang ky.'
+      ? 'Đăng ký thành công. Hãy đăng nhập bằng email đã đăng ký.'
       : null;
   }, [searchParams]);
 
@@ -39,7 +39,7 @@ export default function LoginForm() {
       };
 
       if (!response.ok || !payload.token) {
-        setError(payload.message ?? 'Dang nhap that bai.');
+        setError(payload.message ?? 'Đăng nhập thất bại.');
         return;
       }
 
@@ -54,7 +54,7 @@ export default function LoginForm() {
         }
       }
     } catch {
-      setError('Khong the ket noi den may chu. Vui long thu lai.');
+      setError('Không thể kết nối đến máy chủ. Vui lòng thử lại.');
     } finally {
       setIsSubmitting(false);
     }
@@ -63,15 +63,15 @@ export default function LoginForm() {
   return (
     <AuthSplitLayout
       imageSrc="https://images.unsplash.com/photo-1579613832125-5d34a13ffe2a?auto=format&fit=crop&w=1200&q=80"
-      badge="100% Tuoi Ngon & Tu Nhien"
-      title="Dang nhap de tiep tuc"
-      description="Kham pha trai cay chat luong cao va mua sam nhanh hon voi tai khoan cua ban."
+      badge="100% Tươi Ngon & Tự Nhiên"
+      title="Đăng nhập để tiếp tục"
+      description="Khám phá trái cây chất lượng cao và mua sắm nhanh hơn với tài khoản của bạn."
     >
       <div className="w-full max-w-[420px] rounded-2xl bg-white p-7 shadow-sm sm:p-8">
         <div className="mb-8 grid grid-cols-2 border-b border-neutral-200 text-center text-lg font-semibold">
-          <span className="border-b-2 border-orange-600 pb-3 text-orange-600">Dang Nhap</span>
+          <span className="border-b-2 border-orange-600 pb-3 text-orange-600">Đăng Nhập</span>
           <Link href="/register" className="pb-3 text-neutral-500 transition hover:text-orange-600">
-            Dang Ky
+            Đăng Ký
           </Link>
         </div>
 
@@ -83,19 +83,19 @@ export default function LoginForm() {
               onChange={(event) => setEmail(event.target.value)}
               type="text"
               className="mt-2 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 outline-none transition focus:border-orange-500"
-              placeholder="Nhap email"
+              placeholder="Nhập email"
               autoComplete="username"
             />
           </label>
 
           <label className="block text-sm font-medium text-neutral-700">
-            Mat khau
+            Mật khẩu
             <input
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               type="password"
               className="mt-2 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 outline-none transition focus:border-orange-500"
-              placeholder="Nhap mat khau"
+              placeholder="Nhập mật khẩu"
               autoComplete="current-password"
             />
           </label>
@@ -106,21 +106,21 @@ export default function LoginForm() {
 
           {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-          <p className="text-xs text-neutral-500">Dang nhap bang email da co trong database.</p>
+          <p className="text-xs text-neutral-500">Đăng nhập bằng email đã có trong database.</p>
 
           <button
             type="submit"
             disabled={isSubmitting}
             className="w-full rounded-xl bg-[#c45326] px-4 py-3 text-lg font-semibold text-white transition hover:bg-[#a94822] disabled:cursor-not-allowed disabled:opacity-70"
           >
-            {isSubmitting ? 'Dang dang nhap...' : 'Dang Nhap Ngay'}
+            {isSubmitting ? 'Đang đăng nhập...' : 'Đăng Nhập Ngay'}
           </button>
         </form>
 
         <p className="mt-8 text-center text-sm text-neutral-500">
-          Chua co tai khoan?{' '}
+          Chưa có tài khoản?{' '}
           <Link href="/register" className="font-semibold text-orange-600 hover:text-orange-700">
-            Dang ky ngay
+            Đăng ký ngay
           </Link>
         </p>
       </div>
