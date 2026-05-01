@@ -135,6 +135,11 @@ export function AdminInventory() {
     lowStock: 0,
     outOfStock: 0,
   });
+  const [toast, setToast] = useState<{ show: boolean; type: 'success' | 'error' | 'info'; message: string }>({
+    show: false,
+    type: 'info',
+    message: '',
+  });
 
   useEffect(() => {
     fetchProducts();
@@ -187,10 +192,11 @@ export function AdminInventory() {
     const data = await response.json();
 
     if (!response.ok) {
+      showToast(data.error || 'Thêm sản phẩm thất bại', 'error');
       throw new Error(data.error || 'Thêm sản phẩm thất bại');
     }
 
-    alert('✅ Thêm sản phẩm thành công!');
+    showToast('Thêm sản phẩm thành công!', 'success');
     setShowAddForm(false);
     fetchProducts();
   };
@@ -239,17 +245,17 @@ export function AdminInventory() {
       const data = await response.json();
 
       if (!response.ok) {
-        alert('❌ Lỗi: ' + (data.error || 'Cập nhật thất bại'));
+        showToast(data.error || 'Cập nhật thất bại', 'error');
         return;
       }
 
-      alert('✅ Cập nhật sản phẩm thành công!');
+      showToast('Cập nhật sản phẩm thành công!', 'success');
       setEditingId(null);
       setEditFormData(null);
       fetchProducts();
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : 'Không thể cập nhật sản phẩm';
-      alert('❌ Lỗi: ' + errorMsg);
+      showToast(errorMsg, 'error');
       console.error('Error updating product:', error);
     }
   };
@@ -267,15 +273,15 @@ export function AdminInventory() {
       const data = await response.json();
 
       if (!response.ok) {
-        alert('❌ Lỗi: ' + data.error);
+        showToast(data.error || 'Xóa sản phẩm thất bại', 'error');
         return;
       }
 
-      alert('✅ Xóa sản phẩm thành công!');
+      showToast('Xóa sản phẩm thành công!', 'success');
       fetchProducts();
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : 'Không thể xóa sản phẩm';
-      alert('❌ Lỗi: ' + errorMsg);
+      showToast(errorMsg, 'error');
       console.error('Error deleting product:', error);
     }
   };
@@ -285,6 +291,11 @@ export function AdminInventory() {
     if (stock <= 20) return 'Sắp hết';
     return 'Còn hàng';
   };
+
+  function showToast(message: string, type: 'success' | 'error' | 'info' = 'info') {
+    setToast({ show: true, type, message });
+    window.setTimeout(() => setToast((t) => ({ ...t, show: false })), 3500);
+  }
 
   return (
     <>
@@ -535,6 +546,23 @@ export function AdminInventory() {
               >
                 Lưu Thay Đổi
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Toast */}
+      {toast.show && (
+        <div className="fixed left-1/2 top-6 z-50 -translate-x-1/2">
+          <div className={`max-w-lg rounded-lg px-4 py-3 shadow-lg ring-1 ring-black/5 ${toast.type === 'success' ? 'bg-emerald-50 text-emerald-800' : toast.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-sky-50 text-sky-800'}`}>
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 text-xl">
+                {toast.type === 'success' ? '✅' : toast.type === 'error' ? '⚠️' : 'ℹ️'}
+              </div>
+              <div className="flex-1">
+                <div className="font-semibold">{toast.type === 'success' ? 'Thành công' : toast.type === 'error' ? 'Lỗi' : 'Thông tin'}</div>
+                <div className="mt-1 text-sm">{toast.message}</div>
+              </div>
+              <button onClick={() => setToast((t) => ({ ...t, show: false }))} className="ml-3 text-sm font-semibold text-neutral-600">Đóng</button>
             </div>
           </div>
         </div>
