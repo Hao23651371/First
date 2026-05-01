@@ -128,6 +128,7 @@ export function AdminInventory() {
     type: 'info',
     message: '',
   });
+  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; productId?: string; productName?: string }>({ open: false });
 
   useEffect(() => {
     fetchProducts();
@@ -268,10 +269,13 @@ export function AdminInventory() {
     }
   };
 
-  const handleDeleteProduct = async (productId: string, productName: string) => {
-    if (!confirm(`Bạn có chắc muốn xóa sản phẩm "${productName}" không?`)) {
-      return;
-    }
+  const handleDeleteProduct = (productId: string, productName: string) => {
+    setConfirmDialog({ open: true, productId, productName });
+  };
+
+  const performDeleteProduct = async () => {
+    const { productId, productName } = confirmDialog;
+    if (!productId) return setConfirmDialog({ open: false });
 
     try {
       const response = await fetch(`/api/admin/products/${productId}`, {
@@ -282,14 +286,17 @@ export function AdminInventory() {
 
       if (!response.ok) {
         showToast(data.error || 'Xóa sản phẩm thất bại', 'error');
+        setConfirmDialog({ open: false });
         return;
       }
 
       showToast('Xóa sản phẩm thành công!', 'success');
+      setConfirmDialog({ open: false });
       fetchProducts();
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : 'Không thể xóa sản phẩm';
       showToast(errorMsg, 'error');
+      setConfirmDialog({ open: false });
       console.error('Error deleting product:', error);
     }
   };
@@ -588,6 +595,30 @@ export function AdminInventory() {
                 <div className="mt-1 text-sm">{toast.message}</div>
               </div>
               <button onClick={() => setToast((t) => ({ ...t, show: false }))} className="ml-3 text-sm font-semibold text-neutral-600">Đóng</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Delete Modal */}
+      {confirmDialog.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <h3 className="text-lg font-semibold text-[#123f36]">Xác nhận xóa</h3>
+            <p className="mt-3 text-sm text-[#37584f]">Bạn có chắc muốn xóa sản phẩm "{confirmDialog.productName}" không?</p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                onClick={() => setConfirmDialog({ open: false })}
+                className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                Hủy
+              </button>
+              <button
+                onClick={performDeleteProduct}
+                className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700"
+              >
+                Xóa
+              </button>
             </div>
           </div>
         </div>
