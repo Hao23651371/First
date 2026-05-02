@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
+import { getAuthenticatedUserFromRequest } from '@/lib/auth';
 
 function orderCodeExpression() {
   return `COALESCE(orderCode, CONCAT('ORD', RIGHT(REPLICATE('0', 6) + CAST(orderId AS VARCHAR(6)), 6)))`;
@@ -11,14 +12,12 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const body = await req.json();
-    const { userId } = body; // Customer ID for authorization check
-    console.log('Cancel request received for id=', id, 'userId=', userId);
+    const currentUser = await getAuthenticatedUserFromRequest(req);
     let matchedValue: string | null = null;
 
-    if (!userId) {
+    if (!currentUser) {
       return NextResponse.json(
-        { message: 'User not authenticated' },
+        { message: 'Chua dang nhap' },
         { status: 401 }
       );
     }
@@ -52,7 +51,7 @@ export async function POST(
         const order = orders[0];
 
         // Normalize comparison to string to avoid type mismatch
-        if (String(order.customerId) !== String(userId)) {
+        if (currentUser.role !== 'admin' && String(order.customerId) !== String(currentUser.id)) {
           throw new Error('Unauthorized: Order does not belong to this user');
         }
 

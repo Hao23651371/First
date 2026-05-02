@@ -1,8 +1,10 @@
 /**
  * Unit tests for the Zustand store (cart logic)
- * Run with: npm test (requires jest setup)
+ * Run with a Node-compatible test runner after bundling or transpiling.
  */
 
+import assert from 'node:assert/strict';
+import { beforeEach, describe, it } from 'node:test';
 import { useAppStore } from '@/store/store';
 
 describe('useAppStore', () => {
@@ -23,9 +25,9 @@ describe('useAppStore', () => {
       useAppStore.getState().addSanPhamItem(item);
 
       const { cartItems, cartCount } = useAppStore.getState();
-      expect(cartItems.length).toBe(1);
-      expect(cartItems[0].quantity).toBe(2);
-      expect(cartCount).toBe(2);
+      assert.equal(cartItems.length, 1);
+      assert.equal(cartItems[0].quantity, 2);
+      assert.equal(cartCount, 2);
     });
 
     it('should merge items with same id and source by incrementing quantity', () => {
@@ -41,9 +43,9 @@ describe('useAppStore', () => {
       useAppStore.getState().addSanPhamItem({ ...item, quantity: 3 });
 
       const { cartItems, cartCount } = useAppStore.getState();
-      expect(cartItems.length).toBe(1); // Still 1 item
-      expect(cartItems[0].quantity).toBe(5); // 2 + 3
-      expect(cartCount).toBe(5);
+      assert.equal(cartItems.length, 1); // Still 1 item
+      assert.equal(cartItems[0].quantity, 5); // 2 + 3
+      assert.equal(cartCount, 5);
     });
 
     it('should default quantity to 1 if not provided', () => {
@@ -58,8 +60,8 @@ describe('useAppStore', () => {
       useAppStore.getState().addSanPhamItem(item);
 
       const { cartItems, cartCount } = useAppStore.getState();
-      expect(cartItems[0].quantity).toBe(1);
-      expect(cartCount).toBe(1);
+      assert.equal(cartItems[0].quantity, 1);
+      assert.equal(cartCount, 1);
     });
 
     it('should allow multiple different items', () => {
@@ -80,8 +82,8 @@ describe('useAppStore', () => {
       });
 
       const { cartItems, cartCount } = useAppStore.getState();
-      expect(cartItems.length).toBe(2);
-      expect(cartCount).toBe(3); // 2 + 1
+      assert.equal(cartItems.length, 2);
+      assert.equal(cartCount, 3); // 2 + 1
     });
   });
 
@@ -98,8 +100,8 @@ describe('useAppStore', () => {
       useAppStore.getState().updateItemQuantity('1', 'san-pham', 5);
 
       const { cartItems, cartCount } = useAppStore.getState();
-      expect(cartItems[0].quantity).toBe(5);
-      expect(cartCount).toBe(5);
+      assert.equal(cartItems[0].quantity, 5);
+      assert.equal(cartCount, 5);
     });
 
     it('should enforce minimum quantity of 1', () => {
@@ -114,8 +116,8 @@ describe('useAppStore', () => {
       useAppStore.getState().updateItemQuantity('1', 'san-pham', 0);
 
       const { cartItems, cartCount } = useAppStore.getState();
-      expect(cartItems[0].quantity).toBe(1);
-      expect(cartCount).toBe(1);
+      assert.equal(cartItems[0].quantity, 1);
+      assert.equal(cartCount, 1);
     });
   });
 
@@ -132,8 +134,8 @@ describe('useAppStore', () => {
       useAppStore.getState().removeItem('1', 'san-pham');
 
       const { cartItems, cartCount } = useAppStore.getState();
-      expect(cartItems.length).toBe(0);
-      expect(cartCount).toBe(0);
+      assert.equal(cartItems.length, 0);
+      assert.equal(cartCount, 0);
     });
   });
 
@@ -158,8 +160,8 @@ describe('useAppStore', () => {
       useAppStore.getState().clearCart();
 
       const { cartItems, cartCount } = useAppStore.getState();
-      expect(cartItems.length).toBe(0);
-      expect(cartCount).toBe(0);
+      assert.equal(cartItems.length, 0);
+      assert.equal(cartCount, 0);
     });
   });
 
@@ -190,7 +192,7 @@ describe('useAppStore', () => {
       });
 
       const { cartCount } = useAppStore.getState();
-      expect(cartCount).toBe(9); // 3 + 4 + 2
+      assert.equal(cartCount, 9); // 3 + 4 + 2
     });
   });
 });

@@ -1,157 +1,445 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { formatCurrency } from '@/utils/formatCurrency';
 
-const salesPoints = [
-  { label: 'T1', value: 32 },
-  { label: 'T2', value: 48 },
-  { label: 'T3', value: 28 },
-  { label: 'T4', value: 62 },
-  { label: 'T5', value: 38 },
-  { label: 'T6', value: 52 },
-  { label: 'T7', value: 44 },
-  { label: 'T8', value: 65 },
-  { label: 'T9', value: 58 },
-  { label: 'T10', value: 72 },
-];
+type ReportSummary = {
+  totalRevenue: number;
+  totalOrders: number;
+  cancelledOrders: number;
+  cancellationRate: number;
+  newCustomers: number;
+  returningCustomers: number;
+  lowStockProducts: number;
+};
 
-const topProducts = [
-  { name: 'Xoài Cát Hòa Lộc', value: 842, color: 'bg-[#14532d]' },
-  { name: 'Bk Sáp Đắk Lắk', value: 615, color: 'bg-[#0f766e]' },
-  { name: 'Nho Mẫu Đen', value: 492, color: 'bg-[#14b8a6]' },
-];
+type RevenuePoint = {
+  day: string;
+  revenue: number;
+  orders: number;
+};
 
-const productPerformance = [
-  { name: 'Xoài Cát Hòa Lộc', sold: '2,450 kg', revenue: '185M VND', orders: '85 Đơn', icon: '🥭' },
-  { name: 'Bk Sáp Đắk Lắk', sold: '1,820 kg', revenue: '122M VND', orders: '60 Đơn', icon: '🥑' },
-  { name: 'Nho Mẫu Đen', sold: '850 kg', revenue: '340M VND', orders: '45 Đơn', icon: '🍇' },
-  { name: 'Sầu Riêng Ri6', sold: '1,100 kg', revenue: '215M VND', orders: '30 Đơn', icon: '🥭' },
-];
+type StatusPoint = {
+  status: string;
+  count: number;
+};
 
-function ChartDot({ value }: { value: number }) {
-  return (
-    <div className="relative h-2 rounded-full bg-[#dcf3ee]">
-      <div className="absolute inset-y-0 left-0 rounded-full bg-[#10716c]" style={{ width: `${value}%` }} />
-    </div>
-  );
+type TopProduct = {
+  productId: string;
+  productName: string;
+  revenue: number;
+  quantity: number;
+  orders: number;
+};
+
+type InventoryAlert = {
+  productId: string;
+  productName: string;
+  stock: number;
+  soldQuantity: number;
+  sellThroughRate: number;
+};
+
+type ReportPayload = {
+  range: { from: string; to: string };
+  summary: ReportSummary;
+  revenueSeries: RevenuePoint[];
+  statusBreakdown: StatusPoint[];
+  topProducts: TopProduct[];
+  inventoryAlerts: InventoryAlert[];
+};
+
+type DrillOrder = {
+  id: string;
+  code: string;
+  orderDate: string;
+  orderStatus: string;
+  totalAmount: number;
+  fullName: string;
+};
+
+function getCurrentMonthValue() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  return `${year}-${month}`;
+}
+
+function getMonthRange(monthValue: string) {
+  const [year, month] = monthValue.split('-').map(Number);
+  const start = new Date(year, month - 1, 1);
+  const end = new Date(year, month, 0);
+  return {
+    from: start.toISOString().slice(0, 10),
+    to: end.toISOString().slice(0, 10),
+  };
+}
+
+function normalizeStatus(status: string) {
+  const map: Record<string, string> = {
+    pending: 'Chờ xử lý',
+    confirmed: 'Đã xác nhận',
+    shipping: 'Đang giao',
+    completed: 'Đã hoàn thành',
+    cancelled: 'Đã hủy',
+  };
+  return map[status] ?? status;
 }
 
 export default function AdminReportsPage() {
+  const [monthValue, setMonthValue] = useState(getCurrentMonthValue);
+  const [payload, setPayload] = useState<ReportPayload | null>(null);
+  const [orders, setOrders] = useState<DrillOrder[]>([]);
+  const [loadingReport, setLoadingReport] = useState(false);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [activeStatusFilter, setActiveStatusFilter] = useState<string | null>(null);
+  const [activeProductFilter, setActiveProductFilter] = useState<{ id: string; name: string } | null>(null);
+
+  const monthRange = useMemo(() => getMonthRange(monthValue), [monthValue]);
+
+  const loadReportData = useCallback(async () => {
+    setLoadingReport(true);
+    try {
+      const res = await fetch(`/api/admin/reports?from=${monthRange.from}&to=${monthRange.to}`, {
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        throw new Error('Khong the tai du lieu bao cao');
+      }
+
+      const json = await res.json();
+      setPayload(json.data ?? null);
+    } finally {
+      setLoadingReport(false);
+    }
+  }, [monthRange.from, monthRange.to]);
+
+  const loadDrillOrders = useCallback(async () => {
+    setLoadingOrders(true);
+    try {
+      const params = new URLSearchParams({
+        from: monthRange.from,
+        to: monthRange.to,
+        page: '1',
+        pageSize: '12',
+      });
+
+      if (activeStatusFilter) {
+        params.set('status', activeStatusFilter);
+      }
+
+      if (activeProductFilter?.id) {
+        params.set('productId', activeProductFilter.id);
+      }
+
+      const res = await fetch(`/api/admin/reports/orders?${params.toString()}`, {
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        throw new Error('Khong the tai danh sach don hang');
+      }
+
+      const json = await res.json();
+      setOrders(json.data ?? []);
+    } finally {
+      setLoadingOrders(false);
+    }
+  }, [monthRange.from, monthRange.to, activeStatusFilter, activeProductFilter?.id]);
+
+  useEffect(() => {
+    async function loadAll() {
+      setError(null);
+      try {
+        await Promise.all([loadReportData(), loadDrillOrders()]);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Khong the tai du lieu bao cao');
+      }
+    }
+
+    void loadAll();
+  }, [loadReportData, loadDrillOrders]);
+
+  const handleExportExcel = useCallback(async () => {
+    try {
+      const params = new URLSearchParams({
+        from: monthRange.from,
+        to: monthRange.to,
+      });
+
+      if (activeStatusFilter) {
+        params.set('status', activeStatusFilter);
+      }
+
+      if (activeProductFilter?.id) {
+        params.set('productId', activeProductFilter.id);
+      }
+
+      const res = await fetch(`/api/admin/reports/export?${params.toString()}`, {
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        throw new Error('Khong the xuat file Excel');
+      }
+
+      const blob = await res.blob();
+      const fileName = `bao-cao-admin-${monthRange.from}-${monthRange.to}.xlsx`;
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Khong the xuat file Excel');
+    }
+  }, [monthRange.from, monthRange.to, activeStatusFilter, activeProductFilter?.id]);
+
+  const summary = payload?.summary;
+  const revenueSeries = payload?.revenueSeries ?? [];
+  const statusBreakdown = payload?.statusBreakdown ?? [];
+  const topProducts = payload?.topProducts ?? [];
+  const inventoryAlerts = payload?.inventoryAlerts ?? [];
+
+  const maxRevenue = Math.max(1, ...revenueSeries.map((item) => item.revenue));
+
   return (
     <AdminShell>
       <div className="space-y-5">
-        <section className="rounded-3xl bg-white p-6 shadow-[0_12px_34px_rgba(27,83,72,0.08)]">
-          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <section className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
+          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
-              <p className="text-sm font-semibold text-[#1d5245]">Phân tích Báo cáo</p>
-              <h1 className="mt-1 text-3xl font-black text-[#0f4339]">Theo dõi hiệu suất kinh doanh thời gian thực</h1>
+              <h1 className="text-xl font-bold text-[#123f36]">Báo cáo quản trị</h1>
+              <p className="text-sm text-[#63837b]">Theo dõi KPI theo tháng, drill-down theo trạng thái đơn và sản phẩm.</p>
             </div>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <button className="inline-flex items-center gap-2 rounded-full border border-[#d4f1eb] bg-[#f5fdfa] px-4 py-2 text-sm font-semibold text-[#0f6e5f]">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#d9f4ee] text-[#0d6d59]">📅</span>
-                specific - specific
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="month"
+                value={monthValue}
+                onChange={(e) => {
+                  setMonthValue(e.target.value);
+                  setActiveStatusFilter(null);
+                  setActiveProductFilter(null);
+                }}
+                className="rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm"
+              />
+              <button
+                type="button"
+                onClick={handleExportExcel}
+                className="rounded-lg bg-[#2a8f76] px-4 py-2 text-sm font-semibold text-white hover:bg-[#227861]"
+              >
+                Xuất Excel (.xlsx)
               </button>
-              <button className="inline-flex items-center gap-2 rounded-full bg-[#0f513d] px-4 py-2 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(15,81,61,0.18)] hover:bg-[#104e3b]">
-                <span>📤</span>
-                Xuất báo cáo
-              </button>
-            </div>
-          </div>
-
-          <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
-            <div className="rounded-[28px] bg-[#f7fdfa] p-6">
-              <div className="mb-4 flex items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-lg font-semibold text-[#164039]">So sánh Doanh thu</h2>
-                  <p className="text-sm text-[#4b6b61]">2024 so với 2023</p>
-                </div>
-                <div className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#1f5d4c] shadow-[0_4px_20px_rgba(16,81,61,0.08)]">
-                  Tháng 10, 2023
-                </div>
-              </div>
-
-              <div className="relative h-[260px] rounded-[28px] border border-[#d6f2e9] bg-white p-6">
-                <div className="absolute left-6 top-6 rounded-full bg-[#0f513d] px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-white shadow-[0_10px_20px_rgba(15,81,61,0.14)]">2024</div>
-                <div className="absolute right-6 top-6 rounded-full bg-[#eefdf7] px-3 py-1 text-xs font-semibold text-[#115c45]">2023</div>
-                <div className="absolute inset-x-6 bottom-6 top-24">
-                  <div className="h-full rounded-[28px] bg-gradient-to-b from-[#e6faf4] to-transparent" />
-                </div>
-                <div className="relative z-10 h-full">
-                  <div className="absolute inset-x-0 top-0 h-full bg-[linear-gradient(180deg,rgba(255,255,255,0.35),transparent)]" />
-                  <div className="absolute inset-x-0 bottom-0 h-0.5 bg-[#d3ebe3]" />
-                  <div className="relative h-full">
-                    {salesPoints.map((point, index) => (
-                      <div
-                        key={point.label}
-                        className="absolute bottom-6 flex flex-col items-center"
-                        style={{ left: `${index * 10}%`, transform: 'translateX(-50%)' }}
-                      >
-                        <div className="mb-2 h-2 w-2 rounded-full bg-[#064c40] shadow-[0_0_0_8px_rgba(15,81,61,0.08)]" />
-                        <div className="h-[calc(100%-40px)] w-0.5 bg-[#0f513d]" style={{ height: `${point.value * 1.8}%` }} />
-                        <span className="mt-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#4c6a5f]">{point.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-[28px] bg-white p-6 shadow-[0_12px_30px_rgba(15,81,61,0.07)]">
-              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#1f5d4c]">Tổng đơn hàng (Tháng 10)</p>
-              <div className="mt-6 rounded-[28px] bg-[#f2fff9] p-8 text-center">
-                <p className="text-6xl font-black text-[#104e3b]">250</p>
-                <p className="mt-2 text-sm uppercase tracking-[0.2em] text-[#356953]">Đơn</p>
-              </div>
             </div>
           </div>
         </section>
 
-        <section className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
-          <article className="rounded-3xl bg-white p-6 shadow-[0_12px_30px_rgba(15,81,61,0.08)]">
-            <div className="mb-4 flex items-center justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-semibold text-[#134837]">Sản phẩm bán chạy nhất</h2>
-                <p className="text-sm text-[#5b766c]">Dữ liệu theo số lượng đơn</p>
-              </div>
-              <button className="rounded-full bg-[#eaf9f3] px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#0f5d47]">
-                Xem tất cả sản phẩm
-              </button>
-            </div>
+        {error ? (
+          <section className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</section>
+        ) : null}
 
-            <div className="space-y-4">
-              {topProducts.map((product) => (
-                <div key={product.name} className="space-y-2">
-                  <div className="flex items-center justify-between text-sm font-semibold text-[#174c39]">
-                    <span>{product.name}</span>
-                    <span>{product.value} dkn</span>
-                  </div>
-                  <div className="h-3 overflow-hidden rounded-full bg-[#e7f5ef]">
-                    <div className={`${product.color} h-full rounded-full`} style={{ width: `${Math.min(product.value / 1.2, 100)}%` }} />
-                  </div>
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
+            <p className="text-sm text-[#5e7e76]">Doanh thu hoàn thành</p>
+            <p className="mt-1 text-2xl font-bold text-[#123f36]">{loadingReport ? '...' : `${formatCurrency(summary?.totalRevenue ?? 0)} VND`}</p>
+          </article>
+          <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
+            <p className="text-sm text-[#5e7e76]">Tổng đơn hàng</p>
+            <p className="mt-1 text-2xl font-bold text-[#123f36]">{loadingReport ? '...' : (summary?.totalOrders ?? 0).toLocaleString('vi-VN')}</p>
+          </article>
+          <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
+            <p className="text-sm text-[#5e7e76]">Tỉ lệ hủy đơn</p>
+            <p className="mt-1 text-2xl font-bold text-[#123f36]">{loadingReport ? '...' : `${summary?.cancellationRate ?? 0}%`}</p>
+          </article>
+          <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
+            <p className="text-sm text-[#5e7e76]">Khách mới / quay lại</p>
+            <p className="mt-1 text-2xl font-bold text-[#123f36]">{loadingReport ? '...' : `${summary?.newCustomers ?? 0} / ${summary?.returningCustomers ?? 0}`}</p>
+          </article>
+        </section>
+
+        <section className="grid gap-4 xl:grid-cols-[2fr_1fr]">
+          <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
+            <h2 className="text-base font-semibold text-[#1f6053]">Doanh thu theo ngày</h2>
+            <p className="text-sm text-[#63837b]">Trong tháng đã chọn</p>
+            <div className="mt-4 grid h-[220px] grid-cols-7 items-end gap-2 rounded-xl bg-[#f4fbf9] p-3">
+              {revenueSeries.slice(-14).map((item) => (
+                <div key={item.day} className="flex h-full flex-col items-center justify-end gap-1">
+                  <div className="w-full rounded-md bg-[#88aaa2]" style={{ height: `${Math.max(8, Math.round((item.revenue / maxRevenue) * 100))}%` }} />
+                  <span className="text-[10px] text-[#6c8a83]">{item.day.slice(-2)}</span>
                 </div>
               ))}
             </div>
           </article>
 
-          <article className="rounded-3xl bg-white p-6 shadow-[0_12px_30px_rgba(15,81,61,0.08)]">
-            <div className="mb-4">
-              <h2 className="text-lg font-semibold text-[#134837]">Hiệu suất sản phẩm</h2>
-              <p className="text-sm text-[#5b766c]">Hiển thị doanh thu, số lượng bán và đơn hàng</p>
-            </div>
-            <div className="space-y-4">
-              {productPerformance.map((item) => (
-                <div key={item.name} className="grid gap-3 rounded-3xl border border-[#e6f6f0] bg-[#f8fdf8] p-4 sm:grid-cols-[auto_1fr]">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-xl shadow-[0_6px_18px_rgba(15,81,61,0.08)]">{item.icon}</div>
-                  <div className="grid gap-1 text-sm text-[#1f5446]">
-                    <p className="font-semibold text-[#114235]">{item.name}</p>
-                    <div className="flex flex-wrap gap-2 text-xs text-[#3f6f60]">
-                      <span>Đã bán: {item.sold}</span>
-                      <span>Doanh thu: {item.revenue}</span>
-                      <span>Số đơn: {item.orders}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
+          <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
+            <h2 className="text-base font-semibold text-[#1f6053]">Trạng thái đơn hàng</h2>
+            <div className="mt-4 space-y-2">
+              {statusBreakdown.map((item) => {
+                const isActive = activeStatusFilter === item.status;
+                return (
+                  <button
+                    key={item.status}
+                    type="button"
+                    onClick={() => {
+                      setActiveStatusFilter(item.status);
+                      setActiveProductFilter(null);
+                    }}
+                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-[#dff3ed] text-[#1f6658]' : 'bg-[#f4fbf9] text-[#365f56]'}`}
+                    title="Click để lọc drill-down theo trạng thái"
+                  >
+                    <span>{normalizeStatus(item.status)}</span>
+                    <span className="font-semibold">{item.count}</span>
+                  </button>
+                );
+              })}
             </div>
           </article>
+        </section>
+
+        <section className="grid gap-4 xl:grid-cols-2">
+          <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
+            <h2 className="text-base font-semibold text-[#1f6053]">Top sản phẩm theo doanh thu</h2>
+            <div className="mt-3 overflow-x-auto">
+              <table className="min-w-full text-left text-sm text-[#365f56]">
+                <thead>
+                  <tr className="border-b border-[#e2f1ed] text-xs uppercase tracking-wide text-[#7f9d95]">
+                    <th className="px-2 py-3">Sản phẩm</th>
+                    <th className="px-2 py-3 text-right">Doanh thu</th>
+                    <th className="px-2 py-3 text-right">SL bán</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {topProducts.map((item) => {
+                    const isActive = activeProductFilter?.id === item.productId;
+                    return (
+                      <tr key={item.productId} className="border-b border-[#edf6f3]">
+                        <td className="px-2 py-3 font-semibold text-[#1f6658]">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveProductFilter({ id: item.productId, name: item.productName });
+                              setActiveStatusFilter(null);
+                            }}
+                            className={`rounded px-2 py-1 text-left ${isActive ? 'bg-[#dff3ed]' : 'hover:bg-[#f4fbf9]'}`}
+                            title="Click để lọc drill-down theo sản phẩm"
+                          >
+                            {item.productName}
+                          </button>
+                        </td>
+                        <td className="px-2 py-3 text-right">{formatCurrency(item.revenue)}</td>
+                        <td className="px-2 py-3 text-right">{item.quantity}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
+            <h2 className="text-base font-semibold text-[#1f6053]">Cảnh báo tồn kho / tốc độ bán</h2>
+            <div className="mt-3 overflow-x-auto">
+              <table className="min-w-full text-left text-sm text-[#365f56]">
+                <thead>
+                  <tr className="border-b border-[#e2f1ed] text-xs uppercase tracking-wide text-[#7f9d95]">
+                    <th className="px-2 py-3">Sản phẩm</th>
+                    <th className="px-2 py-3 text-right">Tồn</th>
+                    <th className="px-2 py-3 text-right">Đã bán</th>
+                    <th className="px-2 py-3 text-right">Sell-through</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {inventoryAlerts.slice(0, 10).map((item) => (
+                    <tr key={item.productId} className="border-b border-[#edf6f3]">
+                      <td className="px-2 py-3 font-semibold text-[#1f6658]">{item.productName}</td>
+                      <td className="px-2 py-3 text-right">{item.stock}</td>
+                      <td className="px-2 py-3 text-right">{item.soldQuantity}</td>
+                      <td className="px-2 py-3 text-right">{item.sellThroughRate}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-[#1f6053]">Drill-down đơn hàng trong kỳ</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              {activeStatusFilter ? (
+                <span className="rounded-full bg-[#eaf8f4] px-3 py-1 text-xs font-semibold text-[#1f6658]">
+                  Trạng thái: {normalizeStatus(activeStatusFilter)}
+                </span>
+              ) : null}
+              {activeProductFilter ? (
+                <span className="rounded-full bg-[#eaf8f4] px-3 py-1 text-xs font-semibold text-[#1f6658]">
+                  Sản phẩm: {activeProductFilter.name}
+                </span>
+              ) : null}
+              {(activeStatusFilter || activeProductFilter) ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveStatusFilter(null);
+                    setActiveProductFilter(null);
+                  }}
+                  className="rounded-full border border-[#d7ebe6] px-3 py-1 text-xs font-semibold text-[#1f6658] hover:bg-[#f4fbf9]"
+                >
+                  Xóa bộ lọc
+                </button>
+              ) : null}
+              <Link href="/admin/orders" className="text-sm font-medium text-[#2a8f76] hover:text-[#227861]">
+                Mở trang đơn hàng đầy đủ
+              </Link>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-left text-sm text-[#365f56]">
+              <thead>
+                <tr className="border-b border-[#e2f1ed] text-xs uppercase tracking-wide text-[#7f9d95]">
+                  <th className="px-2 py-3">Mã đơn</th>
+                  <th className="px-2 py-3">Khách hàng</th>
+                  <th className="px-2 py-3">Ngày</th>
+                  <th className="px-2 py-3">Trạng thái</th>
+                  <th className="px-2 py-3 text-right">Tổng tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((order) => (
+                  <tr key={order.id} className="border-b border-[#edf6f3]">
+                    <td className="px-2 py-3 font-semibold text-[#1f6658]">{order.code}</td>
+                    <td className="px-2 py-3">{order.fullName}</td>
+                    <td className="px-2 py-3">{new Date(order.orderDate).toLocaleDateString('vi-VN')}</td>
+                    <td className="px-2 py-3">{normalizeStatus(order.orderStatus)}</td>
+                    <td className="px-2 py-3 text-right font-semibold">{formatCurrency(order.totalAmount)}</td>
+                  </tr>
+                ))}
+                {!loadingOrders && orders.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-2 py-3 text-center text-[#63837b]">
+                      Không có đơn hàng phù hợp với bộ lọc hiện tại.
+                    </td>
+                  </tr>
+                ) : null}
+                {loadingOrders ? (
+                  <tr>
+                    <td colSpan={5} className="px-2 py-3 text-center text-[#63837b]">
+                      Đang tải danh sách đơn hàng...
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
         </section>
       </div>
     </AdminShell>

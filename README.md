@@ -1,16 +1,36 @@
 # Fresh Fruit
 
-Next.js App Router project migrated toward the TypeScript structure required by the subproject brief.
+Fresh Fruit là web app bán trái cây xây bằng Next.js App Router + TypeScript, có API routes, xác thực cookie ký số, trang người dùng và dashboard quản trị.
 
-## Structure
+## Tính Năng Chính
 
-- `src/app` for routing, layouts, API routes, auth, dashboard, and products
-- `src/components` for shared UI
-- `src/features` for feature modules
-- `src/hooks`, `src/lib`, `src/services`, `src/store`, `src/types`, `src/utils`
-- `docs` for ERD, API spec, and sprint reports
+- Đăng ký, đăng nhập, đăng xuất bằng cookie xác thực ký số.
+- Phân quyền `admin` / `user`.
+- Quản lý sản phẩm, đơn hàng, khách hàng và tồn kho.
+- Trang chủ, danh sách sản phẩm, blog, giỏ hàng, thanh toán và trang tài khoản.
+- Dashboard quản trị với số liệu đơn hàng, doanh thu và khách hàng.
 
-## Scripts
+## Tech Stack
+
+- Next.js 16, React 19, TypeScript
+- Zustand cho global state
+- SQL Server qua `mssql`
+- ESLint cho kiểm tra code
+
+## Cấu Trúc Thư Mục
+
+- `src/app`: routing, layouts, API routes, auth, dashboard, sản phẩm
+- `src/components`: UI dùng chung và component theo domain
+- `src/features`: logic theo tính năng
+- `src/hooks`, `src/lib`, `src/store`, `src/types`, `src/utils`: helper, state và kiểu dữ liệu
+- `docs`: ERD, API spec, kiến trúc, báo cáo sprint
+
+## Tài Khoản Demo
+
+- Admin: `admin@freshfruit.com` / `2`
+- User: `nguyenvana@example.com` / `1`
+
+## Lệnh Chạy
 
 ```bash
 npm run dev
@@ -19,8 +39,13 @@ npm run lint
 npm run typecheck
 ```
 
-## Notes
+## Thiết Lập Môi Trường
 
-- The current app is a TypeScript skeleton with the existing landing page preserved.
-- Auth, dashboard, API, and shared state are scaffolded and ready for feature work.
-- Add `.env.local` based on `.env.example` before running anything that depends on environment values.
+- Tạo `.env.local` từ `.env.example`.
+- Cấu hình SQL Server và `AUTH_SECRET` trước khi chạy login/order.
+
+## Tài Liệu
+
+- [API Spec](docs/API_SPEC.md)
+- [Kiến trúc](docs/ARCHITECTURE.md)
+- [Sprint 1](docs/SPRINT_1.md)

@@ -25,23 +25,40 @@ export function useAuth() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check if token exists in localStorage
-    const token = localStorage.getItem('demo_token');
-    const storedUser = localStorage.getItem('demo_user');
+    const controller = new AbortController();
 
-    if (token && storedUser) {
+    const loadCurrentUser = async () => {
       try {
-        const userData = JSON.parse(storedUser) as User;
-        setUser(userData);
-        setIsAuthenticated(true);
-      } catch {
-        // Invalid stored data
-        localStorage.removeItem('demo_token');
-        localStorage.removeItem('demo_user');
-      }
-    }
+        const response = await fetch('/api/auth/me', {
+          cache: 'no-store',
+          credentials: 'include',
+          signal: controller.signal,
+        });
 
-    setIsLoading(false);
+        if (!response.ok) {
+          setUser(null);
+          setIsAuthenticated(false);
+          return;
+        }
+
+        const payload = (await response.json()) as { user?: User };
+        setUser(payload.user ?? null);
+        setIsAuthenticated(Boolean(payload.user));
+      } catch {
+        if (!controller.signal.aborted) {
+          setUser(null);
+          setIsAuthenticated(false);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadCurrentUser();
+
+    return () => controller.abort();
   }, []);
 
   return {

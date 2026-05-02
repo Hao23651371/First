@@ -1,19 +1,18 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { getAuthenticatedUserFromRequest } from '@/lib/auth';
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const currentUser = await getAuthenticatedUserFromRequest(request);
 
   // Protect admin routes
   if (pathname.startsWith('/admin')) {
-    const token = request.cookies.get('auth_token')?.value;
-    const role = request.cookies.get('user_role')?.value;
-
-    if (!token) {
+    if (!currentUser) {
       return NextResponse.redirect(new URL('/login', request.url));
     }
 
-    if (role !== 'admin') {
+    if (currentUser.role !== 'admin') {
       return NextResponse.redirect(new URL('/login', request.url));
     }
 
@@ -22,9 +21,7 @@ export function proxy(request: NextRequest) {
 
   // Protect API routes (admin and orders endpoints)
   if (pathname.startsWith('/api/admin') || pathname.startsWith('/api/orders')) {
-    const token = request.cookies.get('auth_token')?.value;
-
-    if (!token) {
+    if (!currentUser) {
       const response = new NextResponse(JSON.stringify({ message: 'Unauthorized' }), {
         status: 401,
         headers: { 'Content-Type': 'application/json' }
@@ -34,8 +31,7 @@ export function proxy(request: NextRequest) {
 
     // For admin APIs, also check role
     if (pathname.startsWith('/api/admin')) {
-      const role = request.cookies.get('user_role')?.value;
-      if (role !== 'admin') {
+      if (currentUser.role !== 'admin') {
         const response = new NextResponse(JSON.stringify({ message: 'Forbidden' }), {
           status: 403,
           headers: { 'Content-Type': 'application/json' }

@@ -389,7 +389,8 @@ export default function CheckoutPage() {
                   <h2 className="mt-8 text-lg font-bold text-gray-900">Phương thức vận chuyển</h2>
                   <div className="mt-3 space-y-3">
                     {SHIPPING_METHODS.map((method) => {
-                      const isAvailable = !method.minOrder || subtotal >= method.minOrder;
+                      const minOrder = 'minOrder' in method ? method.minOrder : undefined;
+                      const isAvailable = !minOrder || subtotal >= minOrder;
                       const isSelected = selectedShipping === method.id;
 
                       return (

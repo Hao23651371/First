@@ -42,14 +42,14 @@ export async function transaction<T>(
   callback: (txnQuery: (statement: string, params?: unknown[]) => Promise<any>) => Promise<T>
 ): Promise<T> {
   const p = await getPool();
-  const request = p.request();
+  const txn = new sql.Transaction(p);
 
   try {
-    await request.batch('BEGIN TRANSACTION');
+    await txn.begin();
 
-    // Create a query function that uses the same pool connection within transaction
+    // Create a query function that uses the same transaction connection within transaction
     const txnQuery = async (statement: string, params?: unknown[]) => {
-      const req = p.request();
+      const req = new sql.Request(txn);
       (params ?? []).forEach((value, index) => {
         req.input(`p${index + 1}`, value as any);
       });
@@ -61,11 +61,11 @@ export async function transaction<T>(
     };
 
     const result = await callback(txnQuery);
-    await request.batch('COMMIT TRANSACTION');
+    await txn.commit();
     return result;
   } catch (error) {
     try {
-      await request.batch('ROLLBACK TRANSACTION');
+      await txn.rollback();
     } catch (rollbackError) {
       console.error('Rollback failed:', rollbackError);
     }

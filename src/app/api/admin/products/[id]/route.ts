@@ -1,5 +1,6 @@
 import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
+import { getAuthenticatedUserFromRequest } from '@/lib/auth';
 
 // PUT: Cập nhật thông tin sản phẩm
 export async function PUT(
@@ -8,6 +9,16 @@ export async function PUT(
 ) {
   try {
     const { id: productId } = await params;
+    const currentUser = await getAuthenticatedUserFromRequest(req);
+
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Chua dang nhap' }, { status: 401 });
+    }
+
+    if (currentUser.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const body = await req.json();
 
     const {
@@ -93,6 +104,15 @@ export async function DELETE(
 ) {
   try {
     const { id: productId } = await params;
+    const currentUser = await getAuthenticatedUserFromRequest(req);
+
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Chua dang nhap' }, { status: 401 });
+    }
+
+    if (currentUser.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
 
     if (!productId) {
       return NextResponse.json(
@@ -153,6 +173,15 @@ export async function GET(
 ) {
   try {
     const { id: productId } = await params;
+    const currentUser = await getAuthenticatedUserFromRequest(req);
+
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Chua dang nhap' }, { status: 401 });
+    }
+
+    if (currentUser.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
 
     const result = await db.query<any[]>(
       `SELECT * FROM products WHERE productId = ?`,

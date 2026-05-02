@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { randomUUID } from 'crypto';
 import { compare } from 'bcryptjs';
 import db from '@/lib/db';
+import { buildAuthCookieOptions, createAuthToken, mapDbUserToAuthUser, AUTH_ROLE_COOKIE_NAME } from '@/lib/auth';
 
 export async function GET() {
   return NextResponse.json({ message: 'auth route placeholder' });
@@ -10,18 +10,6 @@ export async function GET() {
 type LoginBody = {
   email?: string;
   password?: string;
-};
-
-type User = {
-  id: string;
-  name: string;
-  role: 'user' | 'admin';
-  email?: string;
-  phone?: string;
-  address?: string;
-  city?: string;
-  district?: string;
-  ward?: string;
 };
 
 export async function POST(request: Request) {
@@ -77,19 +65,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: 'Sai tai khoan hoac mat khau.' }, { status: 401 });
     }
 
-    const user: User = {
-      id: userRow.id,
-      name: userRow.fullName ?? userRow.email ?? 'User',
-      role: userRow.role === 'admin' ? 'admin' : 'user',
-      email: userRow.email,
-      phone: userRow.phone,
-      address: userRow.address,
-      city: userRow.city,
-      district: userRow.district,
-      ward: userRow.ward,
-    };
-
-    const token = randomUUID();
+    const user = mapDbUserToAuthUser(userRow);
+    const token = await createAuthToken(user);
     const response = NextResponse.json(
       {
         message: 'Dang nhap thanh cong',
@@ -99,18 +76,10 @@ export async function POST(request: Request) {
       { status: 200 }
     );
 
-    response.cookies.set('auth_token', token, {
+    response.cookies.set('auth_token', token, buildAuthCookieOptions());
+    response.cookies.set(AUTH_ROLE_COOKIE_NAME, user.role, {
+      ...buildAuthCookieOptions(),
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60,
-      path: '/',
-    });
-    response.cookies.set('user_role', user.role, {
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60,
-      path: '/',
     });
 
     return response;

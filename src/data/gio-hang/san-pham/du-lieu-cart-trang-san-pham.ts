@@ -1,5 +1,6 @@
 import type { CartItem } from '@/data/gio-hang/du-lieu-gio-hang';
 import { layAnhCartTrangSanPham } from './anh-cart-trang-san-pham';
+import type { AnhSanPhamKey } from '@/data/san-pham/anh-san-pham';
 
 type ProductLike = {
   id: string;
@@ -7,7 +8,7 @@ type ProductLike = {
   price: number;
   unit?: string;
   image?: string;
-  imageKey?: string;
+  imageKey?: AnhSanPhamKey;
   isOnSale?: boolean;
 };
 

@@ -1,5 +1,6 @@
 import { NextResponse, NextRequest } from 'next/server';
 import db from '@/lib/db';
+import { getAuthenticatedUserFromRequest } from '@/lib/auth';
 
 function orderCodeExpression() {
   return `COALESCE(orderCode, CONCAT('ORD', RIGHT(REPLICATE('0', 6) + CAST(orderId AS VARCHAR(6)), 6)))`;
@@ -11,6 +12,11 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    const currentUser = await getAuthenticatedUserFromRequest(req);
+
+    if (!currentUser) {
+      return NextResponse.json({ message: 'Chua dang nhap' }, { status: 401 });
+    }
 
     const orders = await db.query<any[]>(
       `
@@ -39,6 +45,10 @@ export async function GET(
     }
 
     const order = orders[0];
+
+    if (currentUser.role !== 'admin' && String(order.userId) !== String(currentUser.id)) {
+      return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
+    }
 
     const numericOrderId = Number(order.orderIdNumeric ?? order.id);
     const items = await db.query<any[]>(
@@ -74,6 +84,16 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
+    const currentUser = await getAuthenticatedUserFromRequest(req);
+
+    if (!currentUser) {
+      return NextResponse.json({ message: 'Chua dang nhap' }, { status: 401 });
+    }
+
+    if (currentUser.role !== 'admin') {
+      return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
+    }
+
     const raw = await req.text();
     let body: any = {};
     try {

@@ -15,9 +15,6 @@ export function AdminLogoutButton() {
         method: 'POST',
       });
     } finally {
-      localStorage.removeItem('demo_token');
-      localStorage.removeItem('demo_user');
-      localStorage.removeItem('demo_role');
       router.push('/login');
       router.refresh();
       setIsSubmitting(false);

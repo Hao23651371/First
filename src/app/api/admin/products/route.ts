@@ -1,9 +1,20 @@
 import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
+import { getAuthenticatedUserFromRequest } from '@/lib/auth';
 
 // GET: Lấy danh sách sản phẩm hoặc mã sản phẩm tiếp theo
 export async function GET(req: NextRequest) {
   try {
+    const currentUser = await getAuthenticatedUserFromRequest(req);
+
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Chua dang nhap' }, { status: 401 });
+    }
+
+    if (currentUser.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const searchParams = req.nextUrl.searchParams;
     const listProducts = searchParams.get('list');
 
@@ -61,6 +72,16 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const currentUser = await getAuthenticatedUserFromRequest(req);
+
+    if (!currentUser) {
+      return NextResponse.json({ error: 'Chua dang nhap' }, { status: 401 });
+    }
+
+    if (currentUser.role !== 'admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const body = await req.json();
 
     const {

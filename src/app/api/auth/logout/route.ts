@@ -6,10 +6,15 @@ export async function POST() {
   // Clear auth cookies
   response.cookies.set('auth_token', '', {
     httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
     path: '/',
     maxAge: 0,
   });
   response.cookies.set('user_role', '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
     path: '/',
     maxAge: 0,
   });

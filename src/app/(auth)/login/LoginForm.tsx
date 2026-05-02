@@ -43,10 +43,7 @@ export default function LoginForm() {
         return;
       }
 
-      localStorage.setItem('demo_token', payload.token);
       if (payload.user) {
-        localStorage.setItem('demo_user', JSON.stringify(payload.user));
-        localStorage.setItem('demo_role', payload.user.role);
         if (payload.user.role === 'admin') {
           router.push('/admin');
         } else {

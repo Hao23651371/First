@@ -99,3 +99,19 @@ npx prisma generate
 ```
 
 Done! 🎉
+
+## 7. Dữ Liệu Mẫu Lâu Năm Cho Trang Reports (SQL Server)
+
+Nếu cần dữ liệu dày để test `admin/reports` như một cửa hàng vận hành lâu năm, chạy thêm script:
+
+```sql
+USE freshfruit;
+GO
+
+:r sql/sample-long-history.sql
+```
+
+Script này sẽ:
+- Bổ sung thêm nhiều khách hàng mẫu.
+- Sinh ~2200 đơn hàng trong 24 tháng gần nhất.
+- Sinh `order_items` ngẫu nhiên theo sản phẩm đang có.

@@ -158,8 +158,9 @@ export default function AccountPage() {
     const fetchOrders = async () => {
       try {
         setOrdersLoading(true);
-        const response = await fetch(`/api/orders?userId=${user.id}`, {
+        const response = await fetch('/api/orders', {
           cache: 'no-store',
+          credentials: 'include',
         });
         if (response.ok) {
           const result = await response.json();
@@ -175,14 +176,16 @@ export default function AccountPage() {
     fetchOrders();
   }, [user, isLoading]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     try {
-      localStorage.removeItem('demo_token');
-      localStorage.removeItem('demo_user');
-      localStorage.removeItem('demo_role');
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+      });
+
       // Clear all profile data for all users
       const keys = Object.keys(localStorage);
-      keys.forEach(key => {
+      keys.forEach((key) => {
         if (key.startsWith('demo_profile_')) {
           localStorage.removeItem(key);
         }
@@ -209,13 +212,6 @@ export default function AccountPage() {
         const profileKey = `demo_profile_${user.id}`;
         localStorage.setItem(profileKey, JSON.stringify(formData));
       }
-      
-      // Also update demo_user for backward compatibility
-      const updatedUser = {
-        ...user,
-        ...formData,
-      };
-      localStorage.setItem('demo_user', JSON.stringify(updatedUser));
       setIsEditing(false);
     } catch {
       // ignore
@@ -234,7 +230,7 @@ export default function AccountPage() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ userId: user.id }),
+        credentials: 'include',
       });
 
       if (!response.ok) {
@@ -251,7 +247,8 @@ export default function AccountPage() {
       );
 
       // Refetch orders after successful cancellation
-      const ordersResponse = await fetch(`/api/orders?userId=${user.id}`, {
+      const ordersResponse = await fetch('/api/orders', {
+        credentials: 'include',
         cache: 'no-store',
       });
       if (ordersResponse.ok) {

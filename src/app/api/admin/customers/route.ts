@@ -1,8 +1,19 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
+import { getAuthenticatedUserFromRequest } from '@/lib/auth';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const currentUser = await getAuthenticatedUserFromRequest(request);
+
+    if (!currentUser) {
+      return NextResponse.json({ message: 'Chua dang nhap' }, { status: 401 });
+    }
+
+    if (currentUser.role !== 'admin') {
+      return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
+    }
+
     const rows = await db.query<any[]>(`
       SELECT TOP 1000
         u.id,
