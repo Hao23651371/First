@@ -1,41 +1,55 @@
-"use client";
+'use client';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useState } from 'react';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { AuthSplitLayout } from '@/components/auth/AuthSplitLayout';
+import { registerSchema, type RegisterFormValues } from '@/lib/schemas';
 
 export default function RegisterPage() {
   const router = useRouter();
 
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const form = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      fullName: '',
+      phone: '',
+      email: '',
+      password: '',
+      confirmPassword: '',
+    },
+  });
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError(null);
+  const handleSubmit = form.handleSubmit(async (values) => {
+    setServerError(null);
 
-    if (!fullName || !phone || !email || !password || !confirmPassword) {
-      setError('Vui lòng nhập đầy đủ thông tin.');
-      return;
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(values),
+      });
+
+      const payload = (await response.json()) as {
+        message?: string;
+        user?: { role?: 'admin' | 'user' };
+      };
+
+      if (!response.ok) {
+        setServerError(payload.message ?? 'Đăng ký thất bại.');
+        return;
+      }
+
+      router.replace(payload.user?.role === 'admin' ? '/admin' : '/account');
+      router.refresh();
+    } catch {
+      setServerError('Không thể kết nối đến máy chủ. Vui lòng thử lại.');
     }
-
-    if (password !== confirmPassword) {
-      setError('Xác nhận mật khẩu không khớp.');
-      return;
-    }
-
-    setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      router.push('/login?registered=1');
-    }, 500);
-  };
+  });
 
   return (
     <AuthSplitLayout
@@ -46,86 +60,118 @@ export default function RegisterPage() {
     >
       <div className="w-full max-w-[460px] rounded-2xl bg-white p-7 shadow-sm sm:p-8">
         <div className="mb-8 grid grid-cols-2 border-b border-neutral-200 text-center text-lg font-semibold">
-          <Link href="/login" className="pb-3 text-neutral-500 transition hover:text-amber-600">
+          <Link
+            href="/login"
+            className="pb-3 text-neutral-500 transition hover:text-amber-600"
+          >
             Đăng Nhập
           </Link>
-          <span className="border-b-2 border-amber-600 pb-3 text-amber-600">Đăng Ký</span>
+          <span className="border-b-2 border-amber-600 pb-3 text-amber-600">
+            Đăng Ký
+          </span>
         </div>
 
         <form className="space-y-4" onSubmit={handleSubmit}>
           <label className="block text-sm font-medium text-neutral-700">
             Họ và tên
             <input
-              value={fullName}
-              onChange={(event) => setFullName(event.target.value)}
               type="text"
+              {...form.register('fullName')}
               className="mt-2 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 outline-none transition focus:border-amber-500"
               placeholder="VD: Nguyễn Văn A"
             />
+            {form.formState.errors.fullName && (
+              <span className="mt-1 block text-xs text-red-600">
+                {form.formState.errors.fullName.message}
+              </span>
+            )}
           </label>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium text-neutral-700">
               Số điện thoại
               <input
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
                 type="tel"
+                {...form.register('phone')}
                 className="mt-2 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 outline-none transition focus:border-amber-500"
                 placeholder="09xxxx"
               />
+              {form.formState.errors.phone && (
+                <span className="mt-1 block text-xs text-red-600">
+                  {form.formState.errors.phone.message}
+                </span>
+              )}
             </label>
 
             <label className="block text-sm font-medium text-neutral-700">
               Email
               <input
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
                 type="email"
+                {...form.register('email')}
                 className="mt-2 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 outline-none transition focus:border-amber-500"
                 placeholder="abc@gmail.com"
               />
+              {form.formState.errors.email && (
+                <span className="mt-1 block text-xs text-red-600">
+                  {form.formState.errors.email.message}
+                </span>
+              )}
             </label>
           </div>
 
           <label className="block text-sm font-medium text-neutral-700">
             Mật khẩu
             <input
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
               type="password"
+              {...form.register('password')}
               className="mt-2 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 outline-none transition focus:border-amber-500"
               placeholder="Tạo mật khẩu"
               autoComplete="new-password"
             />
+            {form.formState.errors.password && (
+              <span className="mt-1 block text-xs text-red-600">
+                {form.formState.errors.password.message}
+              </span>
+            )}
           </label>
 
           <label className="block text-sm font-medium text-neutral-700">
             Xác nhận mật khẩu
             <input
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
               type="password"
+              {...form.register('confirmPassword')}
               className="mt-2 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 outline-none transition focus:border-amber-500"
               placeholder="Nhập lại mật khẩu"
               autoComplete="new-password"
             />
+            {form.formState.errors.confirmPassword && (
+              <span className="mt-1 block text-xs text-red-600">
+                {form.formState.errors.confirmPassword.message}
+              </span>
+            )}
           </label>
 
-          {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          {serverError && (
+            <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {serverError}
+            </p>
+          )}
 
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={form.formState.isSubmitting}
             className="w-full rounded-xl bg-[#c79f58] px-4 py-3 text-lg font-semibold text-white transition hover:bg-[#ae8948] disabled:cursor-not-allowed disabled:opacity-70"
           >
-            {isSubmitting ? 'Đang xử lý...' : 'Đăng Ký Ngay'}
+            {form.formState.isSubmitting ? 'Đang xử lý...' : 'Đăng Ký Ngay'}
           </button>
         </form>
 
         <p className="mt-7 text-center text-sm text-neutral-500">
           Đã có tài khoản?{' '}
-          <Link href="/login" className="font-semibold text-amber-600 hover:text-amber-700">
+          <Link
+            href="/login"
+            className="font-semibold text-amber-600 hover:text-amber-700"
+          >
             Đăng nhập ngay
           </Link>
         </p>

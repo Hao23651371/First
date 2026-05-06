@@ -1,166 +1,106 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
-interface FormData {
-  productId: string;
-  productName: string;
-  description: string;
-  price: number | '';
-  stock: number | '';
-  origin: string;
-  weight: string;
-  imageUrl: string;
-  status: 'Hot' | 'Sale' | 'New' | 'normal';
-  discountPercent: number | '';
-}
+import { useEffect, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { adminProductSchema, type AdminProductFormValues } from '@/lib/schemas';
 
 interface AdminAddProductProps {
   onClose: () => void;
-  onSubmit: (data: FormData) => void;
+  onSubmit: (data: AdminProductFormValues) => Promise<void> | void;
 }
 
-export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
-  const [formData, setFormData] = useState<FormData>({
-    productId: '',
-    productName: '',
-    description: '',
-    price: '',
-    stock: '',
-    origin: '',
-    weight: '',
-    imageUrl: '',
-    status: 'normal',
-    discountPercent: '',
-  });
+const DEFAULT_VALUES: AdminProductFormValues = {
+  productId: '',
+  productName: '',
+  description: '',
+  price: 0,
+  stock: 0,
+  origin: '',
+  weight: '',
+  imageUrl: '',
+  status: 'normal',
+  discountPercent: 0,
+};
 
-  const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
+export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
   const [generalError, setGeneralError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  // Auto generate productId từ API khi component mount
+  const form = useForm<any>({
+    resolver: zodResolver(adminProductSchema) as any,
+    defaultValues: DEFAULT_VALUES,
+  });
+
+  const imageUrl = useWatch({ control: form.control, name: 'imageUrl' });
+
   useEffect(() => {
     const fetchNextProductId = async () => {
       try {
         const res = await fetch('/api/admin/products');
         const data = await res.json();
-        if (res.ok && data.nextProductId) {
-          setFormData((prev) => ({
-            ...prev,
-            productId: data.nextProductId,
-          }));
-        } else {
-          setFormData((prev) => ({
-            ...prev,
-            productId: 'P001',
-          }));
-        }
-      } catch (error) {
-        console.error('Error fetching product ID:', error);
-        setFormData((prev) => ({
-          ...prev,
-          productId: 'P001',
-        }));
+        form.setValue(
+          'productId',
+          res.ok && data.nextProductId ? data.nextProductId : 'P001',
+          {
+            shouldValidate: true,
+            shouldDirty: false,
+          }
+        );
+      } catch {
+        form.setValue('productId', 'P001', {
+          shouldValidate: true,
+          shouldDirty: false,
+        });
       }
     };
 
-    fetchNextProductId();
-  }, []);
+    void fetchNextProductId();
+  }, [form]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    const key = name as keyof FormData;
+  const handleSubmit = form.handleSubmit(
+    async (values: AdminProductFormValues) => {
+      setGeneralError('');
+      setIsLoading(true);
 
-    if (name === 'price' || name === 'stock' || name === 'discountPercent') {
-      setFormData((prev) => ({
-        ...prev,
-        [key]: value === '' ? '' : Number(value),
-      }));
-    } else {
-      setFormData((prev) => ({
-        ...prev,
-        [key]: value,
-      }));
+      try {
+        await onSubmit(values);
+        form.reset(DEFAULT_VALUES);
+
+        const res = await fetch('/api/admin/products');
+        const data = await res.json();
+        form.setValue(
+          'productId',
+          res.ok && data.nextProductId ? data.nextProductId : 'P001',
+          {
+            shouldValidate: true,
+            shouldDirty: false,
+          }
+        );
+      } catch (error) {
+        const errorMsg =
+          error instanceof Error ? error.message : 'Không thể thêm sản phẩm';
+        setGeneralError(`❌ ${errorMsg}`);
+      } finally {
+        setIsLoading(false);
+      }
     }
+  );
 
-    if (errors[key]) {
-      setErrors((prev) => ({
-        ...prev,
-        [key]: '',
-      }));
-    }
-  };
-
-  const validateForm = (): boolean => {
-    const newErrors: Partial<Record<keyof FormData, string>> = {};
-
-    // Tên sản phẩm - bắt buộc
-    if (!formData.productName.trim()) newErrors.productName = 'Tên sản phẩm không được để trống';
-
-    // Giá - bắt buộc, phải là số, không được âm
-    if (formData.price === '') {
-      newErrors.price = 'Giá không được để trống';
-    } else if (formData.price < 0) {
-      newErrors.price = 'Giá không được là số âm';
-    }
-
-    // Số lượng tồn kho - phải lớn hơn 0
-    if (formData.stock === '') {
-      newErrors.stock = 'Số lượng tồn kho không được để trống';
-    } else if (formData.stock <= 0) {
-      newErrors.stock = 'Số lượng tồn kho phải lớn hơn 0';
-    }
-
-    // URL Ảnh - bắt buộc
-    if (!formData.imageUrl.trim()) newErrors.imageUrl = 'URL ảnh sản phẩm không được để trống';
-
-    // Phần trăm giảm giá - nếu có nhập thì phải từ 0-100
-    if (formData.discountPercent !== '' && (formData.discountPercent < 0 || formData.discountPercent > 100)) {
-      newErrors.discountPercent = 'Phần trăm giảm giá phải từ 0-100';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setGeneralError('');
-
-    if (!validateForm()) {
-      setGeneralError('❌ Vui lòng điền đầy đủ thông tin yêu cầu');
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      await onSubmit(formData);
-      setFormData({
-        productId: '',
-        productName: '',
-        description: '',
-        price: '',
-        stock: '',
-        origin: '',
-        weight: '',
-        imageUrl: '',
-        status: 'normal',
-        discountPercent: '',
-      });
-      setErrors({});
-    } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : 'Không thể thêm sản phẩm';
-      setGeneralError('❌ ' + errorMsg);
-    } finally {
-      setIsLoading(false);
-    }
+  const fieldError = (name: keyof AdminProductFormValues) => {
+    const message = form.formState.errors[name]?.message;
+    return typeof message === 'string' ? message : undefined;
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-2xl font-bold text-[#123f36]">Thêm Sản Phẩm Mới</h2>
+          <h2 className="text-2xl font-bold text-[#123f36]">
+            Thêm Sản Phẩm Mới
+          </h2>
           <button
             onClick={onClose}
             className="text-2xl text-gray-400 hover:text-gray-600"
@@ -171,145 +111,140 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* General Error Message */}
           {generalError && (
-            <div className="rounded-lg bg-rose-50 border border-rose-300 p-3">
-              <p className="text-sm text-rose-700 font-medium">{generalError}</p>
+            <div className="rounded-lg border border-rose-300 bg-rose-50 p-3">
+              <p className="text-sm font-medium text-rose-700">
+                {generalError}
+              </p>
             </div>
           )}
-          {/* Mã sản phẩm và Tên sản phẩm */}
+
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-[#123f36] mb-2">
-                Mã Sản Phẩm <span className="text-gray-500 text-xs">(Tự động)</span>
+              <label className="mb-2 block text-sm font-semibold text-[#123f36]">
+                Mã Sản Phẩm{' '}
+                <span className="text-xs text-gray-500">(Tự động)</span>
               </label>
               <input
                 type="text"
-                name="productId"
-                value={formData.productId}
                 disabled
                 placeholder="Tự động tạo"
-                className="w-full rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-500 cursor-not-allowed focus:outline-none"
+                {...form.register('productId')}
+                className="w-full cursor-not-allowed rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-500 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-[#123f36] mb-2">
+              <label className="mb-2 block text-sm font-semibold text-[#123f36]">
                 Tên Sản Phẩm *
               </label>
               <input
                 type="text"
-                name="productName"
-                value={formData.productName}
-                onChange={handleChange}
+                {...form.register('productName')}
                 placeholder="vd: Táo đỏ"
                 className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
-                  errors.productName
+                  fieldError('productName')
                     ? 'border-rose-500 focus:ring-rose-500'
                     : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
                 }`}
               />
-              {errors.productName && <p className="mt-1 text-xs text-rose-600">{errors.productName}</p>}
+              {fieldError('productName') && (
+                <p className="mt-1 text-xs text-rose-600">
+                  {fieldError('productName')}
+                </p>
+              )}
             </div>
           </div>
 
-          {/* Mô tả */}
           <div>
-            <label className="block text-sm font-semibold text-[#123f36] mb-2">
+            <label className="mb-2 block text-sm font-semibold text-[#123f36]">
               Mô Tả
             </label>
             <textarea
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
+              {...form.register('description')}
               placeholder="Nhập mô tả sản phẩm..."
               rows={3}
               className="w-full rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
             />
           </div>
 
-          {/* Giá và Số lượng */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-[#123f36] mb-2">
+              <label className="mb-2 block text-sm font-semibold text-[#123f36]">
                 Giá (₫) *
               </label>
               <input
                 type="number"
-                name="price"
-                value={formData.price}
-                onChange={handleChange}
+                {...form.register('price')}
                 placeholder="vd: 45000"
                 className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
-                  errors.price
+                  fieldError('price')
                     ? 'border-rose-500 focus:ring-rose-500'
                     : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
                 }`}
               />
-              {errors.price && <p className="mt-1 text-xs text-rose-600">{errors.price}</p>}
+              {fieldError('price') && (
+                <p className="mt-1 text-xs text-rose-600">
+                  {fieldError('price')}
+                </p>
+              )}
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-[#123f36] mb-2">
+              <label className="mb-2 block text-sm font-semibold text-[#123f36]">
                 Số Lượng Tồn *
               </label>
               <input
                 type="number"
-                name="stock"
-                value={formData.stock}
-                onChange={handleChange}
+                {...form.register('stock')}
                 placeholder="vd: 100"
                 className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
-                  errors.stock
+                  fieldError('stock')
                     ? 'border-rose-500 focus:ring-rose-500'
                     : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
                 }`}
               />
-              {errors.stock && <p className="mt-1 text-xs text-rose-600">{errors.stock}</p>}
+              {fieldError('stock') && (
+                <p className="mt-1 text-xs text-rose-600">
+                  {fieldError('stock')}
+                </p>
+              )}
             </div>
           </div>
 
-          {/* Xuất xứ và Trọng lượng */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-[#123f36] mb-2">
+              <label className="mb-2 block text-sm font-semibold text-[#123f36]">
                 Xuất Xứ
               </label>
               <input
                 type="text"
-                name="origin"
-                value={formData.origin}
-                onChange={handleChange}
+                {...form.register('origin')}
                 placeholder="vd: Việt Nam"
                 className="w-full rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-[#123f36] mb-2">
+              <label className="mb-2 block text-sm font-semibold text-[#123f36]">
                 Trọng Lượng/Đơn Vị
               </label>
               <input
                 type="text"
-                name="weight"
-                value={formData.weight}
-                onChange={handleChange}
+                {...form.register('weight')}
                 placeholder="vd: 1kg"
                 className="w-full rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
               />
             </div>
           </div>
 
-          {/* Trạng thái và Giảm giá */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-[#123f36] mb-2">
+              <label className="mb-2 block text-sm font-semibold text-[#123f36]">
                 Trạng Thái
               </label>
               <select
-                name="status"
-                value={formData.status}
-                onChange={handleChange}
+                {...form.register('status')}
                 className="w-full rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
               >
                 <option value="normal">Bình thường</option>
@@ -320,61 +255,78 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-[#123f36] mb-2">
+              <label className="mb-2 block text-sm font-semibold text-[#123f36]">
                 Phần Trăm Giảm Giá (%)
               </label>
               <input
                 type="number"
-                name="discountPercent"
-                value={formData.discountPercent}
-                onChange={handleChange}
+                {...form.register('discountPercent')}
                 placeholder="vd: 10"
                 min="0"
                 max="100"
                 className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
-                  errors.discountPercent
+                  fieldError('discountPercent')
                     ? 'border-rose-500 focus:ring-rose-500'
                     : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
                 }`}
               />
-              {errors.discountPercent && <p className="mt-1 text-xs text-rose-600">{errors.discountPercent}</p>}
+              {fieldError('discountPercent') && (
+                <p className="mt-1 text-xs text-rose-600">
+                  {fieldError('discountPercent')}
+                </p>
+              )}
             </div>
           </div>
 
-          {/* URL Ảnh */}
           <div>
-            <label className="block text-sm font-semibold text-[#123f36] mb-2">
+            <label className="mb-2 block text-sm font-semibold text-[#123f36]">
               URL Ảnh Sản Phẩm *
             </label>
             <input
               type="text"
-              name="imageUrl"
-              value={formData.imageUrl}
-              onChange={handleChange}
+              {...form.register('imageUrl')}
               placeholder="https://example.com/image.jpg"
               className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
-                errors.imageUrl
+                fieldError('imageUrl')
                   ? 'border-rose-500 focus:ring-rose-500'
                   : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
               }`}
             />
-            {errors.imageUrl && <p className="mt-1 text-xs text-rose-600">{errors.imageUrl}</p>}
+            {fieldError('imageUrl') && (
+              <p className="mt-1 text-xs text-rose-600">
+                {fieldError('imageUrl')}
+              </p>
+            )}
           </div>
 
-          {/* Nút hành động */}
+          {imageUrl && (
+            <div className="overflow-hidden rounded-xl border border-[#d7ebe6] bg-[#f8fffd]">
+              <p className="px-3 pt-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#5d7f75]">
+                Xem trước ảnh
+              </p>
+              <div className="p-3">
+                <img
+                  src={imageUrl}
+                  alt="Preview"
+                  className="h-40 w-full rounded-lg object-cover"
+                />
+              </div>
+            </div>
+          )}
+
           <div className="mt-6 flex gap-3 pt-4">
             <button
               type="button"
               onClick={onClose}
               disabled={isLoading}
-              className="flex-1 rounded-lg border border-[#d7ebe6] px-4 py-2.5 text-sm font-semibold text-[#3a665d] hover:bg-[#ecf6f4] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 rounded-lg border border-[#d7ebe6] px-4 py-2.5 text-sm font-semibold text-[#3a665d] hover:bg-[#ecf6f4] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="flex-1 rounded-lg bg-[#2a8f76] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#227861] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 rounded-lg bg-[#2a8f76] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#227861] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isLoading ? '⏳ Đang thêm...' : 'Thêm Sản Phẩm'}
             </button>

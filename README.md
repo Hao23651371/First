@@ -14,8 +14,10 @@ Fresh Fruit là web app bán trái cây xây bằng Next.js App Router + TypeScr
 
 - Next.js 16, React 19, TypeScript
 - Zustand cho global state
+- React Query cho data fetching
+- React Hook Form + Zod cho form validation
 - SQL Server qua `mssql`
-- ESLint cho kiểm tra code
+- ESLint, Prettier, Husky cho kiểm tra code
 
 ## Cấu Trúc Thư Mục
 
@@ -24,6 +26,11 @@ Fresh Fruit là web app bán trái cây xây bằng Next.js App Router + TypeScr
 - `src/features`: logic theo tính năng
 - `src/hooks`, `src/lib`, `src/store`, `src/types`, `src/utils`: helper, state và kiểu dữ liệu
 - `docs`: ERD, API spec, kiến trúc, báo cáo sprint
+
+## Testing
+
+- `npm run test` chạy Vitest cho auth helpers, auth routes, schemas và store logic.
+- `npm run typecheck` kiểm tra kiểu TypeScript.
 
 ## Tài Khoản Demo
 
@@ -43,6 +50,10 @@ npm run typecheck
 
 - Tạo `.env.local` từ `.env.example`.
 - Cấu hình SQL Server và `AUTH_SECRET` trước khi chạy login/order.
+
+## Quy Trình Code
+
+- Pre-commit hook chạy `lint-staged`, `npm run test` và `npm run typecheck`.
 
 ## Tài Liệu
 

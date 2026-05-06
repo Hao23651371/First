@@ -1,10 +1,5 @@
-/**
- * Unit tests for the Zustand store (cart logic)
- * Run with a Node-compatible test runner after bundling or transpiling.
- */
-
 import assert from 'node:assert/strict';
-import { beforeEach, describe, it } from 'node:test';
+import { beforeEach, describe, it } from 'vitest';
 import { useAppStore } from '@/store/store';
 
 describe('useAppStore', () => {

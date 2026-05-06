@@ -1,11 +1,16 @@
-"use client";
+'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { SiteShell } from '@/components/user/SiteShell';
 import { useAppStore } from '@/store/store';
 import { useAuth } from '@/hooks/useAuth';
+import { checkoutSchema, type CheckoutFormValues } from '@/lib/schemas';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 type CheckoutStep = 'shipping' | 'payment' | 'review';
 
@@ -80,35 +85,67 @@ export default function CheckoutPage() {
   const [error, setError] = useState('');
   const orderPlacedRef = useRef(false);
 
-  const [formData, setFormData] = useState({
-    fullName: '',
-    phone: '',
-    email: '',
-    address: '',
-    ward: '',
-    district: '',
-    province: '',
+  const {
+    register,
+    trigger,
+    getValues,
+    setValue,
+    watch,
+    formState: { errors, isValid },
+  } = useForm<CheckoutFormValues>({
+    resolver: zodResolver(checkoutSchema),
+    mode: 'onChange',
+    defaultValues: {
+      fullName: '',
+      phone: '',
+      email: '',
+      address: '',
+      ward: '',
+      district: '',
+      province: '',
+    },
   });
-  const [selectedShipping, setSelectedShipping] = useState<typeof SHIPPING_METHODS[number]['id']>('standard');
-  const [selectedPayment, setSelectedPayment] = useState<typeof PAYMENT_METHODS[number]['id']>('cod');
+  const checkoutForm = watch();
+  const [selectedShipping, setSelectedShipping] =
+    useState<(typeof SHIPPING_METHODS)[number]['id']>('standard');
+  const [selectedPayment, setSelectedPayment] =
+    useState<(typeof PAYMENT_METHODS)[number]['id']>('cod');
 
   useEffect(() => {
     if (!user) return;
 
-    setFormData((current) => ({
-      ...current,
-      fullName: current.fullName || user.name || '',
-      phone: current.phone || user.phone || '',
-      email: current.email || user.email || '',
-      address: current.address || user.address || '',
-    }));
-  }, [user]);
+    const currentValues = getValues();
+    if (!currentValues.fullName) {
+      setValue('fullName', user.name || '', {
+        shouldValidate: true,
+        shouldDirty: false,
+      });
+    }
+    if (!currentValues.phone) {
+      setValue('phone', user.phone || '', {
+        shouldValidate: true,
+        shouldDirty: false,
+      });
+    }
+    if (!currentValues.email) {
+      setValue('email', user.email || '', {
+        shouldValidate: true,
+        shouldDirty: false,
+      });
+    }
+    if (!currentValues.address) {
+      setValue('address', user.address || '', {
+        shouldValidate: true,
+        shouldDirty: false,
+      });
+    }
+  }, [getValues, setValue, user]);
 
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem('checkoutSingle');
       if (raw) setCheckoutSingle(JSON.parse(raw));
-    } catch (e) {
+    } catch {
       // ignore
     }
 
@@ -116,46 +153,53 @@ export default function CheckoutPage() {
       if (!orderPlacedRef.current) {
         try {
           sessionStorage.removeItem('checkoutSingle');
-        } catch (e) {
+        } catch {
           // ignore
         }
       }
     };
   }, []);
 
-  const items = checkoutSingle ? [checkoutSingle] : cartItems;
-  const subtotal = items.reduce((t, i) => t + (i.price || 0) * (i.quantity || 1), 0);
-  const shippingInfo = SHIPPING_METHODS.find((method) => method.id === selectedShipping) ?? SHIPPING_METHODS[0];
+  const items = (checkoutSingle ? [checkoutSingle] : cartItems) as any[];
+  const subtotal = items.reduce(
+    (t, i) => t + (i.price || 0) * (i.quantity || 1),
+    0
+  );
+  const shippingInfo =
+    SHIPPING_METHODS.find((method) => method.id === selectedShipping) ??
+    SHIPPING_METHODS[0];
   const shippingFee = shippingInfo.fee;
   const total = subtotal + shippingFee;
 
-  const isShippingValid =
-    formData.fullName.trim() !== '' &&
-    formData.phone.trim() !== '' &&
-    formData.email.trim() !== '' &&
-    formData.address.trim() !== '' &&
-    formData.district.trim() !== '' &&
-    formData.province.trim() !== '';
+  const isShippingValid = isValid;
 
-  const handleFormChange = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = event.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+  const validateShippingStep = async () => {
+    const isValidStep = await trigger([
+      'fullName',
+      'phone',
+      'email',
+      'address',
+      'ward',
+      'district',
+      'province',
+    ]);
+    if (!isValidStep) {
+      setStep('shipping');
+    }
+    return isValidStep;
   };
 
-  const handleMoveStep = (nextStep: CheckoutStep) => {
+  const handleMoveStep = async (nextStep: CheckoutStep) => {
     if (nextStep === 'shipping') {
       setStep('shipping');
       return;
     }
 
-    if (nextStep === 'payment' && isShippingValid) {
-      setStep('payment');
+    if (!(await validateShippingStep())) {
       return;
     }
 
-    if (nextStep === 'review' && isShippingValid) {
-      setStep('review');
-    }
+    setStep(nextStep);
   };
 
   const handlePlaceOrder = async () => {
@@ -164,9 +208,8 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (!isShippingValid) {
+    if (!(await validateShippingStep())) {
       setError('Vui lòng điền đầy đủ thông tin giao hàng');
-      setStep('shipping');
       return;
     }
 
@@ -175,6 +218,7 @@ export default function CheckoutPage() {
       return;
     }
 
+    const values = getValues();
     const customerId = user.id;
     const orderItems = items.map((item) => ({
       productId: item.id || item.productId,
@@ -188,10 +232,10 @@ export default function CheckoutPage() {
 
     const orderPayload = {
       customerId,
-      fullName: formData.fullName,
-      phone: formData.phone,
-      email: formData.email,
-      address: `${formData.address}, ${formData.ward}, ${formData.district}, ${formData.province}`,
+      fullName: values.fullName,
+      phone: values.phone,
+      email: values.email,
+      address: `${values.address}, ${values.ward}, ${values.district}, ${values.province}`,
       items: orderItems,
       totalAmount: total,
       paymentMethod: selectedPayment.toUpperCase(),
@@ -224,10 +268,10 @@ export default function CheckoutPage() {
           JSON.stringify({
             id: createdOrder.id,
             code: createdOrder.code,
-            fullName: formData.fullName,
-            phone: formData.phone,
-            email: formData.email,
-            address: `${formData.address}, ${formData.ward}, ${formData.district}, ${formData.province}`,
+            fullName: values.fullName,
+            phone: values.phone,
+            email: values.email,
+            address: `${values.address}, ${values.ward}, ${values.district}, ${values.province}`,
             items: createdOrder.items,
             subtotal,
             shipping: shippingFee,
@@ -237,7 +281,7 @@ export default function CheckoutPage() {
             createdAt: createdOrder.createdAt,
           })
         );
-      } catch (e) {
+      } catch {
         // ignore
       }
 
@@ -246,13 +290,14 @@ export default function CheckoutPage() {
 
       try {
         sessionStorage.removeItem('checkoutSingle');
-      } catch (e) {
+      } catch {
         // ignore
       }
 
       router.push('/order-success');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Có lỗi xảy ra khi đặt hàng';
+      const message =
+        err instanceof Error ? err.message : 'Có lỗi xảy ra khi đặt hàng';
       setError(message);
     } finally {
       setIsLoading(false);
@@ -264,9 +309,16 @@ export default function CheckoutPage() {
       <SiteShell>
         <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
           <div className="rounded-3xl border-2 border-dashed border-gray-300 bg-white p-10 text-center shadow-sm">
-            <h2 className="text-2xl font-bold text-gray-900">Vui lòng đăng nhập để thanh toán</h2>
-            <p className="mt-2 text-sm text-gray-600">Thông tin tài khoản sẽ tự động điền sau khi bạn đăng nhập.</p>
-            <Link href="/login" className="mt-6 inline-flex rounded-full bg-green-700 px-8 py-3 text-sm font-semibold text-white transition hover:bg-green-800">
+            <h2 className="text-2xl font-bold text-gray-900">
+              Vui lòng đăng nhập để thanh toán
+            </h2>
+            <p className="mt-2 text-sm text-gray-600">
+              Thông tin tài khoản sẽ tự động điền sau khi bạn đăng nhập.
+            </p>
+            <Link
+              href="/login"
+              className="mt-6 inline-flex rounded-full bg-green-700 px-8 py-3 text-sm font-semibold text-white transition hover:bg-green-800"
+            >
               Đăng nhập ngay
             </Link>
           </div>
@@ -280,9 +332,16 @@ export default function CheckoutPage() {
       <SiteShell>
         <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
           <div className="rounded-3xl border-2 border-dashed border-gray-300 bg-white p-10 text-center shadow-sm">
-            <h2 className="text-2xl font-bold text-gray-900">Giỏ hàng đang trống</h2>
-            <p className="mt-2 text-sm text-gray-600">Bạn hãy chọn thêm sản phẩm để tiếp tục thanh toán.</p>
-            <Link href="/products" className="mt-6 inline-flex rounded-full bg-green-700 px-8 py-3 text-sm font-semibold text-white transition hover:bg-green-800">
+            <h2 className="text-2xl font-bold text-gray-900">
+              Giỏ hàng đang trống
+            </h2>
+            <p className="mt-2 text-sm text-gray-600">
+              Bạn hãy chọn thêm sản phẩm để tiếp tục thanh toán.
+            </p>
+            <Link
+              href="/products"
+              className="mt-6 inline-flex rounded-full bg-green-700 px-8 py-3 text-sm font-semibold text-white transition hover:bg-green-800"
+            >
               Quay lại mua sắm
             </Link>
           </div>
@@ -299,12 +358,15 @@ export default function CheckoutPage() {
             <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               {STEPS.map((item, index) => {
                 const isActive = step === item.id;
-                const isDone = STEPS.findIndex((entry) => entry.id === step) > index;
+                const isDone =
+                  STEPS.findIndex((entry) => entry.id === step) > index;
 
                 return (
                   <div key={item.id} className="flex items-center gap-3">
                     <button
-                      onClick={() => handleMoveStep(item.id)}
+                      onClick={() => {
+                        void handleMoveStep(item.id);
+                      }}
                       className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold transition ${
                         isActive
                           ? 'bg-green-700 text-white'
@@ -315,7 +377,11 @@ export default function CheckoutPage() {
                     >
                       {index + 1}
                     </button>
-                    <span className={`text-sm font-semibold ${isActive ? 'text-green-700' : 'text-gray-500'}`}>{item.title}</span>
+                    <span
+                      className={`text-sm font-semibold ${isActive ? 'text-green-700' : 'text-gray-500'}`}
+                    >
+                      {item.title}
+                    </span>
                   </div>
                 );
               })}
@@ -326,70 +392,112 @@ export default function CheckoutPage() {
             <section className="space-y-6">
               {step === 'shipping' && (
                 <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-                  <h1 className="text-2xl font-bold text-gray-900">Thông tin giao hàng</h1>
-                  <p className="mt-1 text-sm text-gray-500">Nhập đầy đủ thông tin để đảm bảo giao đúng địa chỉ.</p>
+                  <h1 className="text-2xl font-bold text-gray-900">
+                    Thông tin giao hàng
+                  </h1>
+                  <p className="mt-1 text-sm text-gray-500">
+                    Nhập đầy đủ thông tin để đảm bảo giao đúng địa chỉ.
+                  </p>
 
                   <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                    <input
-                      name="fullName"
-                      value={formData.fullName}
-                      onChange={handleFormChange}
-                      placeholder="Họ và tên"
-                      className="rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-green-600"
-                    />
-                    <input
-                      name="phone"
-                      value={formData.phone}
-                      onChange={handleFormChange}
-                      placeholder="Số điện thoại"
-                      className="rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-green-600"
-                    />
-                    <input
-                      name="email"
-                      value={formData.email}
-                      onChange={handleFormChange}
-                      placeholder="Email"
-                      className="rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-green-600 sm:col-span-2"
-                    />
-                    <input
-                      name="address"
-                      value={formData.address}
-                      onChange={handleFormChange}
-                      placeholder="Số nhà, tên đường"
-                      className="rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-green-600 sm:col-span-2"
-                    />
-                    <input
-                      name="ward"
-                      value={formData.ward}
-                      onChange={handleFormChange}
-                      placeholder="Phường/Xã"
-                      className="rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-green-600"
-                    />
-                    <input
-                      name="district"
-                      value={formData.district}
-                      onChange={handleFormChange}
-                      placeholder="Quận/Huyện"
-                      className="rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-green-600"
-                    />
-                    <select
-                      name="province"
-                      value={formData.province}
-                      onChange={handleFormChange}
-                      className="rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-green-600 sm:col-span-2"
-                    >
-                      <option value="">Chọn Tỉnh/Thành phố</option>
-                      <option value="Hà Nội">Hà Nội</option>
-                      <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
-                      <option value="Đà Nẵng">Đà Nẵng</option>
-                      <option value="Hải Phòng">Hải Phòng</option>
-                    </select>
+                    <div>
+                      <input
+                        {...register('fullName')}
+                        placeholder="Họ và tên"
+                        className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-green-600"
+                      />
+                      {errors.fullName && (
+                        <p className="mt-1 text-xs text-rose-600">
+                          {errors.fullName.message}
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <input
+                        {...register('phone')}
+                        placeholder="Số điện thoại"
+                        className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-green-600"
+                      />
+                      {errors.phone && (
+                        <p className="mt-1 text-xs text-rose-600">
+                          {errors.phone.message}
+                        </p>
+                      )}
+                    </div>
+                    <div className="sm:col-span-2">
+                      <input
+                        {...register('email')}
+                        placeholder="Email"
+                        className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-green-600"
+                      />
+                      {errors.email && (
+                        <p className="mt-1 text-xs text-rose-600">
+                          {errors.email.message}
+                        </p>
+                      )}
+                    </div>
+                    <div className="sm:col-span-2">
+                      <input
+                        {...register('address')}
+                        placeholder="Số nhà, tên đường"
+                        className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-green-600"
+                      />
+                      {errors.address && (
+                        <p className="mt-1 text-xs text-rose-600">
+                          {errors.address.message}
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <input
+                        {...register('ward')}
+                        placeholder="Phường/Xã"
+                        className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-green-600"
+                      />
+                      {errors.ward && (
+                        <p className="mt-1 text-xs text-rose-600">
+                          {errors.ward.message}
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <input
+                        {...register('district')}
+                        placeholder="Quận/Huyện"
+                        className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-green-600"
+                      />
+                      {errors.district && (
+                        <p className="mt-1 text-xs text-rose-600">
+                          {errors.district.message}
+                        </p>
+                      )}
+                    </div>
+                    <div className="sm:col-span-2">
+                      <select
+                        {...register('province')}
+                        className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-green-600"
+                      >
+                        <option value="">Chọn Tỉnh/Thành phố</option>
+                        <option value="Hà Nội">Hà Nội</option>
+                        <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
+                        <option value="Đà Nẵng">Đà Nẵng</option>
+                        <option value="Hải Phòng">Hải Phòng</option>
+                      </select>
+                      {errors.province && (
+                        <p className="mt-1 text-xs text-rose-600">
+                          {errors.province.message}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
-                  <h2 className="mt-8 text-lg font-bold text-gray-900">Phương thức vận chuyển</h2>
+                  <h2 className="mt-8 text-lg font-bold text-gray-900">
+                    Phương thức vận chuyển
+                  </h2>
                   <div className="mt-3 space-y-3">
                     {SHIPPING_METHODS.map((method) => {
-                      const minOrder = 'minOrder' in method ? method.minOrder : undefined;
+                      const minOrder =
+                        'minOrder' in method ? method.minOrder : undefined;
                       const isAvailable = !minOrder || subtotal >= minOrder;
                       const isSelected = selectedShipping === method.id;
 
@@ -397,7 +505,9 @@ export default function CheckoutPage() {
                         <label
                           key={method.id}
                           className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${
-                            isSelected ? 'border-green-300 bg-green-50' : 'border-gray-200 bg-white'
+                            isSelected
+                              ? 'border-green-300 bg-green-50'
+                              : 'border-gray-200 bg-white'
                           } ${isAvailable ? 'hover:border-green-200' : 'cursor-not-allowed opacity-50'}`}
                         >
                           <input
@@ -408,10 +518,18 @@ export default function CheckoutPage() {
                             }}
                           />
                           <div className="flex-1">
-                            <p className="text-sm font-semibold text-gray-800">{method.label}</p>
-                            <p className="text-xs text-gray-500">{method.description}</p>
+                            <p className="text-sm font-semibold text-gray-800">
+                              {method.label}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              {method.description}
+                            </p>
                           </div>
-                          <p className="text-sm font-bold text-green-700">{method.fee === 0 ? 'Miễn phí' : `+ ${formatVnd(method.fee)}`}</p>
+                          <p className="text-sm font-bold text-green-700">
+                            {method.fee === 0
+                              ? 'Miễn phí'
+                              : `+ ${formatVnd(method.fee)}`}
+                          </p>
                         </label>
                       );
                     })}
@@ -431,8 +549,12 @@ export default function CheckoutPage() {
 
               {step === 'payment' && (
                 <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-                  <h2 className="text-2xl font-bold text-gray-900">Chọn phương thức thanh toán</h2>
-                  <p className="mt-1 text-sm text-gray-500">Bạn có thể thay đổi lại trước khi xác nhận đặt hàng.</p>
+                  <h2 className="text-2xl font-bold text-gray-900">
+                    Chọn phương thức thanh toán
+                  </h2>
+                  <p className="mt-1 text-sm text-gray-500">
+                    Bạn có thể thay đổi lại trước khi xác nhận đặt hàng.
+                  </p>
 
                   <div className="mt-6 space-y-3">
                     {PAYMENT_METHODS.map((method) => {
@@ -442,14 +564,26 @@ export default function CheckoutPage() {
                         <label
                           key={method.id}
                           className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${
-                            isSelected ? 'border-green-300 bg-green-50' : 'border-gray-200 bg-white hover:border-green-200'
+                            isSelected
+                              ? 'border-green-300 bg-green-50'
+                              : 'border-gray-200 bg-white hover:border-green-200'
                           }`}
                         >
-                          <input type="radio" checked={isSelected} onChange={() => setSelectedPayment(method.id)} />
-                          <span className="text-xl" aria-hidden="true">{method.icon}</span>
+                          <input
+                            type="radio"
+                            checked={isSelected}
+                            onChange={() => setSelectedPayment(method.id)}
+                          />
+                          <span className="text-xl" aria-hidden="true">
+                            {method.icon}
+                          </span>
                           <div>
-                            <p className="text-sm font-semibold text-gray-800">{method.label}</p>
-                            <p className="text-xs text-gray-500">{method.description}</p>
+                            <p className="text-sm font-semibold text-gray-800">
+                              {method.label}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              {method.description}
+                            </p>
                           </div>
                         </label>
                       );
@@ -458,13 +592,17 @@ export default function CheckoutPage() {
 
                   <div className="mt-6 flex flex-wrap justify-end gap-3">
                     <button
-                      onClick={() => setStep('shipping')}
+                      onClick={() => {
+                        void handleMoveStep('shipping');
+                      }}
                       className="rounded-full border border-gray-300 px-6 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
                     >
                       Quay lại
                     </button>
                     <button
-                      onClick={() => setStep('review')}
+                      onClick={() => {
+                        void handleMoveStep('review');
+                      }}
                       className="rounded-full bg-green-700 px-7 py-3 text-sm font-semibold text-white transition hover:bg-green-800"
                     >
                       Xem lại đơn hàng
@@ -478,16 +616,26 @@ export default function CheckoutPage() {
                   <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h3 className="text-lg font-bold text-gray-900">Thông tin nhận hàng</h3>
+                        <h3 className="text-lg font-bold text-gray-900">
+                          Thông tin nhận hàng
+                        </h3>
                         <p className="mt-2 text-sm text-gray-600">
-                          {formData.fullName} | {formData.phone}
+                          {checkoutForm.fullName} | {checkoutForm.phone}
                         </p>
-                        <p className="text-sm text-gray-600">{formData.email}</p>
                         <p className="text-sm text-gray-600">
-                          {formData.address}, {formData.ward}, {formData.district}, {formData.province}
+                          {checkoutForm.email}
+                        </p>
+                        <p className="text-sm text-gray-600">
+                          {checkoutForm.address}, {checkoutForm.ward},{' '}
+                          {checkoutForm.district}, {checkoutForm.province}
                         </p>
                       </div>
-                      <button onClick={() => setStep('shipping')} className="text-sm font-semibold text-green-700 hover:text-green-800">
+                      <button
+                        onClick={() => {
+                          void handleMoveStep('shipping');
+                        }}
+                        className="text-sm font-semibold text-green-700 hover:text-green-800"
+                      >
                         Chỉnh sửa
                       </button>
                     </div>
@@ -496,31 +644,63 @@ export default function CheckoutPage() {
                   <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h3 className="text-lg font-bold text-gray-900">Thanh toán</h3>
+                        <h3 className="text-lg font-bold text-gray-900">
+                          Thanh toán
+                        </h3>
                         <p className="mt-2 text-sm text-gray-600">
-                          {PAYMENT_METHODS.find((method) => method.id === selectedPayment)?.label}
+                          {
+                            PAYMENT_METHODS.find(
+                              (method) => method.id === selectedPayment
+                            )?.label
+                          }
                         </p>
                         <p className="text-sm text-gray-500">
-                          {PAYMENT_METHODS.find((method) => method.id === selectedPayment)?.description}
+                          {
+                            PAYMENT_METHODS.find(
+                              (method) => method.id === selectedPayment
+                            )?.description
+                          }
                         </p>
                       </div>
-                      <button onClick={() => setStep('payment')} className="text-sm font-semibold text-green-700 hover:text-green-800">
+                      <button
+                        onClick={() => {
+                          void handleMoveStep('payment');
+                        }}
+                        className="text-sm font-semibold text-green-700 hover:text-green-800"
+                      >
                         Chỉnh sửa
                       </button>
                     </div>
                   </div>
 
                   <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-                    <h3 className="text-lg font-bold text-gray-900">Sản phẩm đặt mua</h3>
+                    <h3 className="text-lg font-bold text-gray-900">
+                      Sản phẩm đặt mua
+                    </h3>
                     <div className="mt-4 space-y-3">
                       {items.map((item, index) => (
-                        <div key={`${item.id ?? item.productId}-${index}`} className="flex items-center gap-3 border-b border-gray-100 pb-3 last:border-b-0 last:pb-0">
-                          <img src={item.image} alt={item.name} className="h-14 w-14 rounded-lg object-cover" />
+                        <div
+                          key={`${item.id ?? item.productId}-${index}`}
+                          className="flex items-center gap-3 border-b border-gray-100 pb-3 last:border-b-0 last:pb-0"
+                        >
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            className="h-14 w-14 rounded-lg object-cover"
+                          />
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-gray-800">{item.name}</p>
-                            <p className="text-xs text-gray-500">Số lượng: {item.quantity}</p>
+                            <p className="truncate text-sm font-semibold text-gray-800">
+                              {item.name}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              Số lượng: {item.quantity}
+                            </p>
                           </div>
-                          <p className="text-sm font-bold text-gray-800">{formatVnd((item.price || 0) * (item.quantity || 1))}</p>
+                          <p className="text-sm font-bold text-gray-800">
+                            {formatVnd(
+                              (item.price || 0) * (item.quantity || 1)
+                            )}
+                          </p>
                         </div>
                       ))}
                     </div>
@@ -534,7 +714,9 @@ export default function CheckoutPage() {
 
                   <div className="flex flex-wrap justify-end gap-3">
                     <button
-                      onClick={() => setStep('payment')}
+                      onClick={() => {
+                        void handleMoveStep('payment');
+                      }}
                       disabled={isLoading}
                       className="rounded-full border border-gray-300 px-6 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
                     >
@@ -545,7 +727,9 @@ export default function CheckoutPage() {
                       disabled={isLoading}
                       className="rounded-full bg-gradient-to-r from-green-700 to-emerald-600 px-7 py-3 text-sm font-semibold text-white shadow-md transition hover:from-green-800 hover:to-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {isLoading ? 'Đang xử lý đơn hàng...' : 'Xác nhận đặt hàng'}
+                      {isLoading
+                        ? 'Đang xử lý đơn hàng...'
+                        : 'Xác nhận đặt hàng'}
                     </button>
                   </div>
                 </div>
@@ -554,13 +738,22 @@ export default function CheckoutPage() {
 
             <aside className="lg:sticky lg:top-24 lg:self-start">
               <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-                <h2 className="text-lg font-bold text-gray-900">Tóm tắt đơn hàng</h2>
+                <h2 className="text-lg font-bold text-gray-900">
+                  Tóm tắt đơn hàng
+                </h2>
 
                 <div className="mt-4 max-h-72 space-y-3 overflow-y-auto pr-1">
                   {items.map((item, index) => (
-                    <div key={`${item.id ?? item.productId}-summary-${index}`} className="flex items-center justify-between gap-2 text-sm text-gray-700">
-                      <p className="line-clamp-2 flex-1">{item.name} x {item.quantity}</p>
-                      <p className="font-semibold text-gray-800">{formatVnd((item.price || 0) * (item.quantity || 1))}</p>
+                    <div
+                      key={`${item.id ?? item.productId}-summary-${index}`}
+                      className="flex items-center justify-between gap-2 text-sm text-gray-700"
+                    >
+                      <p className="line-clamp-2 flex-1">
+                        {item.name} x {item.quantity}
+                      </p>
+                      <p className="font-semibold text-gray-800">
+                        {formatVnd((item.price || 0) * (item.quantity || 1))}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -572,19 +765,28 @@ export default function CheckoutPage() {
                   </div>
                   <div className="flex items-center justify-between text-gray-600">
                     <span>Vận chuyển</span>
-                    <span className={shippingFee === 0 ? 'font-semibold text-green-700' : ''}>
+                    <span
+                      className={
+                        shippingFee === 0 ? 'font-semibold text-green-700' : ''
+                      }
+                    >
                       {shippingFee === 0 ? 'Miễn phí' : formatVnd(shippingFee)}
                     </span>
                   </div>
                 </div>
 
                 <div className="mt-4 flex items-end justify-between border-t border-gray-200 pt-4">
-                  <span className="text-sm font-semibold text-gray-700">Tổng thanh toán</span>
-                  <span className="text-2xl font-black text-green-700">{formatVnd(total)}</span>
+                  <span className="text-sm font-semibold text-gray-700">
+                    Tổng thanh toán
+                  </span>
+                  <span className="text-2xl font-black text-green-700">
+                    {formatVnd(total)}
+                  </span>
                 </div>
 
                 <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50 px-3 py-3 text-xs font-medium text-blue-900">
-                  Thanh toán an toàn với SSL 256-bit và bảo mật thông tin khách hàng.
+                  Thanh toán an toàn với SSL 256-bit và bảo mật thông tin khách
+                  hàng.
                 </div>
 
                 <Link
@@ -592,7 +794,7 @@ export default function CheckoutPage() {
                   onClick={() => {
                     try {
                       sessionStorage.removeItem('checkoutSingle');
-                    } catch (e) {
+                    } catch {
                       // ignore
                     }
                   }}

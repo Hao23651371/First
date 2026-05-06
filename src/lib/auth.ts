@@ -1,4 +1,4 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 export const AUTH_COOKIE_NAME = 'auth_token';
 export const AUTH_ROLE_COOKIE_NAME = 'user_role';
@@ -29,7 +29,9 @@ const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 
 function getAuthSecret() {
-  return process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? DEFAULT_SECRET;
+  return (
+    process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? DEFAULT_SECRET
+  );
 }
 
 function toBase64Url(bytes: Uint8Array) {
@@ -39,13 +41,18 @@ function toBase64Url(bytes: Uint8Array) {
     binary += String.fromCharCode(byte);
   }
 
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  return btoa(binary)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/g, '');
 }
 
 function fromBase64Url(value: string) {
   const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
   const padding = normalized.length % 4;
-  const padded = padding ? `${normalized}${'='.repeat(4 - padding)}` : normalized;
+  const padded = padding
+    ? `${normalized}${'='.repeat(4 - padding)}`
+    : normalized;
   const binary = atob(padded);
   const bytes = new Uint8Array(binary.length);
 
@@ -88,7 +95,9 @@ function normalizeRole(role: unknown): AuthRole {
   return role === 'admin' ? 'admin' : 'user';
 }
 
-export function mapDbUserToAuthUser(row: Record<string, unknown>): AuthenticatedUser {
+export function mapDbUserToAuthUser(
+  row: Record<string, unknown>
+): AuthenticatedUser {
   return {
     id: String(row.id ?? ''),
     name: String(row.fullName ?? row.email ?? 'User'),
@@ -113,7 +122,11 @@ export async function createAuthToken(user: AuthenticatedUser) {
 
   const payloadPart = toBase64Url(textEncoder.encode(JSON.stringify(payload)));
   const key = await getHmacKey();
-  const signature = await crypto.subtle.sign('HMAC', key, textEncoder.encode(payloadPart));
+  const signature = await crypto.subtle.sign(
+    'HMAC',
+    key,
+    textEncoder.encode(payloadPart)
+  );
 
   return `${payloadPart}.${toBase64Url(new Uint8Array(signature))}`;
 }
@@ -131,19 +144,29 @@ export async function verifyAuthToken(token: string | undefined | null) {
   try {
     const key = await getHmacKey();
     const signature = fromBase64Url(signaturePart);
-    const verified = await crypto.subtle.verify('HMAC', key, signature, textEncoder.encode(payloadPart));
+    const verified = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      signature,
+      textEncoder.encode(payloadPart)
+    );
 
     if (!verified) {
       return null;
     }
 
-    const payload = JSON.parse(textDecoder.decode(fromBase64Url(payloadPart))) as AuthTokenPayload;
+    const payload = JSON.parse(
+      textDecoder.decode(fromBase64Url(payloadPart))
+    ) as AuthTokenPayload;
 
     if (!payload.sub || !payload.id || !payload.name) {
       return null;
     }
 
-    if (typeof payload.exp !== 'number' || payload.exp <= Math.floor(Date.now() / 1000)) {
+    if (
+      typeof payload.exp !== 'number' ||
+      payload.exp <= Math.floor(Date.now() / 1000)
+    ) {
       return null;
     }
 
@@ -163,10 +186,14 @@ export async function verifyAuthToken(token: string | undefined | null) {
   }
 }
 
-export async function getAuthenticatedUserFromRequest(request: Request | NextRequest) {
-  const token = 'cookies' in request
-    ? request.cookies.get(AUTH_COOKIE_NAME)?.value ?? null
-    : parseCookieHeader(request.headers.get('cookie'))[AUTH_COOKIE_NAME] ?? null;
+export async function getAuthenticatedUserFromRequest(
+  request: Request | NextRequest
+) {
+  const token =
+    'cookies' in request
+      ? (request.cookies.get(AUTH_COOKIE_NAME)?.value ?? null)
+      : (parseCookieHeader(request.headers.get('cookie'))[AUTH_COOKIE_NAME] ??
+        null);
 
   return verifyAuthToken(token);
 }
@@ -179,4 +206,35 @@ export function buildAuthCookieOptions() {
     maxAge: TOKEN_TTL_SECONDS,
     path: '/',
   };
+}
+
+export function applyAuthCookies(
+  response: NextResponse,
+  token: string,
+  role: AuthRole
+) {
+  response.cookies.set(AUTH_COOKIE_NAME, token, buildAuthCookieOptions());
+  response.cookies.set(AUTH_ROLE_COOKIE_NAME, role, {
+    ...buildAuthCookieOptions(),
+    httpOnly: true,
+  });
+
+  return response;
+}
+
+export function clearAuthCookies(response: NextResponse) {
+  const expiredCookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax' as const,
+    path: '/',
+    maxAge: 0,
+  };
+
+  response.cookies.set(AUTH_COOKIE_NAME, '', expiredCookieOptions);
+  response.cookies.set(AUTH_ROLE_COOKIE_NAME, '', expiredCookieOptions);
+  response.cookies.set('demo_token', '', { path: '/', maxAge: 0 });
+  response.cookies.set('demo_role', '', { path: '/', maxAge: 0 });
+
+  return response;
 }

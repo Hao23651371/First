@@ -1,10 +1,11 @@
 export async function logout() {
-	// Call logout API
-	try {
-		await fetch('/api/auth/logout', {
-			method: 'POST',
-		});
-	} catch (error) {
-		console.error('Logout error:', error);
-	}
+  // Call logout API
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+    });
+  } catch (error) {
+    console.error('Logout error:', error);
+  }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 
 type User = {
   id: string;
@@ -20,50 +20,28 @@ type User = {
 };
 
 export function useAuth() {
-  const [user, setUser] = useState<User | null>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const query = useQuery({
+    queryKey: ['auth', 'me'],
+    queryFn: async () => {
+      const response = await fetch('/api/auth/me', {
+        cache: 'no-store',
+        credentials: 'include',
+      });
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    const loadCurrentUser = async () => {
-      try {
-        const response = await fetch('/api/auth/me', {
-          cache: 'no-store',
-          credentials: 'include',
-          signal: controller.signal,
-        });
-
-        if (!response.ok) {
-          setUser(null);
-          setIsAuthenticated(false);
-          return;
-        }
-
-        const payload = (await response.json()) as { user?: User };
-        setUser(payload.user ?? null);
-        setIsAuthenticated(Boolean(payload.user));
-      } catch {
-        if (!controller.signal.aborted) {
-          setUser(null);
-          setIsAuthenticated(false);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoading(false);
-        }
+      if (!response.ok) {
+        return null;
       }
-    };
 
-    loadCurrentUser();
-
-    return () => controller.abort();
-  }, []);
+      const payload = (await response.json()) as { user?: User };
+      return payload.user ?? null;
+    },
+    retry: false,
+  });
 
   return {
-    user,
-    isAuthenticated,
-    isLoading,
+    user: query.data ?? null,
+    isAuthenticated: Boolean(query.data),
+    isLoading: query.isLoading,
+    refetchAuth: query.refetch,
   };
 }

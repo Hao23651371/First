@@ -1,10 +1,25 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
 import { compare } from 'bcryptjs';
 import db from '@/lib/db';
-import { buildAuthCookieOptions, createAuthToken, mapDbUserToAuthUser, AUTH_ROLE_COOKIE_NAME } from '@/lib/auth';
+import {
+  applyAuthCookies,
+  createAuthToken,
+  getAuthenticatedUserFromRequest,
+  mapDbUserToAuthUser,
+} from '@/lib/auth';
 
-export async function GET() {
-  return NextResponse.json({ message: 'auth route placeholder' });
+export async function GET(request: Request) {
+  const user = await getAuthenticatedUserFromRequest(request);
+
+  if (!user) {
+    return NextResponse.json({ message: 'Chua dang nhap' }, { status: 401 });
+  }
+
+  return NextResponse.json(
+    { user },
+    { status: 200, headers: { 'Cache-Control': 'no-store' } }
+  );
 }
 
 type LoginBody = {
@@ -19,7 +34,10 @@ export async function POST(request: Request) {
     const password = (body.password ?? '').trim();
 
     if (!email || !password) {
-      return NextResponse.json({ message: 'Vui long nhap day du thong tin.' }, { status: 400 });
+      return NextResponse.json(
+        { message: 'Vui long nhap day du thong tin.' },
+        { status: 400 }
+      );
     }
 
     const users = await db.query<any[]>(
@@ -41,49 +59,63 @@ export async function POST(request: Request) {
       [email]
     );
 
-    const userRow = users[0];
+    const userRow = users[0] as any;
 
     if (!userRow) {
-      return NextResponse.json({ message: 'Sai tai khoan hoac mat khau.' }, { status: 401 });
+      return NextResponse.json(
+        { message: 'Sai tai khoan hoac mat khau.' },
+        { status: 401 }
+      );
     }
 
     const storedPassword = String(userRow.password ?? '');
     let passwordValid = false;
 
-    if (storedPassword.startsWith('$2a$') || storedPassword.startsWith('$2b$') || storedPassword.startsWith('$2y$')) {
+    if (
+      storedPassword.startsWith('$2a$') ||
+      storedPassword.startsWith('$2b$') ||
+      storedPassword.startsWith('$2y$')
+    ) {
       try {
         passwordValid = await compare(password, storedPassword);
       } catch (error) {
         console.error('Password compare failed:', error);
-        return NextResponse.json({ message: 'Du lieu mat khau trong database khong hop le.' }, { status: 500 });
+        return NextResponse.json(
+          { message: 'Du lieu mat khau trong database khong hop le.' },
+          { status: 500 }
+        );
       }
     } else {
       passwordValid = password === storedPassword;
     }
 
     if (!passwordValid) {
-      return NextResponse.json({ message: 'Sai tai khoan hoac mat khau.' }, { status: 401 });
+      return NextResponse.json(
+        { message: 'Sai tai khoan hoac mat khau.' },
+        { status: 401 }
+      );
     }
 
     const user = mapDbUserToAuthUser(userRow);
     const token = await createAuthToken(user);
-    const response = NextResponse.json(
-      {
-        message: 'Dang nhap thanh cong',
-        token,
-        user,
-      },
-      { status: 200 }
+    const response = applyAuthCookies(
+      NextResponse.json(
+        {
+          message: 'Dang nhap thanh cong',
+          token,
+          user,
+        },
+        { status: 200 }
+      ),
+      token,
+      user.role
     );
-
-    response.cookies.set('auth_token', token, buildAuthCookieOptions());
-    response.cookies.set(AUTH_ROLE_COOKIE_NAME, user.role, {
-      ...buildAuthCookieOptions(),
-      httpOnly: true,
-    });
 
     return response;
   } catch {
-    return NextResponse.json({ message: 'Du lieu gui len khong hop le.' }, { status: 400 });
+    return NextResponse.json(
+      { message: 'Du lieu gui len khong hop le.' },
+      { status: 400 }
+    );
   }
 }

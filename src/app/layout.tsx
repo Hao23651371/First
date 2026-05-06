@@ -1,18 +1,33 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import { HydrateStore } from '@/components/app/HydrateStore';
+import { Providers } from '@/components/app/Providers';
 
 export const metadata: Metadata = {
-  title: 'Fresh Fruit',
-  description: 'Fresh Fruit web app',
+  title: {
+    default: 'Fresh Fruit',
+    template: '%s | Fresh Fruit',
+  },
+  description:
+    'Fresh Fruit là web app bán trái cây với auth, CRUD, dashboard, báo cáo và API routes trên Next.js.',
+  openGraph: {
+    title: 'Fresh Fruit',
+    description: 'Web app bán trái cây với auth, CRUD, dashboard và báo cáo.',
+    url: 'http://localhost:3000',
+    siteName: 'Fresh Fruit',
+    locale: 'vi_VN',
+    type: 'website',
+  },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="vi">
       <body>
-        <HydrateStore />
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );
