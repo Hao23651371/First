@@ -4,7 +4,11 @@
       "Bash(node -e ' *)",
       "Bash(npx tsc *)",
       "Bash(git add *)",
-      "Bash(git commit -m ' *)"
+      "Bash(git commit -m ' *)",
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\MSI GF63\\\\Documents\\\\PhatTrienGiaoDien-React\\\\FreshFruit\\\\my-project\" -Recurse -Name -Include \"*checkout*\", \"*order*\")",
+      "Bash(Select-Object -First 50)",
+      "Bash(git push *)",
+      "Bash(git commit *)"
     ]
   }
 }
