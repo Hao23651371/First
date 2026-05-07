@@ -16,41 +16,6 @@ const LOCAL_IMAGE_MAP: Record<string, string> = {
   'coconut.jpg': 'https://images.pexels.com/photos/533331/pexels-photo-533331.jpeg?auto=format&fit=crop&w=800&q=80',
 };
 
-const CLEAN_PRODUCT_NAME_MAP: Record<string, string> = {
-  P001: 'Táo đỏ',
-  P002: 'Chuối tiêu',
-  P003: 'Cam sành',
-  P004: 'Xoài cát',
-  P005: 'Dâu tây',
-  P006: 'Dừa tươi',
-};
-
-const CLEAN_PRODUCT_DESCRIPTION_MAP: Record<string, string> = {
-  P001: 'Táo đỏ ngọt, tươi',
-  P002: 'Chuối tiêu chín vàng',
-  P003: 'Cam sành trái to',
-  P004: 'Xoài cát thơm ngọt',
-  P005: 'Dâu tây sạch',
-  P006: 'Dừa xiêm tươi',
-};
-
-const CLEAN_PRODUCT_ORIGIN_MAP: Record<string, string> = {
-  P001: 'New Zealand',
-  P002: 'Việt Nam',
-  P003: 'Việt Nam',
-  P004: 'Việt Nam',
- P005: 'Hàn Quốc',
-  P006: 'Bến Tre',
-};
-
-const CLEAN_PRODUCT_SUPPLIER_MAP: Record<string, string> = {
-  P001: 'New Zealand',
-  P002: 'Việt Nam',
-  P003: 'Việt Nam',
-  P004: 'Việt Nam',
-  P005: 'Hàn Quốc',
-  P006: 'Bến Tre',
-};
 
 function normalizeRawImageValue(imageValue: string | null | undefined): string {
   if (typeof imageValue !== 'string') return '';
@@ -112,24 +77,16 @@ export async function GET() {
     // This ensures the frontend displays the exact URL stored in the database.
     const normalized = rows.map((r) => {
       const status = String(r.status ?? '').trim().toLowerCase();
-      const productId = String(r.id ?? '').trim();
-      const rawName = String(r.name ?? '');
-      const rawDescription = String(r.description ?? '');
-      const rawOrigin = String(r.origin ?? '');
-      const normalizedName = CLEAN_PRODUCT_NAME_MAP[productId] ?? rawName;
-      const normalizedDescription = CLEAN_PRODUCT_DESCRIPTION_MAP[productId] ?? rawDescription;
-      const normalizedOrigin = CLEAN_PRODUCT_ORIGIN_MAP[productId] ?? rawOrigin;
-      const normalizedSupplier = CLEAN_PRODUCT_SUPPLIER_MAP[productId] ?? rawOrigin;
 
       return {
         ...r,
-        name: normalizedName,
-        description: normalizedDescription,
-        origin: normalizedOrigin,
+        name: String(r.name ?? ''),
+        description: String(r.description ?? ''),
+        origin: String(r.origin ?? ''),
         imageUrl: normalizeRawImageValue(r.imageUrl as string | null | undefined),
         image: normalizeRawImageValue(r.imageUrl as string | null | undefined),
         unit: String(r.weight ?? 'kg'),
-        supplier: normalizedSupplier,
+        supplier: String(r.origin ?? ''),
         category: status,
         isOnSale: status === 'sale',
         isBestSeller: status === 'hot',

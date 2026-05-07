@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { adminProductSchema, type AdminProductFormValues } from '@/lib/schemas';
 
 interface AdminAddProductProps {
+  nextProductId: string;
   onClose: () => void;
   onSubmit: (data: AdminProductFormValues) => Promise<void> | void;
 }
@@ -25,9 +26,21 @@ const DEFAULT_VALUES: AdminProductFormValues = {
   discountPercent: 0,
 };
 
-export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
+const DEFAULT_CLOUDINARY_CLOUD_NAME =
+  process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || 'dxk6xlsre';
+const DEFAULT_CLOUDINARY_UPLOAD_PRESET =
+  process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || 'tcchvknh';
+
+export function AdminAddProduct({
+  nextProductId,
+  onClose,
+  onSubmit,
+}: AdminAddProductProps) {
   const [generalError, setGeneralError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const [uploadMode, setUploadMode] = useState<'url' | 'file'>('url');
 
   const form = useForm<any>({
     resolver: zodResolver(adminProductSchema) as any,
@@ -37,28 +50,67 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
   const imageUrl = useWatch({ control: form.control, name: 'imageUrl' });
 
   useEffect(() => {
-    const fetchNextProductId = async () => {
-      try {
-        const res = await fetch('/api/admin/products');
-        const data = await res.json();
-        form.setValue(
-          'productId',
-          res.ok && data.nextProductId ? data.nextProductId : 'P001',
-          {
-            shouldValidate: true,
-            shouldDirty: false,
-          }
-        );
-      } catch {
-        form.setValue('productId', 'P001', {
-          shouldValidate: true,
-          shouldDirty: false,
-        });
-      }
-    };
+    form.setValue('productId', nextProductId || 'P001', {
+      shouldValidate: true,
+      shouldDirty: false,
+    });
+  }, [form, nextProductId]);
 
-    void fetchNextProductId();
-  }, [form]);
+  const handleUploadImage = async (file: File) => {
+    const cloudName = DEFAULT_CLOUDINARY_CLOUD_NAME;
+    const uploadPreset = DEFAULT_CLOUDINARY_UPLOAD_PRESET;
+
+    if (!cloudName || !uploadPreset) {
+      setUploadError(
+        'Thiếu cấu hình Cloudinary. Vui lòng thêm NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME và NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET.'
+      );
+      return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+      setUploadError('Chỉ hỗ trợ file ảnh.');
+      return;
+    }
+
+    const maxSize = 5 * 1024 * 1024;
+    if (file.size > maxSize) {
+      setUploadError('File ảnh phải nhỏ hơn 5MB.');
+      return;
+    }
+
+    setUploadError('');
+    setIsUploadingImage(true);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('upload_preset', uploadPreset);
+
+      const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+        {
+          method: 'POST',
+          body: formData,
+        }
+      );
+
+      const data = await response.json();
+      if (!response.ok || !data.secure_url) {
+        throw new Error(data?.error?.message || 'Upload ảnh thất bại');
+      }
+
+      form.setValue('imageUrl', data.secure_url, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Không thể upload ảnh';
+      setUploadError(message);
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
 
   const handleSubmit = form.handleSubmit(
     async (values: AdminProductFormValues) => {
@@ -68,17 +120,10 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
       try {
         await onSubmit(values);
         form.reset(DEFAULT_VALUES);
-
-        const res = await fetch('/api/admin/products');
-        const data = await res.json();
-        form.setValue(
-          'productId',
-          res.ok && data.nextProductId ? data.nextProductId : 'P001',
-          {
-            shouldValidate: true,
-            shouldDirty: false,
-          }
-        );
+        form.setValue('productId', nextProductId || 'P001', {
+          shouldValidate: true,
+          shouldDirty: false,
+        });
       } catch (error) {
         const errorMsg =
           error instanceof Error ? error.message : 'Không thể thêm sản phẩm';
@@ -278,22 +323,80 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
             </div>
           </div>
 
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-[#123f36]">
-              URL Ảnh Sản Phẩm *
+          <div className="rounded-xl border border-[#d7ebe6] p-4">
+            <label className="mb-3 block text-sm font-semibold text-[#123f36]">
+              Ảnh sản phẩm *
             </label>
-            <input
-              type="text"
-              {...form.register('imageUrl')}
-              placeholder="https://example.com/image.jpg"
-              className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
-                fieldError('imageUrl')
-                  ? 'border-rose-500 focus:ring-rose-500'
-                  : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
-              }`}
-            />
+
+            <div className="mb-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setUploadMode('url')}
+                className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
+                  uploadMode === 'url'
+                    ? 'bg-[#2a8f76] text-white'
+                    : 'bg-[#edf6f3] text-[#2a8f76]'
+                }`}
+              >
+                Dán URL ảnh
+              </button>
+              <button
+                type="button"
+                onClick={() => setUploadMode('file')}
+                className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
+                  uploadMode === 'file'
+                    ? 'bg-[#2a8f76] text-white'
+                    : 'bg-[#edf6f3] text-[#2a8f76]'
+                }`}
+              >
+                Upload từ máy tính
+              </button>
+            </div>
+
+            {uploadMode === 'url' ? (
+              <div>
+                <input
+                  type="text"
+                  {...form.register('imageUrl')}
+                  placeholder="https://example.com/image.jpg"
+                  className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                    fieldError('imageUrl')
+                      ? 'border-rose-500 focus:ring-rose-500'
+                      : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
+                  }`}
+                />
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) {
+                      void handleUploadImage(file);
+                    }
+                  }}
+                  className="w-full rounded-lg border border-[#d7ebe6] bg-white px-3 py-2 text-sm"
+                />
+                <p className="text-xs text-[#5d7f75]">
+                  Upload trực tiếp lên Cloudinary bằng preset: tcchvknh
+                </p>
+                {isUploadingImage && (
+                  <p className="text-xs font-semibold text-[#2a8f76]">
+                    Đang upload ảnh...
+                  </p>
+                )}
+                {uploadError && (
+                  <p className="text-xs font-semibold text-rose-600">
+                    {uploadError}
+                  </p>
+                )}
+              </div>
+            )}
+
             {fieldError('imageUrl') && (
-              <p className="mt-1 text-xs text-rose-600">
+              <p className="mt-2 text-xs text-rose-600">
                 {fieldError('imageUrl')}
               </p>
             )}
@@ -325,10 +428,10 @@ export function AdminAddProduct({ onClose, onSubmit }: AdminAddProductProps) {
             </button>
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || isUploadingImage}
               className="flex-1 rounded-lg bg-[#2a8f76] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#227861] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isLoading ? '⏳ Đang thêm...' : 'Thêm Sản Phẩm'}
+              {isLoading ? '⏳ Đang thêm...' : isUploadingImage ? '⏳ Đang upload ảnh...' : 'Thêm Sản Phẩm'}
             </button>
           </div>
         </form>

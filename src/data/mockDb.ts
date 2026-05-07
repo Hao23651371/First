@@ -20,8 +20,8 @@ import {
   type Product,
   type Order,
   type OrderItem,
-  type CartItem,
 } from '@/data/mockData';
+import type { CartItem } from '@/data/gio-hang/du-lieu-gio-hang';
 
 // Re-export types để các file khác dùng chung
 export type { User, Product, Order, OrderItem, CartItem };
@@ -202,49 +202,8 @@ export function getCart(): CartItem[] {
   return store.cart;
 }
 
-export function getCartByCustomer(customerId: string): CartItem[] {
-  return store.cart.filter((c) => c.customerId === customerId);
-}
-
-export function addToCart(item: Omit<CartItem, 'cartId'>): CartItem {
-  const idx = store.cart.findIndex(
-    (c) => c.customerId === item.customerId && c.productId === item.productId
-  );
-  if (idx !== -1) {
-    store.cart[idx].quantity += item.quantity;
-    return store.cart[idx];
-  }
-  const newId =
-    store.cart.length > 0
-      ? Math.max(...store.cart.map((c) => c.cartId)) + 1
-      : 1;
-  const newItem: CartItem = { cartId: newId, ...item };
-  store.cart.push(newItem);
-  return newItem;
-}
-
-export function updateCartItem(
-  cartId: number,
-  quantity: number
-): CartItem | null {
-  const idx = store.cart.findIndex((c) => c.cartId === cartId);
-  if (idx === -1) return null;
-  store.cart[idx].quantity = quantity;
-  return store.cart[idx];
-}
-
-export function removeFromCart(cartId: number): boolean {
-  const idx = store.cart.findIndex((c) => c.cartId === cartId);
-  if (idx === -1) return false;
-  store.cart.splice(idx, 1);
-  return true;
-}
-
-export function clearCartByCustomer(customerId: string): void {
-  const filtered = store.cart.filter((c) => c.customerId !== customerId);
-  store.cart.length = 0;
-  store.cart.push(...filtered);
-}
+// Note: Cart management is now handled by Zustand store on client-side (src/store/store.ts)
+// These backend cart functions are deprecated in favor of client-side state management
 
 // ─── REPORT HELPERS ───────────────────────────────────────────────────────────
 

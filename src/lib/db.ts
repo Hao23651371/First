@@ -79,22 +79,87 @@ export async function query<T = any>(statement: string, params?: any[]) {
     return mock.getOrderItems() as unknown as T;
   }
 
-  // Products
+  // INSERT INTO products
+  if (s.includes('insert') && s.includes('product')) {
+    if (params && params.length >= 10) {
+      const [productId, productName, description, price, stock, origin, weight, imageUrl, status, discountPercent] = params;
+      const validStatuses = ['Hot', 'Sale', 'New', 'normal'];
+      mock.createProduct({
+        productId: String(productId),
+        productName: String(productName),
+        description: description != null ? String(description) : null,
+        price: Number(price),
+        stock: Number(stock),
+        origin: origin != null ? String(origin) : null,
+        weight: weight != null ? String(weight) : null,
+        imageUrl: imageUrl != null ? String(imageUrl) : null,
+        status: (validStatuses.includes(String(status)) ? String(status) : 'normal') as 'Hot' | 'Sale' | 'New' | 'normal',
+        discountPercent: Number(discountPercent ?? 0),
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    return [] as unknown as T;
+  }
+
+  // UPDATE products
+  if (s.includes('update') && s.includes('product')) {
+    const productId = params ? String(params[params.length - 1]) : undefined;
+    if (productId) {
+      if (s.includes('isactive = 0')) {
+        mock.updateProduct(productId, { isActive: false });
+      } else {
+        // Full update: params = [productName, description, price, stock, origin, weight, imageUrl, status, discountPercent, productId]
+        const [productName, description, price, stock, origin, weight, imageUrl, status, discountPercent] = params ?? [];
+        const validStatuses = ['Hot', 'Sale', 'New', 'normal'];
+        mock.updateProduct(productId, {
+          ...(productName !== undefined && { productName: String(productName) }),
+          description: description != null ? String(description) : null,
+          ...(price !== undefined && { price: Number(price) }),
+          ...(stock !== undefined && { stock: Number(stock) }),
+          origin: origin != null ? String(origin) : null,
+          weight: weight != null ? String(weight) : null,
+          imageUrl: imageUrl != null ? String(imageUrl) : null,
+          ...(status !== undefined && { status: (validStatuses.includes(String(status)) ? String(status) : 'normal') as any }),
+          ...(discountPercent !== undefined && { discountPercent: Number(discountPercent) }),
+        });
+      }
+    }
+    return [] as unknown as T;
+  }
+
+  // Products (SELECT)
   if (
     s.includes('from products') ||
     s.includes('from product') ||
     (s.includes('select') && s.includes('product'))
   ) {
-    const products = mock.getProducts();
+    let products = mock.getProducts();
+
+    // Filter by isActive when query requests it
+    if (s.includes('isactive')) {
+      products = products.filter((p) => p.isActive);
+    }
+
+    // Filter by productId when WHERE productId = ? is present
+    if (params && params[0] && s.includes('productid')) {
+      const idParam = String(params[0]);
+      products = products.filter((p) => p.productId === idParam);
+    }
+
     return products.map((p) => ({
       productId: p.productId,
       productName: p.productName,
       description: p.description,
       price: p.price,
       stock: p.stock,
+      origin: p.origin,
+      weight: p.weight,
       imageUrl: p.imageUrl,
       status: p.status,
       discountPercent: p.discountPercent,
+      isActive: p.isActive,
       createdAt: p.createdAt,
       updatedAt: p.updatedAt,
       id: p.productId,
@@ -108,7 +173,16 @@ export async function query<T = any>(statement: string, params?: any[]) {
     s.includes('from users') ||
     (s.includes('select') && s.includes('users'))
   ) {
-    const users = mock.getUsers();
+    let users = mock.getUsers();
+    // Apply isActive filter when query requires it
+    if (s.includes('isactive')) {
+      users = users.filter((u) => u.isActive);
+    }
+    // Apply email filter when query has WHERE email = ? with a param
+    if (params && params[0] && s.includes('email')) {
+      const emailParam = String(params[0]);
+      users = users.filter((u) => u.email === emailParam);
+    }
     return users as unknown as T;
   }
 

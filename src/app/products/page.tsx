@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
 import { useProducts } from '@/hooks/useProducts';
 import type { Product } from '@/types';
 import { normalizeImageUrl } from '@/utils/normalizeImageUrl';
-import { getMoTaNganSanPham } from '@/data/san-pham/du-lieu-san-pham';
+import { getMoTaNganSanPham, getLoaiIchSanPham } from '@/data/san-pham/du-lieu-san-pham';
 
 const categoryOptions = [
   { value: 'all', label: 'Tất cả' },
@@ -80,49 +80,6 @@ function phanTichGiaTriNhap(rawValue: string): {
   }
 
   return { type: 'invalid' };
-}
-
-function getLoaiIchSanPham(name: string): string {
-  const normalized = name
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-
-  if (normalized.includes('tao')) return 'Giàu vitamin C, chất xơ';
-  if (normalized.includes('cam')) return 'Giàu vitamin C, tăng đề kháng';
-  if (normalized.includes('buoi')) return 'Múi mọng, vị thanh mát';
-  if (normalized.includes('chuoi')) return 'Giàu kali, tốt cho tim mạch';
-  if (normalized.includes('viet quat') || normalized.includes('dau tay'))
-    return 'Giàu chất chống oxy hóa';
-  if (normalized.includes('sau rieng')) return 'Đậm vị, thơm béo đặc trưng';
-  if (normalized.includes('mang cut')) return 'Ngọt dịu, hậu vị thanh';
-  if (normalized.includes('chom chom') || normalized.includes('vai'))
-    return 'Vị ngọt mát, dễ ăn';
-  if (normalized.includes('dua hau') || normalized.includes('dua luoi'))
-    return 'Mọng nước, giải nhiệt tốt';
-  if (normalized.includes('du du')) return 'Mềm thơm, dễ tiêu hóa';
-  if (normalized.includes('luu')) return 'Giàu polyphenol tự nhiên';
-  if (normalized.includes('bo sap')) return 'Béo mịn, giàu chất béo tốt';
-  if (normalized.includes('mit')) return 'Thơm nức, múi dày ngọt';
-  if (normalized.includes('na') || normalized.includes('man cau'))
-    return 'Thịt quả mềm, ngọt thơm';
-  if (normalized.includes('dao')) return 'Hương thơm nhẹ, vị ngọt';
-  if (normalized.includes('chanh day')) return 'Chua thơm, giàu vitamin';
-  if (normalized.includes('nho')) return 'Hỗ trợ sức khỏe tim mạch';
-  if (normalized.includes('xoai')) return 'Bổ sung vitamin A, C';
-
-  const moTaNgan = [
-    'Tươi giòn, vị tự nhiên',
-    'Ngọt dịu, dễ thưởng thức',
-    'Mọng nước, thơm nhẹ',
-    'Hậu vị thanh mát',
-    'Chọn lọc chuẩn mỗi ngày',
-  ] as const;
-  const hash = normalized
-    .split('')
-    .reduce((tong, kyTu) => tong + kyTu.charCodeAt(0), 0);
-
-  return moTaNgan[hash % moTaNgan.length];
 }
 
 export default function ProductsPage() {
@@ -407,7 +364,7 @@ export default function ProductsPage() {
                         price={product.price}
                         image={normalizeImageUrl(product.image)}
                         unit={product.unit}
-                        description={getMoTaNganSanPham(product.name)}
+                        description={product.description ?? getMoTaNganSanPham(product.name)}
                         benefitText={getLoaiIchSanPham(product.name)}
                         categoryLabel={
                           CATEGORY_DISPLAY[product.category ?? 'all']

@@ -6,7 +6,7 @@ import { ProductCard } from '@/components/user/ProductCard';
 import ProductCardClient from '@/components/user/ProductCardClient';
 import { fetchProductsServer } from '@/lib/api';
 import { normalizeImageUrl } from '@/utils/normalizeImageUrl';
-import { getMoTaNganSanPham } from '@/data/san-pham/du-lieu-san-pham';
+import { getMoTaNganSanPham, getLoaiIchSanPham } from '@/data/san-pham/du-lieu-san-pham';
 
 export const dynamic = 'force-dynamic';
 
@@ -102,19 +102,39 @@ async function HomeProducts() {
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
-      {chosen.map((p) => (
-        <Link key={p.id} href={`/products/${p.id}`} className="group block">
-          <ProductCardClient
-            id={p.id}
-            name={p.name}
-            price={p.price}
-            image={normalizeImageUrl(p.image)}
-            unit={p.unit ?? 'kg'}
-            description={getMoTaNganSanPham(p.name)}
-            compact={false}
-          />
-        </Link>
-      ))}
+      {chosen.map((p) => {
+        const salePercent = (p.discountPercent ?? 0) > 0 ? p.discountPercent : undefined;
+        const originalPrice = salePercent
+          ? Math.ceil((p.price * 100) / (100 - salePercent) / 1000) * 1000
+          : undefined;
+        const badgeText = salePercent
+          ? `Sale ${salePercent}%`
+          : p.isBestSeller
+            ? 'HOT'
+            : p.isNewArrival
+              ? 'Mới'
+              : undefined;
+        const saleText = salePercent ? `-${salePercent}%` : undefined;
+
+        return (
+          <Link key={p.id} href={`/products/${p.id}`} className="group block">
+            <ProductCardClient
+              id={p.id}
+              name={p.name}
+              price={p.price}
+              image={normalizeImageUrl(p.image)}
+              unit={p.unit ?? 'kg'}
+              description={p.description ?? getMoTaNganSanPham(p.name)}
+              benefitText={getLoaiIchSanPham(p.name)}
+              originalPrice={originalPrice}
+              badgeText={badgeText}
+              saleText={saleText}
+              highlightAsPromotion={Boolean(salePercent)}
+              compact={false}
+            />
+          </Link>
+        );
+      })}
     </div>
   );
 }

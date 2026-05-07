@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { CartItem, CartSource } from '@/data/gio-hang/du-lieu-gio-hang';
+import { cart as defaultCart } from '@/data/mockData';
 
 type StoreState = {
   cartCount: number;
@@ -19,12 +20,17 @@ const calculateCartCount = (items: CartItem[]): number =>
   items.reduce((total, item) => total + (item.quantity || 1), 0);
 
 const getStoredCart = (): CartItem[] => {
-  if (typeof window === 'undefined') return [];
+  if (typeof window === 'undefined') return defaultCart;
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
+    if (stored) {
+      return JSON.parse(stored);
+    }
+    // If no stored cart, initialize with defaultCart from mockData
+    persistCart(defaultCart);
+    return defaultCart;
   } catch {
-    return [];
+    return defaultCart;
   }
 };
 

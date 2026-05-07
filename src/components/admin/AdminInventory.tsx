@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AdminAddProduct } from './AdminAddProduct';
+import type { AdminProductFormValues } from '@/lib/schemas';
 
 const inventoryMetrics = [
   {
@@ -134,6 +135,24 @@ export function AdminInventory() {
     fetchProducts();
   }, []);
 
+  const calculateMetrics = (productList: Product[]) => {
+    const total = productList.length;
+    const lowStock = productList.filter((p) => p.stock > 0 && p.stock <= 20).length;
+    const outOfStock = productList.filter((p) => p.stock === 0).length;
+    setMetrics({ total, lowStock, outOfStock });
+  };
+
+  const getNextProductId = (productList: Product[]) => {
+    let max = 0;
+    for (const product of productList) {
+      const match = String(product.productId || '').match(/^P(\d+)$/);
+      if (match) {
+        max = Math.max(max, Number(match[1]));
+      }
+    }
+    return `P${String(max + 1).padStart(3, '0')}`;
+  };
+
   const fetchProducts = async () => {
     try {
       setLoading(true);
@@ -144,13 +163,7 @@ export function AdminInventory() {
         const productList = data.data;
         setProducts(productList);
         setDisplayedProducts(productList);
-
-        // Calculate metrics
-        const total = productList.length;
-        const lowStock = productList.filter((p: Product) => p.stock > 0 && p.stock <= 20).length;
-        const outOfStock = productList.filter((p: Product) => p.stock === 0).length;
-
-        setMetrics({ total, lowStock, outOfStock });
+        calculateMetrics(productList);
       }
     } catch (error) {
       console.error('Failed to fetch products:', error);
@@ -178,23 +191,22 @@ export function AdminInventory() {
     setDisplayedProducts(matches);
   };
 
-  const handleAddProduct = async (formData: any) => {
+  const handleAddProduct = async (formData: AdminProductFormValues) => {
     const response = await fetch('/api/admin/products', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({
         productId: formData.productId,
         productName: formData.productName,
         description: formData.description,
-        price: formData.price,
-        stock: formData.stock,
+        price: Number(formData.price),
+        stock: Number(formData.stock),
         origin: formData.origin,
         weight: formData.weight,
         imageUrl: formData.imageUrl,
         status: formData.status,
-        discountPercent: formData.discountPercent,
+        discountPercent: Number(formData.discountPercent || 0),
       }),
     });
 
@@ -207,7 +219,7 @@ export function AdminInventory() {
 
     showToast('Thêm sản phẩm thành công!', 'success');
     setShowAddForm(false);
-    fetchProducts();
+    await fetchProducts();
   };
 
   const handleEditStart = (product: Product) => {
@@ -320,7 +332,11 @@ export function AdminInventory() {
   return (
     <>
       {showAddForm && (
-        <AdminAddProduct onClose={() => setShowAddForm(false)} onSubmit={handleAddProduct} />
+        <AdminAddProduct
+          nextProductId={getNextProductId(products)}
+          onClose={() => setShowAddForm(false)}
+          onSubmit={handleAddProduct}
+        />
       )}
       <section className="mb-3 rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
         <div className="flex items-center justify-between">

@@ -117,10 +117,15 @@ export default function AccountPage() {
   const [cancelError, setCancelError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    if (isLoading) return;
+    if (!isAuthenticated) {
       router.replace('/login');
+      return;
     }
-  }, [isAuthenticated, isLoading, router]);
+    if (user?.role === 'admin') {
+      router.replace('/admin');
+    }
+  }, [isAuthenticated, isLoading, user, router]);
 
   useEffect(() => {
     if (isLoading) {
@@ -335,45 +340,38 @@ export default function AccountPage() {
     return statusMap[status] || statusMap.pending;
   };
 
+  // Don't render anything while redirecting admin or unauthenticated users
+  if (isLoading || !isAuthenticated || user?.role === 'admin') {
+    return null;
+  }
+
   return (
     <SiteShell>
       <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 lg:px-8">
         <div className="space-y-4">
           <Panel title="Thông tin cá nhân">
-            {isLoading ? (
-              <div className="space-y-3 py-2">
-                <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
-                <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
-                <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
-                <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
-                <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
-                <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
-                <div className="h-10 animate-pulse rounded-full bg-neutral-100" />
+            <div className="space-y-4">
+              <div className="space-y-1">
+                {profileFields.map((field) => (
+                  <InfoRow
+                    key={field.label}
+                    label={field.label}
+                    name={field.name}
+                    value={field.value}
+                    disabled={!isEditing}
+                    onChange={handleInputChange}
+                  />
+                ))}
               </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="space-y-1">
-                  {profileFields.map((field) => (
-                    <InfoRow
-                      key={field.label}
-                      label={field.label}
-                      name={field.name}
-                      value={field.value}
-                      disabled={!isEditing}
-                      onChange={handleInputChange}
-                    />
-                  ))}
-                </div>
 
-                <button
-                  type="button"
-                  onClick={isEditing ? handleSaveProfile : handleEditProfile}
-                  className="mx-auto block rounded-full border border-[#cdbf9e] bg-[#efe4c9] px-5 py-2.5 text-sm font-semibold text-[#6d5a35] transition hover:bg-[#e7d7b3]"
-                >
-                  {isEditing ? 'Lưu' : 'Chỉnh sửa'}
-                </button>
-              </div>
-            )}
+              <button
+                type="button"
+                onClick={isEditing ? handleSaveProfile : handleEditProfile}
+                className="mx-auto block rounded-full border border-[#cdbf9e] bg-[#efe4c9] px-5 py-2.5 text-sm font-semibold text-[#6d5a35] transition hover:bg-[#e7d7b3]"
+              >
+                {isEditing ? 'Lưu' : 'Chỉnh sửa'}
+              </button>
+            </div>
           </Panel>
 
           <div className="grid gap-4 lg:grid-cols-2">
