@@ -15,7 +15,6 @@ import {
   products as _products,
   orders as _orders,
   orderItems as _orderItems,
-  cart as _cart,
   type User,
   type Product,
   type Order,
@@ -51,7 +50,7 @@ const store = {
     return (g._mockOrderItems ??= structuredClone(_orderItems));
   },
   get cart() {
-    return (g._mockCart ??= structuredClone(_cart));
+    return (g._mockCart ??= []);
   },
 };
 

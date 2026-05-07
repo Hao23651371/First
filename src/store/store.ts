@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import type { CartItem, CartSource } from '@/data/gio-hang/du-lieu-gio-hang';
-import { cart as defaultCart } from '@/data/mockData';
 
 type StoreState = {
   cartCount: number;
@@ -8,7 +7,11 @@ type StoreState = {
   isHydrated: boolean;
   addSanPhamItem: (item: Omit<CartItem, 'source'>) => void;
   addKhuyenMaiItem: (item: Omit<CartItem, 'source'>) => void;
-  updateItemQuantity: (id: string, source: CartSource, quantity: number) => void;
+  updateItemQuantity: (
+    id: string,
+    source: CartSource,
+    quantity: number
+  ) => void;
   removeItem: (id: string, source: CartSource) => void;
   clearCart: () => void;
   hydrate: () => void;
@@ -20,17 +23,15 @@ const calculateCartCount = (items: CartItem[]): number =>
   items.reduce((total, item) => total + (item.quantity || 1), 0);
 
 const getStoredCart = (): CartItem[] => {
-  if (typeof window === 'undefined') return defaultCart;
+  if (typeof window === 'undefined') return [];
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       return JSON.parse(stored);
     }
-    // If no stored cart, initialize with defaultCart from mockData
-    persistCart(defaultCart);
-    return defaultCart;
+    return [];
   } catch {
-    return defaultCart;
+    return [];
   }
 };
 
@@ -47,7 +48,7 @@ export const useAppStore = create<StoreState>((set, get) => ({
   cartCount: 0,
   cartItems: [],
   isHydrated: false,
-  
+
   hydrate: () => {
     const stored = getStoredCart();
     set({
@@ -59,9 +60,15 @@ export const useAppStore = create<StoreState>((set, get) => ({
 
   addSanPhamItem: (item) =>
     set((state) => {
-      const itemWithSource = { ...item, source: 'san-pham' as CartSource, quantity: Math.max(1, item.quantity ?? 1) };
+      const itemWithSource = {
+        ...item,
+        source: 'san-pham' as CartSource,
+        quantity: Math.max(1, item.quantity ?? 1),
+      };
       const existingIndex = state.cartItems.findIndex(
-        (existing) => existing.id === itemWithSource.id && existing.source === itemWithSource.source
+        (existing) =>
+          existing.id === itemWithSource.id &&
+          existing.source === itemWithSource.source
       );
 
       let nextItems: CartItem[];
@@ -84,9 +91,15 @@ export const useAppStore = create<StoreState>((set, get) => ({
 
   addKhuyenMaiItem: (item) =>
     set((state) => {
-      const itemWithSource = { ...item, source: 'khuyen-mai' as CartSource, quantity: Math.max(1, item.quantity ?? 1) };
+      const itemWithSource = {
+        ...item,
+        source: 'khuyen-mai' as CartSource,
+        quantity: Math.max(1, item.quantity ?? 1),
+      };
       const existingIndex = state.cartItems.findIndex(
-        (existing) => existing.id === itemWithSource.id && existing.source === itemWithSource.source
+        (existing) =>
+          existing.id === itemWithSource.id &&
+          existing.source === itemWithSource.source
       );
 
       let nextItems: CartItem[];
@@ -109,7 +122,9 @@ export const useAppStore = create<StoreState>((set, get) => ({
     set((state) => {
       const q = Math.max(1, quantity);
       const nextItems = state.cartItems.map((item) =>
-        item.id === id && item.source === source ? { ...item, quantity: q } : item
+        item.id === id && item.source === source
+          ? { ...item, quantity: q }
+          : item
       );
 
       const nextCount = calculateCartCount(nextItems);
@@ -119,7 +134,9 @@ export const useAppStore = create<StoreState>((set, get) => ({
 
   removeItem: (id: string, source: CartSource) =>
     set((state) => {
-      const nextItems = state.cartItems.filter((item) => !(item.id === id && item.source === source));
+      const nextItems = state.cartItems.filter(
+        (item) => !(item.id === id && item.source === source)
+      );
       const nextCount = calculateCartCount(nextItems);
       persistCart(nextItems);
       return { cartItems: nextItems, cartCount: nextCount };
