@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { MouseEvent } from 'react';
 import { ProductCard } from './ProductCard';
@@ -20,7 +20,7 @@ type Props = {
 };
 
 export default function ProductCardClient(props: Props) {
-  const addSanPhamItem = useAppStore((s: any) => s.addSanPhamItem);
+  const addSanPhamItem = useAppStore((s) => s.addSanPhamItem);
 
   const handleAdd = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();

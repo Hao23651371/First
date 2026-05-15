@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from 'react';
 import { OrderInvoiceModal } from './OrderInvoiceModal';
 
@@ -13,9 +14,15 @@ type CustomerActivity = {
   date?: string;
 };
 
-export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetailModalProps) {
+export function CustomerDetailModal({
+  isOpen,
+  customer,
+  onClose,
+}: CustomerDetailModalProps) {
   const [viewMode, setViewMode] = useState<'info' | 'orders'>('info');
-  const [selectedOrderCode, setSelectedOrderCode] = useState<string | null>(null);
+  const [selectedOrderCode, setSelectedOrderCode] = useState<string | null>(
+    null
+  );
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
   const [customerOrders, setCustomerOrders] = useState<any[]>([]);
   const customerId = customer?.id;
@@ -43,7 +50,9 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
     async function loadOrders() {
       if (!customerId) return;
       try {
-        const res = await fetch(`/api/admin/customers/${encodeURIComponent(customerId)}/orders`);
+        const res = await fetch(
+          `/api/admin/customers/${encodeURIComponent(customerId)}/orders`
+        );
         if (!res.ok) return;
         const payload = await res.json();
         if (mounted) setCustomerOrders(payload?.data ?? []);
@@ -53,7 +62,9 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
     }
 
     if (isOpen && customerId) loadOrders();
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
   }, [isOpen, customerId]);
 
   if (!isOpen || !customer) {
@@ -61,14 +72,24 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
   }
 
   const isOrderView = viewMode === 'orders';
-  const customerAvatar = customer.avatar ?? customer.name?.charAt(0).toUpperCase() ?? '👤';
-  const customerActivities: CustomerActivity[] = Array.isArray(customer.activities) ? customer.activities : [];
+  const customerAvatar =
+    customer.avatar ?? customer.name?.charAt(0).toUpperCase() ?? '👤';
+  const customerActivities: CustomerActivity[] = Array.isArray(
+    customer.activities
+  )
+    ? customer.activities
+    : [];
   const customerEmail = customer.email ?? 'Chưa cập nhật';
   const customerPhone = customer.phone ?? 'Chưa cập nhật';
   const customerAddress = customer.address ?? 'Chưa cập nhật';
-  const selectedOrder = customerOrders.find((order) => order.code === selectedOrderCode) ?? customerOrders[0] ?? null;
+  const selectedOrder =
+    customerOrders.find((order) => order.code === selectedOrderCode) ??
+    customerOrders[0] ??
+    null;
 
-  const getOrderStatusClass = (status: 'completed' | 'pending' | 'cancelled' | 'paid' | 'shipping' | string) => {
+  const getOrderStatusClass = (
+    status: 'completed' | 'pending' | 'cancelled' | 'paid' | 'shipping' | string
+  ) => {
     if (status === 'completed') return 'bg-emerald-100 text-emerald-700';
     if (status === 'pending') return 'bg-amber-100 text-amber-700';
     return 'bg-rose-100 text-rose-700';
@@ -85,7 +106,9 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
       <div className="relative w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-xl">
         {/* Sticky Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-white rounded-t-2xl p-6 border-b border-[#e2f1ed]">
-          <h3 className="text-lg font-bold text-[#1f6658]">Thông tin chi tiết</h3>
+          <h3 className="text-lg font-bold text-[#1f6658]">
+            Thông tin chi tiết
+          </h3>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -93,7 +116,7 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
                 setViewMode((current) => {
                   const nextMode = current === 'info' ? 'orders' : 'info';
                   if (nextMode === 'orders') {
-                      setSelectedOrderCode(customerOrders[0]?.code ?? null);
+                    setSelectedOrderCode(customerOrders[0]?.code ?? null);
                   }
                   return nextMode;
                 });
@@ -129,64 +152,89 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
 
               {/* Name and Description */}
               <div className="text-center">
-                <h2 className="text-lg font-bold text-[#1f6658]">{customer.name}</h2>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2a8f76]">{customer.customerCode}</p>
+                <h2 className="text-lg font-bold text-[#1f6658]">
+                  {customer.name}
+                </h2>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2a8f76]">
+                  {customer.customerCode}
+                </p>
                 <p className="text-sm text-[#999]">Khách hàng trong hệ thống</p>
               </div>
 
               {/* Contact Info */}
               <div className="space-y-3 rounded-lg bg-[#f5f5f5] p-4">
-                <div className="text-xs font-semibold uppercase text-[#7f9d95]">Chi tiết liên hệ</div>
+                <div className="text-xs font-semibold uppercase text-[#7f9d95]">
+                  Chi tiết liên hệ
+                </div>
 
                 <div className="space-y-2 text-sm">
                   <div className="flex items-start gap-3">
                     <span className="text-lg">✉️</span>
                     <div>
                       <p className="text-[#7f9d95]">Email</p>
-                      <p className="font-semibold text-[#1f6658]">{customerEmail}</p>
+                      <p className="font-semibold text-[#1f6658]">
+                        {customerEmail}
+                      </p>
                     </div>
-                </div>
+                  </div>
 
                   <div className="flex items-start gap-3">
                     <span className="text-lg">📱</span>
                     <div>
                       <p className="text-[#7f9d95]">Điện thoại</p>
-                      <p className="font-semibold text-[#1f6658]">{customerPhone}</p>
+                      <p className="font-semibold text-[#1f6658]">
+                        {customerPhone}
+                      </p>
                     </div>
-                </div>
+                  </div>
 
                   <div className="flex items-start gap-3">
                     <span className="text-lg">📍</span>
                     <div>
                       <p className="text-[#7f9d95]">Địa chỉ</p>
-                      <p className="font-semibold text-[#1f6658]">{customerAddress}</p>
+                      <p className="font-semibold text-[#1f6658]">
+                        {customerAddress}
+                      </p>
                     </div>
-                </div>
+                  </div>
                 </div>
               </div>
 
               {/* Activities */}
               <div className="space-y-3">
-                <div className="text-xs font-semibold uppercase text-[#7f9d95]">Hoạt động gần đây</div>
+                <div className="text-xs font-semibold uppercase text-[#7f9d95]">
+                  Hoạt động gần đây
+                </div>
 
                 <div className="space-y-2 max-h-56 overflow-y-auto pr-2">
-                  {customerActivities.length > 0 ? customerActivities.map((activity: CustomerActivity, index: number) => (
-                    <div key={index} className="flex items-start gap-3 rounded-lg border border-[#e2f1ed] bg-white p-3 text-sm hover:bg-[#f9fdfb] transition-colors">
-                      <div className="flex-shrink-0">
-                        {activity.status === 'completed' ? (
-                          <div className="h-2 w-2 rounded-full bg-green-500 mt-1.5"></div>
-                        ) : (
-                          <div className="h-2 w-2 rounded-full bg-gray-300 mt-1.5"></div>
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className={`font-medium ${activity.status === 'completed' ? 'text-[#1f6658]' : 'text-[#7f9d95]'}`}>
-                          {activity.name}
-                        </p>
-                        <p className="text-xs text-[#999]">{activity.date}</p>
-                      </div>
-                    </div>
-                  )) : (
+                  {customerActivities.length > 0 ? (
+                    customerActivities.map(
+                      (activity: CustomerActivity, index: number) => (
+                        <div
+                          key={index}
+                          className="flex items-start gap-3 rounded-lg border border-[#e2f1ed] bg-white p-3 text-sm hover:bg-[#f9fdfb] transition-colors"
+                        >
+                          <div className="flex-shrink-0">
+                            {activity.status === 'completed' ? (
+                              <div className="h-2 w-2 rounded-full bg-green-500 mt-1.5"></div>
+                            ) : (
+                              <div className="h-2 w-2 rounded-full bg-gray-300 mt-1.5"></div>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p
+                              className={`font-medium ${activity.status === 'completed' ? 'text-[#1f6658]' : 'text-[#7f9d95]'}`}
+                            >
+                              {activity.name}
+                            </p>
+                            <p className="text-xs text-[#999]">
+                              {activity.date}
+                            </p>
+                          </div>
+                        </div>
+                      )
+                    )
+                  ) : (
                     <div className="rounded-lg border border-dashed border-[#d7ebe6] bg-white p-3 text-sm text-[#7f9d95]">
                       Chưa có hoạt động gần đây để hiển thị.
                     </div>
@@ -197,8 +245,13 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
           ) : (
             <div className="space-y-3">
               <div className="rounded-lg bg-[#f5f5f5] p-4">
-                <div className="text-xs font-semibold uppercase text-[#7f9d95]">Lịch sử đơn hàng</div>
-                <p className="mt-1 text-sm text-[#63837b]">Chọn một hóa đơn để xem chi tiết trái cây và thông tin mua hàng.</p>
+                <div className="text-xs font-semibold uppercase text-[#7f9d95]">
+                  Lịch sử đơn hàng
+                </div>
+                <p className="mt-1 text-sm text-[#63837b]">
+                  Chọn một hóa đơn để xem chi tiết trái cây và thông tin mua
+                  hàng.
+                </p>
               </div>
 
               <div className="grid gap-2">
@@ -211,17 +264,31 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="font-semibold text-[#1f6658]">{order.code}</p>
-                        <p className="text-xs text-[#7f9d95]">{order.createdAt}</p>
+                        <p className="font-semibold text-[#1f6658]">
+                          {order.code}
+                        </p>
+                        <p className="text-xs text-[#7f9d95]">
+                          {order.createdAt}
+                        </p>
                       </div>
-                      <span className={`rounded-full px-2 py-1 text-xs font-semibold ${getOrderStatusClass(order.status)}`}>
-                        {order.status === 'completed' ? 'Hoàn thành' : order.status === 'pending' ? 'Đang xử lý' : order.status === 'paid' ? 'Đã thanh toán' : 'Đang giao'}
+                      <span
+                        className={`rounded-full px-2 py-1 text-xs font-semibold ${getOrderStatusClass(order.status)}`}
+                      >
+                        {order.status === 'completed'
+                          ? 'Hoàn thành'
+                          : order.status === 'pending'
+                            ? 'Đang xử lý'
+                            : order.status === 'paid'
+                              ? 'Đã thanh toán'
+                              : 'Đang giao'}
                       </span>
                     </div>
 
                     <div className="mt-3 flex items-center justify-between text-sm">
                       <span className="text-[#7f9d95]">Tổng tiền</span>
-                      <span className="font-semibold text-[#1f6658]">{Number(order.total ?? 0).toLocaleString('vi-VN')}đ</span>
+                      <span className="font-semibold text-[#1f6658]">
+                        {Number(order.total ?? 0).toLocaleString('vi-VN')}đ
+                      </span>
                     </div>
                   </button>
                 ))}
@@ -229,8 +296,13 @@ export function CustomerDetailModal({ isOpen, customer, onClose }: CustomerDetai
 
               <div className="flex items-center justify-between gap-3 rounded-xl border border-[#d7ebe6] bg-[#f8fdfc] p-4">
                 <div>
-                  <p className="text-sm font-semibold text-[#123f36]">Muốn xem chi tiết đầy đủ?</p>
-                  <p className="text-xs text-[#63837b]">Mở trang hóa đơn riêng để xem ảnh trái cây, thông tin mua hàng và tổng kết.</p>
+                  <p className="text-sm font-semibold text-[#123f36]">
+                    Muốn xem chi tiết đầy đủ?
+                  </p>
+                  <p className="text-xs text-[#63837b]">
+                    Mở trang hóa đơn riêng để xem ảnh trái cây, thông tin mua
+                    hàng và tổng kết.
+                  </p>
                 </div>
                 {selectedOrder && (
                   <button

@@ -1,15 +1,22 @@
-"use client";
+'use client';
 
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
 import { SiteShell } from '@/components/user/SiteShell';
 import { useAppStore } from '@/store/store';
+import type { CartSource } from '@/data/gio-hang/du-lieu-gio-hang';
 
 const SHIPPING_OPTIONS = [
   { id: 'standard', label: 'Giao hàng tiêu chuẩn', price: 30000, days: '3-5' },
   { id: 'express', label: 'Giao hàng nhanh', price: 50000, days: '1-2' },
-  { id: 'free', label: 'Miễn phí (từ 200.000đ)', price: 0, days: '5-7', minOrder: 200000 },
+  {
+    id: 'free',
+    label: 'Miễn phí (từ 200.000đ)',
+    price: 0,
+    days: '5-7',
+    minOrder: 200000,
+  },
 ];
 
 export default function CartPage() {
@@ -17,18 +24,29 @@ export default function CartPage() {
   const clearCart = useAppStore((state) => state.clearCart);
   const removeItem = useAppStore((state) => state.removeItem);
   const updateItemQuantity = useAppStore((state) => state.updateItemQuantity);
-  
+
   const [couponCode, setCouponCode] = useState('');
   const [selectedShipping, setSelectedShipping] = useState('standard');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
-  const cartSubtotal = cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
-  const totalQuantity = cartItems.reduce((total, item) => total + item.quantity, 0);
-  const shippingCost = SHIPPING_OPTIONS.find((s) => s.id === selectedShipping)?.price || 0;
+  const cartSubtotal = cartItems.reduce(
+    (total, item) => total + item.price * item.quantity,
+    0
+  );
+  const totalQuantity = cartItems.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
+  const shippingCost =
+    SHIPPING_OPTIONS.find((s) => s.id === selectedShipping)?.price || 0;
   const discountAmount = 0; // TODO: Implement coupon logic
   const cartTotal = cartSubtotal + shippingCost - discountAmount;
 
-  const handleQuantityChange = (id: string, source: any, newQuantity: number) => {
+  const handleQuantityChange = (
+    id: string,
+    source: CartSource,
+    newQuantity: number
+  ) => {
     if (newQuantity < 1) {
       removeItem(id, source);
     } else {
@@ -49,19 +67,43 @@ export default function CartPage() {
         <div className="mx-auto w-full max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="rounded-3xl border-2 border-dashed border-neutral-300 bg-neutral-50 p-12 text-center">
             <div className="mb-4 flex justify-center">
-              <svg className="h-16 w-16 text-neutral-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2 9m10 0l2 9m-12-9h12M9 6h6" />
+              <svg
+                className="h-16 w-16 text-neutral-300"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2 9m10 0l2 9m-12-9h12M9 6h6"
+                />
               </svg>
             </div>
-            <h2 className="text-2xl font-bold text-neutral-800">Giỏ hàng trống</h2>
-            <p className="mt-2 text-neutral-600">Khám phá những trái cây tươi ngon và thêm vào giỏ của bạn.</p>
+            <h2 className="text-2xl font-bold text-neutral-800">
+              Giỏ hàng trống
+            </h2>
+            <p className="mt-2 text-neutral-600">
+              Khám phá những trái cây tươi ngon và thêm vào giỏ của bạn.
+            </p>
             <Link
               href="/products"
               className="mt-6 inline-flex items-center gap-2 rounded-full bg-green-600 px-8 py-3 font-semibold text-white transition hover:bg-green-700"
             >
               <span>Tiếp tục mua sắm</span>
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              <svg
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 5l7 7-7 7"
+                />
               </svg>
             </Link>
           </div>
@@ -76,7 +118,9 @@ export default function CartPage() {
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-neutral-900">Giỏ hàng của bạn</h1>
+            <h1 className="text-3xl font-bold text-neutral-900">
+              Giỏ hàng của bạn
+            </h1>
             <p className="mt-1 text-sm text-neutral-500">
               {cartItems.length} mặt hàng • Tổng {totalQuantity} sản phẩm
             </p>
@@ -95,9 +139,12 @@ export default function CartPage() {
         {showClearConfirm && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
             <div className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-6 shadow-xl">
-              <h3 className="mb-2 text-lg font-bold text-neutral-900">Xác nhận xóa giỏ hàng</h3>
+              <h3 className="mb-2 text-lg font-bold text-neutral-900">
+                Xác nhận xóa giỏ hàng
+              </h3>
               <p className="mb-6 text-sm text-neutral-600">
-                Bạn chắc chắn muốn xóa tất cả {cartItems.length} mặt hàng khỏi giỏ hàng?
+                Bạn chắc chắn muốn xóa tất cả {cartItems.length} mặt hàng khỏi
+                giỏ hàng?
               </p>
               <div className="flex gap-3">
                 <button
@@ -152,7 +199,9 @@ export default function CartPage() {
 
                     {/* Product Info */}
                     <div className="min-w-0">
-                      <p className="font-semibold text-neutral-900 truncate">{item.name}</p>
+                      <p className="font-semibold text-neutral-900 truncate">
+                        {item.name}
+                      </p>
                       <p className="text-sm text-neutral-500">{item.unit}</p>
                       {item.saleLabel && (
                         <span className="mt-1 inline-block rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-700">
@@ -174,14 +223,28 @@ export default function CartPage() {
                     {/* Quantity Controls */}
                     <div className="flex items-center justify-center gap-2">
                       <button
-                        onClick={() => handleQuantityChange(item.id, item.source, item.quantity - 1)}
+                        onClick={() =>
+                          handleQuantityChange(
+                            item.id,
+                            item.source,
+                            item.quantity - 1
+                          )
+                        }
                         className="h-8 w-8 rounded border border-neutral-300 text-sm font-semibold text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
                       >
                         −
                       </button>
-                      <span className="w-8 text-center font-semibold text-neutral-900">{item.quantity}</span>
+                      <span className="w-8 text-center font-semibold text-neutral-900">
+                        {item.quantity}
+                      </span>
                       <button
-                        onClick={() => handleQuantityChange(item.id, item.source, item.quantity + 1)}
+                        onClick={() =>
+                          handleQuantityChange(
+                            item.id,
+                            item.source,
+                            item.quantity + 1
+                          )
+                        }
                         className="h-8 w-8 rounded border border-neutral-300 text-sm font-semibold text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
                       >
                         +
@@ -210,8 +273,18 @@ export default function CartPage() {
               href="/products"
               className="inline-flex items-center gap-2 text-sm font-semibold text-green-600 transition hover:text-green-700"
             >
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15 19l-7-7 7-7"
+                />
               </svg>
               Tiếp tục mua sắm
             </Link>
@@ -222,7 +295,9 @@ export default function CartPage() {
             <div className="sticky top-24 space-y-4">
               {/* Order Summary Card */}
               <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6">
-                <h2 className="mb-4 text-lg font-bold text-neutral-900">Tóm tắt đơn hàng</h2>
+                <h2 className="mb-4 text-lg font-bold text-neutral-900">
+                  Tóm tắt đơn hàng
+                </h2>
 
                 {/* Cost Breakdown */}
                 <div className="space-y-3 border-b border-neutral-200 pb-4 text-sm">
@@ -232,8 +307,14 @@ export default function CartPage() {
                   </div>
                   <div className="flex justify-between text-neutral-600">
                     <span>Phí vận chuyển</span>
-                    <span className={shippingCost === 0 ? 'font-semibold text-green-600' : ''}>
-                      {shippingCost === 0 ? 'Miễn phí' : `+${shippingCost.toLocaleString('vi-VN')}đ`}
+                    <span
+                      className={
+                        shippingCost === 0 ? 'font-semibold text-green-600' : ''
+                      }
+                    >
+                      {shippingCost === 0
+                        ? 'Miễn phí'
+                        : `+${shippingCost.toLocaleString('vi-VN')}đ`}
                     </span>
                   </div>
                   {discountAmount > 0 && (
@@ -246,7 +327,9 @@ export default function CartPage() {
 
                 {/* Grand Total */}
                 <div className="my-4 flex justify-between border-b border-neutral-200 pb-4">
-                  <span className="font-semibold text-neutral-900">Tổng cộng</span>
+                  <span className="font-semibold text-neutral-900">
+                    Tổng cộng
+                  </span>
                   <span className="text-2xl font-black text-green-600">
                     {cartTotal.toLocaleString('vi-VN')}đ
                   </span>
@@ -266,12 +349,16 @@ export default function CartPage() {
                 <h3 className="mb-3 font-bold text-neutral-900">Giao hàng</h3>
                 <div className="space-y-2">
                   {SHIPPING_OPTIONS.map((option) => {
-                    const isAvailable = option.minOrder === undefined || cartSubtotal >= option.minOrder;
+                    const isAvailable =
+                      option.minOrder === undefined ||
+                      cartSubtotal >= option.minOrder;
                     return (
                       <label
                         key={option.id}
                         className={`flex items-start gap-3 rounded-lg p-3 cursor-pointer transition ${
-                          isAvailable ? 'hover:bg-neutral-50' : 'opacity-50 cursor-not-allowed'
+                          isAvailable
+                            ? 'hover:bg-neutral-50'
+                            : 'opacity-50 cursor-not-allowed'
                         } ${selectedShipping === option.id ? 'bg-green-50 border border-green-200' : 'border border-neutral-200'}`}
                       >
                         <input
@@ -279,19 +366,31 @@ export default function CartPage() {
                           name="shipping"
                           value={option.id}
                           checked={selectedShipping === option.id}
-                          onChange={() => isAvailable && setSelectedShipping(option.id)}
+                          onChange={() =>
+                            isAvailable && setSelectedShipping(option.id)
+                          }
                           disabled={!isAvailable}
                           className="mt-1"
                         />
                         <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-neutral-900 text-sm">{option.label}</p>
-                          <p className="text-xs text-neutral-500">{option.days} ngày</p>
+                          <p className="font-semibold text-neutral-900 text-sm">
+                            {option.label}
+                          </p>
+                          <p className="text-xs text-neutral-500">
+                            {option.days} ngày
+                          </p>
                           {!isAvailable && (
-                            <p className="text-xs text-orange-600 mt-1">Từ {option.minOrder?.toLocaleString('vi-VN')}đ</p>
+                            <p className="text-xs text-orange-600 mt-1">
+                              Từ {option.minOrder?.toLocaleString('vi-VN')}đ
+                            </p>
                           )}
                         </div>
-                        <p className={`font-semibold text-sm flex-shrink-0 ${option.price === 0 ? 'text-green-600' : 'text-neutral-900'}`}>
-                          {option.price === 0 ? 'Miễn phí' : `+${option.price.toLocaleString('vi-VN')}đ`}
+                        <p
+                          className={`font-semibold text-sm flex-shrink-0 ${option.price === 0 ? 'text-green-600' : 'text-neutral-900'}`}
+                        >
+                          {option.price === 0
+                            ? 'Miễn phí'
+                            : `+${option.price.toLocaleString('vi-VN')}đ`}
                         </p>
                       </label>
                     );
@@ -301,12 +400,16 @@ export default function CartPage() {
 
               {/* Coupon Code */}
               <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm p-6">
-                <h3 className="mb-3 font-bold text-neutral-900">Mã khuyến mãi</h3>
+                <h3 className="mb-3 font-bold text-neutral-900">
+                  Mã khuyến mãi
+                </h3>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={couponCode}
-                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                    onChange={(e) =>
+                      setCouponCode(e.target.value.toUpperCase())
+                    }
                     placeholder="Nhập mã..."
                     className="flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm transition focus:border-green-600 focus:outline-none"
                   />
@@ -321,7 +424,11 @@ export default function CartPage() {
 
               {/* Security Badge */}
               <div className="rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 p-4 text-center">
-                <svg className="h-6 w-6 mx-auto text-blue-600 mb-2" fill="currentColor" viewBox="0 0 24 24">
+                <svg
+                  className="h-6 w-6 mx-auto text-blue-600 mb-2"
+                  fill="currentColor"
+                  viewBox="0 0 24 24"
+                >
                   <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" />
                 </svg>
                 <p className="text-xs font-semibold text-neutral-700">

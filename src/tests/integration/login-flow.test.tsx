@@ -5,13 +5,17 @@ const mockRouter = { replace: vi.fn(), refresh: vi.fn() };
 
 vi.mock('next/navigation', () => ({
   useRouter: () => mockRouter,
-  useSearchParams: () => ({ get: (_key: string) => null }),
+  useSearchParams: () => ({ get: (_: string) => null }),
 }));
 
 vi.mock('next/link', () => ({
-  default: ({ children, href }: { children: React.ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
-  ),
+  default: ({
+    children,
+    href,
+  }: {
+    children: React.ReactNode;
+    href: string;
+  }) => <a href={href}>{children}</a>,
 }));
 
 vi.mock('@/components/auth/AuthSplitLayout', () => ({
@@ -31,7 +35,9 @@ describe('Login Flow', () => {
     render(<LoginForm />);
     expect(screen.getByPlaceholderText('Nhập email')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Nhập mật khẩu')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Đăng Nhập Ngay/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Đăng Nhập Ngay/i })
+    ).toBeInTheDocument();
   });
 
   it('shows validation error when submitting empty email', async () => {

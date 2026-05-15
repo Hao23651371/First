@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getAuthenticatedUserFromRequest } from '@/lib/auth';
@@ -14,16 +15,24 @@ export async function GET(request: Request) {
       return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
     }
 
-    const totalOrdersRow = await db.query<any[]>('SELECT COUNT(*) AS totalOrders FROM orders');
+    const totalOrdersRow = await db.query<any[]>(
+      'SELECT COUNT(*) AS totalOrders FROM orders'
+    );
     const totalOrders = Number(totalOrdersRow[0]?.totalOrders ?? 0);
 
-    const completedRow = await db.query<any[]>("SELECT COUNT(*) AS completedOrders FROM orders WHERE orderStatus = 'completed'");
+    const completedRow = await db.query<any[]>(
+      "SELECT COUNT(*) AS completedOrders FROM orders WHERE orderStatus = 'completed'"
+    );
     const completedOrders = Number(completedRow[0]?.completedOrders ?? 0);
 
-    const processingRow = await db.query<any[]>("SELECT COUNT(*) AS processingOrders FROM orders WHERE orderStatus IN ('pending','confirmed','shipping')");
+    const processingRow = await db.query<any[]>(
+      "SELECT COUNT(*) AS processingOrders FROM orders WHERE orderStatus IN ('pending','confirmed','shipping')"
+    );
     const processingOrders = Number(processingRow[0]?.processingOrders ?? 0);
 
-    const revenueRow = await db.query<any[]>("SELECT COALESCE(SUM(totalAmount),0) AS totalRevenue FROM orders WHERE orderStatus = 'completed'");
+    const revenueRow = await db.query<any[]>(
+      "SELECT COALESCE(SUM(totalAmount),0) AS totalRevenue FROM orders WHERE orderStatus = 'completed'"
+    );
     const totalRevenue = Number(revenueRow[0]?.totalRevenue ?? 0);
 
     const customerSummaries = await db.query<any[]>(`
@@ -50,9 +59,20 @@ export async function GET(request: Request) {
       ORDER BY latest.latestOrderDate DESC
     `);
 
-    return NextResponse.json({ data: { totalOrders, completedOrders, processingOrders, totalRevenue, customerSummaries } });
+    return NextResponse.json({
+      data: {
+        totalOrders,
+        completedOrders,
+        processingOrders,
+        totalRevenue,
+        customerSummaries,
+      },
+    });
   } catch (error) {
     console.error('Error fetching admin orders:', error);
-    return NextResponse.json({ message: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { message: 'Internal server error' },
+      { status: 500 }
+    );
   }
 }

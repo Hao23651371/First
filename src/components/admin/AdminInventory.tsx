@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -16,7 +17,14 @@ const inventoryMetrics = [
     trend: 'Trong kho',
     statusClass: 'text-blue-600 bg-blue-50',
     icon: (
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
         <path d="M4 6h16" />
         <path d="M6 10h12" />
         <path d="M8 14h8" />
@@ -30,7 +38,14 @@ const inventoryMetrics = [
     trend: 'Cần nhập ngay',
     statusClass: 'text-rose-600 bg-rose-50',
     icon: (
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
         <path d="m12 3 9 16H3z" />
         <path d="M12 9v4" />
         <circle cx="12" cy="17" r="1" fill="currentColor" stroke="none" />
@@ -43,7 +58,14 @@ const inventoryMetrics = [
     trend: 'Cần tái lập kế',
     statusClass: 'text-gray-600 bg-gray-50',
     icon: (
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
         <circle cx="12" cy="12" r="10" />
         <path d="M6 12h12" />
       </svg>
@@ -120,7 +142,9 @@ interface EditingProduct extends Product {
 export function AdminInventory() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [products, setProducts] = useState<EditingProduct[]>([]);
-  const [displayedProducts, setDisplayedProducts] = useState<EditingProduct[]>([]);
+  const [displayedProducts, setDisplayedProducts] = useState<EditingProduct[]>(
+    []
+  );
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editFormData, setEditFormData] = useState<EditingProduct | null>(null);
@@ -129,12 +153,20 @@ export function AdminInventory() {
     lowStock: 0,
     outOfStock: 0,
   });
-  const [toast, setToast] = useState<{ show: boolean; type: 'success' | 'error' | 'info'; message: string }>({
+  const [toast, setToast] = useState<{
+    show: boolean;
+    type: 'success' | 'error' | 'info';
+    message: string;
+  }>({
     show: false,
     type: 'info',
     message: '',
   });
-  const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; productId?: string; productName?: string }>({ open: false });
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    productId?: string;
+    productName?: string;
+  }>({ open: false });
   const [editUploadMode, setEditUploadMode] = useState<'url' | 'file'>('url');
   const [editIsUploading, setEditIsUploading] = useState(false);
   const [editUploadError, setEditUploadError] = useState('');
@@ -145,7 +177,9 @@ export function AdminInventory() {
 
   const calculateMetrics = (productList: Product[]) => {
     const total = productList.length;
-    const lowStock = productList.filter((p) => p.stock > 0 && p.stock <= 20).length;
+    const lowStock = productList.filter(
+      (p) => p.stock > 0 && p.stock <= 20
+    ).length;
     const outOfStock = productList.filter((p) => p.stock === 0).length;
     setMetrics({ total, lowStock, outOfStock });
   };
@@ -283,7 +317,9 @@ export function AdminInventory() {
       }
       handleEditChange('imageUrl', data.secure_url);
     } catch (error) {
-      setEditUploadError(error instanceof Error ? error.message : 'Không thể upload ảnh');
+      setEditUploadError(
+        error instanceof Error ? error.message : 'Không thể upload ảnh'
+      );
     } finally {
       setEditIsUploading(false);
     }
@@ -323,7 +359,8 @@ export function AdminInventory() {
       setEditFormData(null);
       fetchProducts();
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : 'Không thể cập nhật sản phẩm';
+      const errorMsg =
+        error instanceof Error ? error.message : 'Không thể cập nhật sản phẩm';
       showToast(errorMsg, 'error');
       console.error('Error updating product:', error);
     }
@@ -354,7 +391,8 @@ export function AdminInventory() {
       setConfirmDialog({ open: false });
       fetchProducts();
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : 'Không thể xóa sản phẩm';
+      const errorMsg =
+        error instanceof Error ? error.message : 'Không thể xóa sản phẩm';
       showToast(errorMsg, 'error');
       setConfirmDialog({ open: false });
       console.error('Error deleting product:', error);
@@ -367,7 +405,10 @@ export function AdminInventory() {
     return 'Còn hàng';
   };
 
-  function showToast(message: string, type: 'success' | 'error' | 'info' = 'info') {
+  function showToast(
+    message: string,
+    type: 'success' | 'error' | 'info' = 'info'
+  ) {
     setToast({ show: true, type, message });
     window.setTimeout(() => setToast((t) => ({ ...t, show: false })), 3500);
   }
@@ -384,8 +425,12 @@ export function AdminInventory() {
       <section className="mb-3 rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold text-[#123f36]">Quản lý Kho hàng</h1>
-            <p className="text-sm text-[#63837b]">Quản lý mục tồn kho và cập nhật giá các danh mục.</p>
+            <h1 className="text-xl font-bold text-[#123f36]">
+              Quản lý Kho hàng
+            </h1>
+            <p className="text-sm text-[#63837b]">
+              Quản lý mục tồn kho và cập nhật giá các danh mục.
+            </p>
           </div>
           <button
             type="button"
@@ -405,13 +450,24 @@ export function AdminInventory() {
           else if (idx === 2) displayValue = metrics.outOfStock.toString();
 
           return (
-            <article key={card.title} className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
+            <article
+              key={card.title}
+              className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]"
+            >
               <div className="mb-3 flex items-center justify-between">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#ecf6f4] text-[#2d6b60]">{card.icon}</span>
-                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${card.statusClass}`}>{card.trend}</span>
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#ecf6f4] text-[#2d6b60]">
+                  {card.icon}
+                </span>
+                <span
+                  className={`rounded-full px-2 py-1 text-xs font-semibold ${card.statusClass}`}
+                >
+                  {card.trend}
+                </span>
               </div>
               <p className="text-sm text-[#5e7e76]">{card.title}</p>
-              <p className="mt-1 text-xl font-bold text-[#123f36]">{displayValue}</p>
+              <p className="mt-1 text-xl font-bold text-[#123f36]">
+                {displayValue}
+              </p>
             </article>
           );
         })}
@@ -419,7 +475,9 @@ export function AdminInventory() {
 
       <section className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-[#1f6053]">Đơn vị tồn kho</h2>
+          <h2 className="text-base font-semibold text-[#1f6053]">
+            Đơn vị tồn kho
+          </h2>
           <div className="flex gap-2">
             <input
               type="text"
@@ -427,7 +485,8 @@ export function AdminInventory() {
               value={searchInput}
               onChange={(e) => {
                 setSearchInput(e.target.value);
-                if (e.target.value.trim() === '') setDisplayedProducts(products);
+                if (e.target.value.trim() === '')
+                  setDisplayedProducts(products);
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
@@ -462,32 +521,54 @@ export function AdminInventory() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">
+                  <td
+                    colSpan={6}
+                    className="px-4 py-8 text-center text-sm text-gray-500"
+                  >
                     Đang tải...
                   </td>
                 </tr>
               ) : displayedProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">
+                  <td
+                    colSpan={6}
+                    className="px-4 py-8 text-center text-sm text-gray-500"
+                  >
                     Không có sản phẩm
                   </td>
                 </tr>
               ) : (
                 displayedProducts.map((product) => (
-                  <tr key={product.productId} className="border-b border-[#edf6f3]">
-                    <td className="px-2 py-3 font-semibold text-[#1f6658]">{product.productId}</td>
+                  <tr
+                    key={product.productId}
+                    className="border-b border-[#edf6f3]"
+                  >
+                    <td className="px-2 py-3 font-semibold text-[#1f6658]">
+                      {product.productId}
+                    </td>
                     <td className="px-2 py-3">{product.productName}</td>
                     <td className="px-2 py-3">
                       <div className="flex items-center gap-2">
                         <div className="h-1.5 w-20 overflow-hidden rounded-full bg-gray-200">
-                          <div className="h-full bg-emerald-500" style={{ width: `${Math.min((product.stock / 100) * 100, 100)}%` }} />
+                          <div
+                            className="h-full bg-emerald-500"
+                            style={{
+                              width: `${Math.min((product.stock / 100) * 100, 100)}%`,
+                            }}
+                          />
                         </div>
-                        <span className="text-xs font-semibold">{product.stock}</span>
+                        <span className="text-xs font-semibold">
+                          {product.stock}
+                        </span>
                       </div>
                     </td>
-                    <td className="px-2 py-3 font-semibold">{(product.price || 0).toLocaleString('vi-VN')}đ</td>
+                    <td className="px-2 py-3 font-semibold">
+                      {(product.price || 0).toLocaleString('vi-VN')}đ
+                    </td>
                     <td className="px-2 py-3">
-                      <span className={`rounded-full px-2 py-1 text-xs font-semibold ${getInventoryStatusColor(getProductStatus(product.stock))}`}>
+                      <span
+                        className={`rounded-full px-2 py-1 text-xs font-semibold ${getInventoryStatusColor(getProductStatus(product.stock))}`}
+                      >
                         {getProductStatus(product.stock)}
                       </span>
                     </td>
@@ -502,7 +583,12 @@ export function AdminInventory() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDeleteProduct(product.productId, product.productName)}
+                        onClick={() =>
+                          handleDeleteProduct(
+                            product.productId,
+                            product.productName
+                          )
+                        }
                         className="ml-2 text-rose-600 hover:text-rose-700"
                         title="Xóa sản phẩm"
                       >
@@ -529,24 +615,34 @@ export function AdminInventory() {
             onClick={(e) => e.stopPropagation()}
             className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-black/5"
           >
-            <h2 className="mb-4 text-xl font-bold text-[#123f36]">Sửa Sản Phẩm</h2>
+            <h2 className="mb-4 text-xl font-bold text-[#123f36]">
+              Sửa Sản Phẩm
+            </h2>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700">Tên sản phẩm</label>
+                <label className="block text-sm font-medium text-gray-700">
+                  Tên sản phẩm
+                </label>
                 <input
                   type="text"
                   value={editFormData.productName}
-                  onChange={(e) => handleEditChange('productName', e.target.value)}
+                  onChange={(e) =>
+                    handleEditChange('productName', e.target.value)
+                  }
                   className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#2a8f76]"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700">Mô tả</label>
+                <label className="block text-sm font-medium text-gray-700">
+                  Mô tả
+                </label>
                 <textarea
                   value={editFormData.description || ''}
-                  onChange={(e) => handleEditChange('description', e.target.value)}
+                  onChange={(e) =>
+                    handleEditChange('description', e.target.value)
+                  }
                   className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#2a8f76]"
                   rows={3}
                 />
@@ -554,21 +650,29 @@ export function AdminInventory() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Giá bán (VNĐ)</label>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Giá bán (VNĐ)
+                  </label>
                   <input
                     type="number"
                     value={editFormData.price}
-                    onChange={(e) => handleEditChange('price', parseInt(e.target.value))}
+                    onChange={(e) =>
+                      handleEditChange('price', parseInt(e.target.value))
+                    }
                     className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#2a8f76]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Số lượng tồn</label>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Số lượng tồn
+                  </label>
                   <input
                     type="number"
                     value={editFormData.stock}
-                    onChange={(e) => handleEditChange('stock', parseInt(e.target.value))}
+                    onChange={(e) =>
+                      handleEditChange('stock', parseInt(e.target.value))
+                    }
                     className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#2a8f76]"
                   />
                 </div>
@@ -576,7 +680,9 @@ export function AdminInventory() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Xuất xứ</label>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Xuất xứ
+                  </label>
                   <input
                     type="text"
                     value={editFormData.origin || ''}
@@ -586,7 +692,9 @@ export function AdminInventory() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Trọng lượng</label>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Trọng lượng
+                  </label>
                   <input
                     type="text"
                     value={editFormData.weight || ''}
@@ -597,18 +705,26 @@ export function AdminInventory() {
               </div>
 
               <div className="rounded-xl border border-gray-200 p-3">
-                <label className="mb-2 block text-sm font-medium text-gray-700">Hình ảnh sản phẩm</label>
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Hình ảnh sản phẩm
+                </label>
                 <div className="mb-2 flex gap-2">
                   <button
                     type="button"
-                    onClick={() => { setEditUploadMode('url'); setEditUploadError(''); }}
+                    onClick={() => {
+                      setEditUploadMode('url');
+                      setEditUploadError('');
+                    }}
                     className={`rounded-lg px-3 py-1 text-xs font-semibold ${editUploadMode === 'url' ? 'bg-[#2a8f76] text-white' : 'bg-[#edf6f3] text-[#2a8f76]'}`}
                   >
                     Dán URL ảnh
                   </button>
                   <button
                     type="button"
-                    onClick={() => { setEditUploadMode('file'); setEditUploadError(''); }}
+                    onClick={() => {
+                      setEditUploadMode('file');
+                      setEditUploadError('');
+                    }}
                     className={`rounded-lg px-3 py-1 text-xs font-semibold ${editUploadMode === 'file' ? 'bg-[#2a8f76] text-white' : 'bg-[#edf6f3] text-[#2a8f76]'}`}
                   >
                     Upload từ máy tính
@@ -619,7 +735,9 @@ export function AdminInventory() {
                   <input
                     type="text"
                     value={editFormData.imageUrl || ''}
-                    onChange={(e) => handleEditChange('imageUrl', e.target.value)}
+                    onChange={(e) =>
+                      handleEditChange('imageUrl', e.target.value)
+                    }
                     placeholder="https://example.com/image.jpg"
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#2a8f76]"
                   />
@@ -635,17 +753,23 @@ export function AdminInventory() {
                       className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
                     />
                     {editIsUploading && (
-                      <p className="text-xs font-semibold text-[#2a8f76]">Đang upload ảnh lên Cloudinary...</p>
+                      <p className="text-xs font-semibold text-[#2a8f76]">
+                        Đang upload ảnh lên Cloudinary...
+                      </p>
                     )}
                     {editUploadError && (
-                      <p className="text-xs font-semibold text-rose-600">{editUploadError}</p>
+                      <p className="text-xs font-semibold text-rose-600">
+                        {editUploadError}
+                      </p>
                     )}
                   </div>
                 )}
 
                 {editFormData.imageUrl ? (
                   <div className="mt-2 overflow-hidden rounded-lg border border-gray-200">
-                    <p className="px-2 pt-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Xem trước</p>
+                    <p className="px-2 pt-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Xem trước
+                    </p>
                     <img
                       src={editFormData.imageUrl}
                       alt="Preview ảnh sản phẩm"
@@ -657,7 +781,9 @@ export function AdminInventory() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Trạng thái</label>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Trạng thái
+                  </label>
                   <select
                     value={editFormData.status}
                     onChange={(e) => handleEditChange('status', e.target.value)}
@@ -671,11 +797,18 @@ export function AdminInventory() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Giảm giá (%)</label>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Giảm giá (%)
+                  </label>
                   <input
                     type="number"
                     value={editFormData.discountPercent || 0}
-                    onChange={(e) => handleEditChange('discountPercent', parseInt(e.target.value))}
+                    onChange={(e) =>
+                      handleEditChange(
+                        'discountPercent',
+                        parseInt(e.target.value)
+                      )
+                    }
                     disabled={editFormData.status !== 'Sale'}
                     className={`mt-1 w-full rounded-lg border px-3 py-2 outline-none ${
                       editFormData.status === 'Sale'
@@ -709,16 +842,33 @@ export function AdminInventory() {
       {/* Toast */}
       {toast.show && (
         <div className="fixed left-1/2 top-6 z-50 -translate-x-1/2">
-          <div className={`max-w-lg rounded-lg px-4 py-3 shadow-lg ring-1 ring-black/5 ${toast.type === 'success' ? 'bg-emerald-50 text-emerald-800' : toast.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-sky-50 text-sky-800'}`}>
+          <div
+            className={`max-w-lg rounded-lg px-4 py-3 shadow-lg ring-1 ring-black/5 ${toast.type === 'success' ? 'bg-emerald-50 text-emerald-800' : toast.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-sky-50 text-sky-800'}`}
+          >
             <div className="flex items-start gap-3">
               <div className="mt-0.5 text-xl">
-                {toast.type === 'success' ? '✅' : toast.type === 'error' ? '⚠️' : 'ℹ️'}
+                {toast.type === 'success'
+                  ? '✅'
+                  : toast.type === 'error'
+                    ? '⚠️'
+                    : 'ℹ️'}
               </div>
               <div className="flex-1">
-                <div className="font-semibold">{toast.type === 'success' ? 'Thành công' : toast.type === 'error' ? 'Lỗi' : 'Thông tin'}</div>
+                <div className="font-semibold">
+                  {toast.type === 'success'
+                    ? 'Thành công'
+                    : toast.type === 'error'
+                      ? 'Lỗi'
+                      : 'Thông tin'}
+                </div>
                 <div className="mt-1 text-sm">{toast.message}</div>
               </div>
-              <button onClick={() => setToast((t) => ({ ...t, show: false }))} className="ml-3 text-sm font-semibold text-neutral-600">Đóng</button>
+              <button
+                onClick={() => setToast((t) => ({ ...t, show: false }))}
+                className="ml-3 text-sm font-semibold text-neutral-600"
+              >
+                Đóng
+              </button>
             </div>
           </div>
         </div>
@@ -730,9 +880,14 @@ export function AdminInventory() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4"
           onClick={() => setConfirmDialog({ open: false })}
         >
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl ring-1 ring-black/5">
-            <h3 className="text-lg font-semibold text-[#123f36]">Xác nhận xóa</h3>
-            <p className="mt-3 text-sm text-[#37584f]">Bạn có chắc muốn xóa sản phẩm "{confirmDialog.productName}" không?</p>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl ring-1 ring-black/5"
+          >
+            <h3 className="text-lg font-semibold text-[#123f36]">
+              Xác nhận xóa
+            </h3>
+            <p className="mt-3 text-sm text-[#37584f]">{`Bạn có chắc muốn xóa sản phẩm "${confirmDialog.productName}" không?`}</p>
             <div className="mt-6 flex justify-end gap-3">
               <button
                 onClick={() => setConfirmDialog({ open: false })}

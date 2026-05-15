@@ -1,8 +1,9 @@
-"use client";
+ 
+'use client';
 
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { AdminLogoutButton } from './AdminLogoutButton';
 
@@ -11,7 +12,13 @@ const menuItems = [
     href: '/admin',
     label: 'Tổng quan',
     icon: (
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
         <rect x="3" y="3" width="7" height="7" rx="1.5" />
         <rect x="14" y="3" width="7" height="7" rx="1.5" />
         <rect x="3" y="14" width="7" height="7" rx="1.5" />
@@ -23,7 +30,13 @@ const menuItems = [
     href: '/admin/orders',
     label: 'Đơn hàng',
     icon: (
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
         <path d="M6 6h15l-2 9H8L6 6Z" />
         <path d="M6 6V4h2" />
         <circle cx="9" cy="20" r="1" />
@@ -35,7 +48,13 @@ const menuItems = [
     href: '/admin/inventory',
     label: 'Kho hàng',
     icon: (
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
         <path d="M4 7 12 3l8 4v10l-8 4-8-4V7Z" />
         <path d="M12 3v18" />
         <path d="M4 7l8 4 8-4" />
@@ -46,7 +65,13 @@ const menuItems = [
     href: '/admin/customers',
     label: 'Khách hàng',
     icon: (
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
         <path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" />
         <circle cx="12" cy="7" r="4" />
       </svg>
@@ -56,7 +81,13 @@ const menuItems = [
     href: '/admin/reports',
     label: 'Báo cáo',
     icon: (
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
         <rect x="3" y="4" width="18" height="16" rx="2" />
         <path d="M7 16V10" />
         <path d="M12 16V8" />
@@ -70,20 +101,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { isAuthenticated, isLoading } = useAuth();
-  const [isReady, setIsReady] = useState(false);
-
   useEffect(() => {
-    if (isLoading) return;
-
-    if (!isAuthenticated) {
+    if (!isLoading && !isAuthenticated) {
       router.push('/login');
-      return;
     }
-
-    setIsReady(true);
   }, [isAuthenticated, isLoading, router]);
 
-  if (isLoading || !isReady) {
+  if (isLoading || !isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#e9f5f3]">
         <div className="text-center">
@@ -107,7 +131,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <aside className="border-b border-[#d1e8e3] bg-[#eef8f6] p-4 lg:border-b-0 lg:border-r">
             <div className="mb-8">
               <p className="text-2xl font-black text-[#1f775f]">FruitAdmin</p>
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#4f7f74]">Quản lý cửa hàng</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#4f7f74]">
+                Quản lý cửa hàng
+              </p>
             </div>
 
             <nav className="space-y-1">
@@ -141,7 +167,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
           <main className="space-y-5 overflow-y-auto p-4 md:p-6">
             <section className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
-              <div className="flex-1">{/* Header content will be placed by child */}</div>
+              <div className="flex-1">
+                {/* Header content will be placed by child */}
+              </div>
               <AdminLogoutButton />
             </section>
 

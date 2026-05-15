@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from 'next/link';
 import db from '@/lib/db';
 import { formatCurrency } from '@/utils/formatCurrency';
@@ -5,16 +6,24 @@ import OrderConfirmButton from './OrderConfirmButton';
 
 export default async function AdminOrders() {
   // server-side aggregate queries
-  const totals = await db.query<any[]>('SELECT COUNT(*) AS totalOrders FROM orders');
+  const totals = await db.query<any[]>(
+    'SELECT COUNT(*) AS totalOrders FROM orders'
+  );
   const totalOrders = Number(totals[0]?.totalOrders ?? 0);
 
-  const confirmedRow = await db.query<any[]>("SELECT COUNT(*) AS confirmedOrders FROM orders WHERE orderStatus = 'confirmed'");
+  const confirmedRow = await db.query<any[]>(
+    "SELECT COUNT(*) AS confirmedOrders FROM orders WHERE orderStatus = 'confirmed'"
+  );
   const confirmedOrders = Number(confirmedRow[0]?.confirmedOrders ?? 0);
 
-  const pendingRow = await db.query<any[]>("SELECT COUNT(*) AS pendingOrders FROM orders WHERE orderStatus = 'pending'");
+  const pendingRow = await db.query<any[]>(
+    "SELECT COUNT(*) AS pendingOrders FROM orders WHERE orderStatus = 'pending'"
+  );
   const pendingOrders = Number(pendingRow[0]?.pendingOrders ?? 0);
 
-  const revenueRow = await db.query<any[]>("SELECT COALESCE(SUM(totalAmount),0) AS totalRevenue FROM orders WHERE orderStatus = 'completed'");
+  const revenueRow = await db.query<any[]>(
+    "SELECT COALESCE(SUM(totalAmount),0) AS totalRevenue FROM orders WHERE orderStatus = 'completed'"
+  );
   const totalRevenue = Number(revenueRow[0]?.totalRevenue ?? 0);
 
   // Fetch orders list (not customer summary)
@@ -36,22 +45,36 @@ export default async function AdminOrders() {
   `);
 
   const pageSize = ordersList.length;
-  const successRate = totalOrders === 0 ? 0 : Math.round((confirmedOrders / totalOrders) * 100);
-  
+  const successRate =
+    totalOrders === 0 ? 0 : Math.round((confirmedOrders / totalOrders) * 100);
+
   const processedOrdersList = ordersList.map((order) => ({
     id: order.id,
     code: order.code,
     customer: order.fullName,
     phone: order.phone,
-    date: order.orderDate ? new Date(order.orderDate).toLocaleDateString('vi-VN') : '-',
+    date: order.orderDate
+      ? new Date(order.orderDate).toLocaleDateString('vi-VN')
+      : '-',
     amount: formatCurrency(order.totalAmount),
-    status: order.orderStatus === 'completed' ? 'Đã Hoàn Thành' : 
-            order.orderStatus === 'confirmed' ? 'Đã Xác Nhận' : 
-            order.orderStatus === 'shipping' ? 'Đang Giao' : 
-            order.orderStatus === 'pending' ? 'Chờ Xác Nhận' : order.orderStatus,
-    delivery: order.orderStatus === 'completed' ? 'Đã Giao' : 
-              order.orderStatus === 'shipping' ? 'Đang Giao' : 
-              order.orderStatus === 'pending' ? 'Chờ Giao' : 'Chờ Giao',
+    status:
+      order.orderStatus === 'completed'
+        ? 'Đã Hoàn Thành'
+        : order.orderStatus === 'confirmed'
+          ? 'Đã Xác Nhận'
+          : order.orderStatus === 'shipping'
+            ? 'Đang Giao'
+            : order.orderStatus === 'pending'
+              ? 'Chờ Xác Nhận'
+              : order.orderStatus,
+    delivery:
+      order.orderStatus === 'completed'
+        ? 'Đã Giao'
+        : order.orderStatus === 'shipping'
+          ? 'Đang Giao'
+          : order.orderStatus === 'pending'
+            ? 'Chờ Giao'
+            : 'Chờ Giao',
     orderStatus: order.orderStatus,
   }));
 
@@ -62,7 +85,14 @@ export default async function AdminOrders() {
       trend: `tất cả đơn hàng`,
       statusClass: 'text-blue-600 bg-blue-50',
       icon: (
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          className="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
           <path d="M4 6h16" />
           <path d="M6 10h12" />
           <path d="M8 14h8" />
@@ -76,7 +106,14 @@ export default async function AdminOrders() {
       trend: `${pendingOrders} đơn cần xác nhận`,
       statusClass: 'text-amber-600 bg-amber-50',
       icon: (
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          className="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
           <circle cx="12" cy="12" r="10" />
           <path d="M12 6v6l4 2" />
         </svg>
@@ -88,7 +125,14 @@ export default async function AdminOrders() {
       trend: `${successRate}% đơn đã xác nhận`,
       statusClass: 'text-emerald-600 bg-emerald-50',
       icon: (
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          className="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
           <path d="M20 6L9 17l-5-5" />
         </svg>
       ),
@@ -99,7 +143,14 @@ export default async function AdminOrders() {
       trend: `từ các đơn hoàn thành`,
       statusClass: 'text-emerald-600 bg-emerald-50',
       icon: (
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          className="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
           <path d="M12 3v18" />
           <path d="M17 8H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H7" />
         </svg>
@@ -127,10 +178,17 @@ export default async function AdminOrders() {
       <section className="mb-3 rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold text-[#123f36]">Quản lý Đơn hàng</h1>
-            <p className="text-sm text-[#63837b]">Theo dõi và quản lý tất cả các đơn hàng trong hệ thống.</p>
+            <h1 className="text-xl font-bold text-[#123f36]">
+              Quản lý Đơn hàng
+            </h1>
+            <p className="text-sm text-[#63837b]">
+              Theo dõi và quản lý tất cả các đơn hàng trong hệ thống.
+            </p>
           </div>
-          <button type="button" className="rounded-xl bg-[#2a8f76] px-4 py-2 text-sm font-semibold text-white hover:bg-[#227861]">
+          <button
+            type="button"
+            className="rounded-xl bg-[#2a8f76] px-4 py-2 text-sm font-semibold text-white hover:bg-[#227861]"
+          >
             + Tạo đơn hàng mới
           </button>
         </div>
@@ -138,23 +196,43 @@ export default async function AdminOrders() {
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {ordersMetrics.map((card) => (
-          <article key={card.title} className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
+          <article
+            key={card.title}
+            className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]"
+          >
             <div className="mb-3 flex items-center justify-between">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#ecf6f4] text-[#2d6b60]">{card.icon}</span>
-              <span className={`rounded-full px-2 py-1 text-xs font-semibold ${card.statusClass}`}>{card.trend}</span>
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#ecf6f4] text-[#2d6b60]">
+                {card.icon}
+              </span>
+              <span
+                className={`rounded-full px-2 py-1 text-xs font-semibold ${card.statusClass}`}
+              >
+                {card.trend}
+              </span>
             </div>
             <p className="text-sm text-[#5e7e76]">{card.title}</p>
-            <p className="mt-1 text-xl font-bold text-[#123f36]">{card.value}</p>
+            <p className="mt-1 text-xl font-bold text-[#123f36]">
+              {card.value}
+            </p>
           </article>
         ))}
       </section>
 
       <section className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-[#1f6053]">Danh sách đơn hàng</h2>
+          <h2 className="text-base font-semibold text-[#1f6053]">
+            Danh sách đơn hàng
+          </h2>
           <div className="flex gap-2">
-            <input type="text" placeholder="Tìm mã đơn hàng..." className="rounded-lg border border-[#d7ebe6] px-3 py-1.5 text-sm" />
-            <button type="button" className="rounded-lg border border-[#d7ebe6] px-3 py-1.5 text-sm text-[#3a665d]">
+            <input
+              type="text"
+              placeholder="Tìm mã đơn hàng..."
+              className="rounded-lg border border-[#d7ebe6] px-3 py-1.5 text-sm"
+            />
+            <button
+              type="button"
+              className="rounded-lg border border-[#d7ebe6] px-3 py-1.5 text-sm text-[#3a665d]"
+            >
               Lọc
             </button>
           </div>
@@ -177,19 +255,32 @@ export default async function AdminOrders() {
             <tbody>
               {processedOrdersList.map((order) => (
                 <tr key={order.id} className="border-b border-[#edf6f3]">
-                  <td className="px-2 py-3 font-semibold text-[#1f6658]">{order.code}</td>
+                  <td className="px-2 py-3 font-semibold text-[#1f6658]">
+                    {order.code}
+                  </td>
                   <td className="px-2 py-3">{order.customer}</td>
                   <td className="px-2 py-3 text-xs">{order.phone}</td>
                   <td className="px-2 py-3">{order.date}</td>
                   <td className="px-2 py-3 font-semibold">{order.amount}</td>
                   <td className="px-2 py-3">
-                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ${getStatusColor(order.status)}`}>{order.status}</span>
+                    <span
+                      className={`rounded-full px-2 py-1 text-xs font-semibold ${getStatusColor(order.status)}`}
+                    >
+                      {order.status}
+                    </span>
                   </td>
                   <td className="px-2 py-3">
-                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ${getDeliveryColor(order.delivery)}`}>{order.delivery}</span>
+                    <span
+                      className={`rounded-full px-2 py-1 text-xs font-semibold ${getDeliveryColor(order.delivery)}`}
+                    >
+                      {order.delivery}
+                    </span>
                   </td>
                   <td className="px-2 py-3 text-center">
-                    <OrderConfirmButton orderId={order.code} currentStatus={order.orderStatus} />
+                    <OrderConfirmButton
+                      orderId={order.code}
+                      currentStatus={order.orderStatus}
+                    />
                   </td>
                 </tr>
               ))}
@@ -199,16 +290,26 @@ export default async function AdminOrders() {
 
         <div className="mt-4 flex items-center justify-between border-t border-[#e2f1ed] pt-4 text-sm text-[#7f9d95]">
           <span>
-            Hiển thị 1 - {Math.min(pageSize, processedOrdersList.length)} trong số {pageSize} đơn hàng
+            Hiển thị 1 - {Math.min(pageSize, processedOrdersList.length)} trong
+            số {pageSize} đơn hàng
           </span>
           <div className="flex gap-1">
-            <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
+            <button
+              type="button"
+              className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]"
+            >
               ←
             </button>
-            <button type="button" className="rounded bg-[#1f775f] px-2 py-1 text-white">
+            <button
+              type="button"
+              className="rounded bg-[#1f775f] px-2 py-1 text-white"
+            >
               1
             </button>
-            <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
+            <button
+              type="button"
+              className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]"
+            >
               →
             </button>
           </div>

@@ -1,4 +1,5 @@
-"use client";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+'use client';
 
 import { useEffect, useState } from 'react';
 import { ActionDropdown } from '../ui/ActionDropdown';
@@ -53,7 +54,8 @@ export function AdminCustomers() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<any | null>(null);
-  const [customerToDelete, setCustomerToDelete] = useState<CustomerSummary | null>(null);
+  const [customerToDelete, setCustomerToDelete] =
+    useState<CustomerSummary | null>(null);
   const [customersList, setCustomersList] = useState<CustomerSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -135,7 +137,9 @@ export function AdminCustomers() {
       }
     }
     load();
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -210,7 +214,8 @@ export function AdminCustomers() {
       setFieldErrors({});
       await loadCustomers();
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Không thể thêm khách hàng.';
+      const message =
+        error instanceof Error ? error.message : 'Không thể thêm khách hàng.';
       setSubmitError(message);
     } finally {
       setIsSubmitting(false);
@@ -226,7 +231,8 @@ export function AdminCustomers() {
   };
 
   const handleDeleteCustomer = async (customerId: string) => {
-    const targetCustomer = customersList.find((customer) => customer.id === customerId) ?? null;
+    const targetCustomer =
+      customersList.find((customer) => customer.id === customerId) ?? null;
     if (!targetCustomer) {
       return;
     }
@@ -243,9 +249,12 @@ export function AdminCustomers() {
     }
 
     try {
-      const response = await fetch(`/api/admin/customers/${encodeURIComponent(customerToDelete.id)}`, {
-        method: 'DELETE',
-      });
+      const response = await fetch(
+        `/api/admin/customers/${encodeURIComponent(customerToDelete.id)}`,
+        {
+          method: 'DELETE',
+        }
+      );
 
       const data = await response.json();
 
@@ -269,7 +278,10 @@ export function AdminCustomers() {
     setCustomerToDelete(null);
   };
 
-  const updateCreateValue = (field: keyof CustomerCreateValues, value: string) => {
+  const updateCreateValue = (
+    field: keyof CustomerCreateValues,
+    value: string
+  ) => {
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
     setCreateValues((current) => ({ ...current, [field]: value }));
   };
@@ -289,7 +301,9 @@ export function AdminCustomers() {
             </div>
             <div className="min-w-0">
               <p className="text-base font-bold text-emerald-800">Thành công</p>
-              <p className="mt-1 text-sm leading-6 text-emerald-700">{submitSuccess}</p>
+              <p className="mt-1 text-sm leading-6 text-emerald-700">
+                {submitSuccess}
+              </p>
             </div>
           </div>
         </div>
@@ -302,8 +316,12 @@ export function AdminCustomers() {
               !
             </div>
             <div className="min-w-0">
-              <p className="text-base font-bold text-rose-800">Không thể thực hiện</p>
-              <p className="mt-1 text-sm leading-6 text-rose-700">{submitError}</p>
+              <p className="text-base font-bold text-rose-800">
+                Không thể thực hiện
+              </p>
+              <p className="mt-1 text-sm leading-6 text-rose-700">
+                {submitError}
+              </p>
             </div>
           </div>
         </div>
@@ -317,9 +335,15 @@ export function AdminCustomers() {
                 !
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-xl font-bold text-[#123f36]">Xóa khách hàng</h3>
+                <h3 className="text-xl font-bold text-[#123f36]">
+                  Xóa khách hàng
+                </h3>
                 <p className="mt-2 text-sm leading-6 text-[#5b7770]">
-                  Bạn có chắc chắn muốn xóa khách hàng <span className="font-semibold text-[#1f6658]">{customerToDelete.name || customerToDelete.id}</span> không?
+                  Bạn có chắc chắn muốn xóa khách hàng{' '}
+                  <span className="font-semibold text-[#1f6658]">
+                    {customerToDelete.name || customerToDelete.id}
+                  </span>{' '}
+                  không?
                 </p>
                 <p className="mt-2 text-xs text-[#7f9d95]">
                   Hành động này sẽ ẩn khách hàng khỏi danh sách hiện tại.
@@ -351,8 +375,14 @@ export function AdminCustomers() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mb-5 flex items-center justify-between gap-3">
-              <h3 className="text-xl font-bold text-[#123f36]">Thêm khách hàng mới</h3>
-              <button type="button" onClick={() => setIsAddModalOpen(false)} className="text-2xl text-gray-400 hover:text-gray-600">
+              <h3 className="text-xl font-bold text-[#123f36]">
+                Thêm khách hàng mới
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsAddModalOpen(false)}
+                className="text-2xl text-gray-400 hover:text-gray-600"
+              >
                 ✕
               </button>
             </div>
@@ -365,68 +395,108 @@ export function AdminCustomers() {
               )}
 
               <div>
-                <label className="mb-1 block text-sm font-semibold text-[#123f36]">Tên khách hàng *</label>
+                <label className="mb-1 block text-sm font-semibold text-[#123f36]">
+                  Tên khách hàng *
+                </label>
                 <input
                   type="text"
                   value={createValues.fullName}
-                  onChange={(event) => updateCreateValue('fullName', event.target.value)}
+                  onChange={(event) =>
+                    updateCreateValue('fullName', event.target.value)
+                  }
                   className="w-full rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
                   placeholder="Nhập họ và tên"
                 />
-                {fieldErrors.fullName && <p className="mt-1 text-xs font-medium text-rose-600">* {fieldErrors.fullName}</p>}
+                {fieldErrors.fullName && (
+                  <p className="mt-1 text-xs font-medium text-rose-600">
+                    * {fieldErrors.fullName}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-sm font-semibold text-[#123f36]">Email *</label>
+                  <label className="mb-1 block text-sm font-semibold text-[#123f36]">
+                    Email *
+                  </label>
                   <input
                     type="email"
                     value={createValues.email}
-                    onChange={(event) => updateCreateValue('email', event.target.value)}
+                    onChange={(event) =>
+                      updateCreateValue('email', event.target.value)
+                    }
                     className="w-full rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
                     placeholder="example@freshfruit.com"
                   />
-                  {fieldErrors.email && <p className="mt-1 text-xs font-medium text-rose-600">* {fieldErrors.email}</p>}
+                  {fieldErrors.email && (
+                    <p className="mt-1 text-xs font-medium text-rose-600">
+                      * {fieldErrors.email}
+                    </p>
+                  )}
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-sm font-semibold text-[#123f36]">Số điện thoại *</label>
+                  <label className="mb-1 block text-sm font-semibold text-[#123f36]">
+                    Số điện thoại *
+                  </label>
                   <input
                     type="text"
                     value={createValues.phone}
-                    onChange={(event) => updateCreateValue('phone', event.target.value)}
+                    onChange={(event) =>
+                      updateCreateValue('phone', event.target.value)
+                    }
                     maxLength={10}
                     inputMode="numeric"
                     className="w-full rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
                     placeholder="Nhập số điện thoại"
                   />
-                  {fieldErrors.phone && <p className="mt-1 text-xs font-medium text-rose-600">* {fieldErrors.phone}</p>}
+                  {fieldErrors.phone && (
+                    <p className="mt-1 text-xs font-medium text-rose-600">
+                      * {fieldErrors.phone}
+                    </p>
+                  )}
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-semibold text-[#123f36]">Địa chỉ</label>
+                <label className="mb-1 block text-sm font-semibold text-[#123f36]">
+                  Địa chỉ
+                </label>
                 <input
                   type="text"
                   value={createValues.address}
-                  onChange={(event) => updateCreateValue('address', event.target.value)}
+                  onChange={(event) =>
+                    updateCreateValue('address', event.target.value)
+                  }
                   className="w-full rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
                   placeholder="Nhập địa chỉ"
                 />
-                {fieldErrors.address && <p className="mt-1 text-xs font-medium text-rose-600">* {fieldErrors.address}</p>}
+                {fieldErrors.address && (
+                  <p className="mt-1 text-xs font-medium text-rose-600">
+                    * {fieldErrors.address}
+                  </p>
+                )}
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-semibold text-[#123f36]">Mật khẩu *</label>
+                <label className="mb-1 block text-sm font-semibold text-[#123f36]">
+                  Mật khẩu *
+                </label>
                 <input
                   type="password"
                   value={createValues.password}
-                  onChange={(event) => updateCreateValue('password', event.target.value)}
+                  onChange={(event) =>
+                    updateCreateValue('password', event.target.value)
+                  }
                   autoComplete="new-password"
                   className="w-full rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
                   placeholder="Không khoảng trắng, không ký tự đặc biệt"
                 />
-                {fieldErrors.password && <p className="mt-1 text-xs font-medium text-rose-600">* {fieldErrors.password}</p>}
+                {fieldErrors.password && (
+                  <p className="mt-1 text-xs font-medium text-rose-600">
+                    * {fieldErrors.password}
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -454,10 +524,18 @@ export function AdminCustomers() {
       <section className="mb-3 rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold text-[#123f36]">Quản lý Khách hàng</h1>
-            <p className="text-sm text-[#63837b]">Theo dõi và quản lý thông tin khách hàng và tương tác với họ.</p>
+            <h1 className="text-xl font-bold text-[#123f36]">
+              Quản lý Khách hàng
+            </h1>
+            <p className="text-sm text-[#63837b]">
+              Theo dõi và quản lý thông tin khách hàng và tương tác với họ.
+            </p>
           </div>
-          <button type="button" onClick={openAddCustomerModal} className="rounded-xl bg-[#2a8f76] px-4 py-2 text-sm font-semibold text-white hover:bg-[#227861]">
+          <button
+            type="button"
+            onClick={openAddCustomerModal}
+            className="rounded-xl bg-[#2a8f76] px-4 py-2 text-sm font-semibold text-white hover:bg-[#227861]"
+          >
             + Thêm khách hàng
           </button>
         </div>
@@ -465,9 +543,15 @@ export function AdminCustomers() {
 
       <section className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
         <div className="mb-4 flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-[#1f6053]">Quản lý Khách hàng</h2>
+          <h2 className="text-base font-semibold text-[#1f6053]">
+            Quản lý Khách hàng
+          </h2>
           <div className="flex items-center gap-2">
-            <input type="text" placeholder="Tìm kiếm khách hàng..." className="rounded-lg border border-[#d7ebe6] px-3 py-1.5 text-sm" />
+            <input
+              type="text"
+              placeholder="Tìm kiếm khách hàng..."
+              className="rounded-lg border border-[#d7ebe6] px-3 py-1.5 text-sm"
+            />
             <button
               type="button"
               onClick={handleRefresh}
@@ -498,8 +582,12 @@ export function AdminCustomers() {
             <tbody>
               {customersList.map((customer) => (
                 <tr key={customer.id} className="border-b border-[#edf6f3]">
-                  <td className="px-2 py-3 font-semibold text-[#1f6658]">{customer.id}</td>
-                  <td className="px-2 py-3 font-semibold text-[#1f6658]">{customer.name}</td>
+                  <td className="px-2 py-3 font-semibold text-[#1f6658]">
+                    {customer.id}
+                  </td>
+                  <td className="px-2 py-3 font-semibold text-[#1f6658]">
+                    {customer.name}
+                  </td>
                   <td className="px-2 py-3">{customer.email}</td>
                   <td className="px-2 py-3">{customer.phone || 'N/A'}</td>
                   <td className="px-2 py-3 text-center">
@@ -526,24 +614,45 @@ export function AdminCustomers() {
         </div>
 
         <div className="mt-4 flex items-center justify-between border-t border-[#e2f1ed] pt-4 text-sm text-[#7f9d95]">
-          <span>Hiển thị 1 - {customersList.length} trong số {customersList.length} khách hàng</span>
+          <span>
+            Hiển thị 1 - {customersList.length} trong số {customersList.length}{' '}
+            khách hàng
+          </span>
           <div className="flex gap-1">
-            <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
+            <button
+              type="button"
+              className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]"
+            >
               ←
             </button>
-            <button type="button" className="rounded bg-[#1f775f] px-2 py-1 text-white">
+            <button
+              type="button"
+              className="rounded bg-[#1f775f] px-2 py-1 text-white"
+            >
               1
             </button>
-            <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
+            <button
+              type="button"
+              className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]"
+            >
               2
             </button>
-            <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
+            <button
+              type="button"
+              className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]"
+            >
               3
             </button>
-            <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
+            <button
+              type="button"
+              className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]"
+            >
               124
             </button>
-            <button type="button" className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]">
+            <button
+              type="button"
+              className="rounded px-2 py-1 text-[#3a665d] hover:bg-[#ecf6f4]"
+            >
               →
             </button>
           </div>

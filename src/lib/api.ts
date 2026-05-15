@@ -2,9 +2,6 @@ import type { Product } from '@/types';
 import { normalizeImageUrl } from '@/utils/normalizeImageUrl';
 import { getProducts } from '@/data/mockDb';
 
-// Intentionally retained for future revalidation tuning.
-const PRODUCTS_REVALIDATE_SECONDS = 60;
-
 type FetchProductsResult = {
   products: Product[];
   error: string | null;

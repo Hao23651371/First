@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUserFromRequest } from '@/lib/auth';
@@ -33,7 +34,12 @@ export async function PUT(
       discountPercent,
     } = body;
 
-    if (!productId || !productName || price === undefined || stock === undefined) {
+    if (
+      !productId ||
+      !productName ||
+      price === undefined ||
+      stock === undefined
+    ) {
       return NextResponse.json(
         { error: 'Thông tin sản phẩm không hợp lệ' },
         { status: 400 }
@@ -135,9 +141,9 @@ export async function DELETE(
 
     if (activeOrderCount > 0) {
       return NextResponse.json(
-        { 
+        {
           error: `Không thể xóa! Sản phẩm này có ${activeOrderCount} đơn hàng đang xử lý. Vui lòng hoàn thành hoặc hủy các đơn hàng này trước.`,
-          activeOrders: activeOrderCount
+          activeOrders: activeOrderCount,
         },
         { status: 400 }
       );
@@ -150,10 +156,10 @@ export async function DELETE(
     );
 
     return NextResponse.json(
-      { 
+      {
         message: 'Sản phẩm đã được xóa thành công',
         productId,
-        status: 'inactive'
+        status: 'inactive',
       },
       { status: 200 }
     );
@@ -195,10 +201,7 @@ export async function GET(
       );
     }
 
-    return NextResponse.json(
-      { product: result[0] },
-      { status: 200 }
-    );
+    return NextResponse.json({ product: result[0] }, { status: 200 });
   } catch (error) {
     console.error('Error fetching product:', error);
     return NextResponse.json(

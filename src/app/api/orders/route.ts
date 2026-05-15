@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getAuthenticatedUserFromRequest } from '@/lib/auth';
@@ -23,7 +24,8 @@ export async function GET(req: Request) {
 
     if (code || id) {
       const lookupValue = code ?? id ?? '';
-      const orders = await db.query<any[]>(`
+      const orders = await db.query<any[]>(
+        `
         SELECT TOP 1
           ${orderCodeExpression()} AS code,
           orderId AS orderIdNumeric,
@@ -41,15 +43,21 @@ export async function GET(req: Request) {
         FROM orders
         WHERE ${orderCodeExpression()} = ? OR CAST(orderId AS VARCHAR(50)) = ?
         ORDER BY orderDate DESC
-      `, [lookupValue, lookupValue]);
+      `,
+        [lookupValue, lookupValue]
+      );
       const order = orders[0];
       if (!order) return NextResponse.json({ data: null }, { status: 404 });
 
-      if (currentUser.role !== 'admin' && String(order.userId) !== String(currentUser.id)) {
+      if (
+        currentUser.role !== 'admin' &&
+        String(order.userId) !== String(currentUser.id)
+      ) {
         return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
       }
 
-      const items = await db.query<any[]>(`
+      const items = await db.query<any[]>(
+        `
         SELECT
           oi.orderItemId AS id,
           oi.orderId,
@@ -63,12 +71,15 @@ export async function GET(req: Request) {
         FROM order_items oi
         LEFT JOIN products p ON p.productId = oi.productId
         WHERE oi.orderId = ?
-      `, [Number(order.orderIdNumeric ?? order.id)]);
+      `,
+        [Number(order.orderIdNumeric ?? order.id)]
+      );
       order.items = items;
       return NextResponse.json({ data: order });
     }
 
-    const orders = await db.query<any[]>(`
+    const orders = await db.query<any[]>(
+      `
       SELECT
         ${orderCodeExpression()} AS code,
         orderId AS orderIdNumeric,
@@ -86,10 +97,13 @@ export async function GET(req: Request) {
       FROM orders
       WHERE customerId = ?
       ORDER BY orderDate DESC
-    `, [currentUser.id]);
+    `,
+      [currentUser.id]
+    );
 
     for (const order of orders) {
-      const items = await db.query<any[]>(`
+      const items = await db.query<any[]>(
+        `
         SELECT
           oi.orderItemId AS id,
           oi.orderId,
@@ -103,13 +117,18 @@ export async function GET(req: Request) {
         FROM order_items oi
         LEFT JOIN products p ON p.productId = oi.productId
         WHERE oi.orderId = ?
-      `, [Number(order.orderIdNumeric ?? order.id)]);
+      `,
+        [Number(order.orderIdNumeric ?? order.id)]
+      );
       order.items = items;
     }
     return NextResponse.json({ data: orders });
   } catch (error) {
     console.error('Error querying orders:', error);
-    return NextResponse.json({ message: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { message: 'Internal server error' },
+      { status: 500 }
+    );
   }
 }
 
@@ -122,9 +141,24 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { fullName, phone, address, note, items, paymentMethod, paymentStatus, shippingMethod } = body;
+    const {
+      fullName,
+      phone,
+      address,
+      note,
+      items,
+      paymentMethod,
+      paymentStatus,
+      shippingMethod,
+    } = body;
 
-    if (!fullName || !phone || !address || !Array.isArray(items) || items.length === 0) {
+    if (
+      !fullName ||
+      !phone ||
+      !address ||
+      !Array.isArray(items) ||
+      items.length === 0
+    ) {
       return NextResponse.json(
         { message: 'Missing required fields' },
         { status: 400 }
@@ -169,10 +203,15 @@ export async function POST(req: Request) {
           const discount = Number(product.discountPercent ?? 0);
 
           if (stock < quantity) {
-            throw new Error(`Insufficient stock for product ${productId}. Available: ${stock}, Requested: ${quantity}`);
+            throw new Error(
+              `Insufficient stock for product ${productId}. Available: ${stock}, Requested: ${quantity}`
+            );
           }
 
-          const discountedUnitPrice = Math.max(Math.round(basePrice * (100 - discount) / 100), 0);
+          const discountedUnitPrice = Math.max(
+            Math.round((basePrice * (100 - discount)) / 100),
+            0
+          );
           const lineTotal = discountedUnitPrice * quantity;
 
           totalAmount += lineTotal;
@@ -197,7 +236,17 @@ export async function POST(req: Request) {
           OUTPUT INSERTED.orderId AS orderId
           VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
           `,
-          [currentUser.id, fullName, phone, address, note || '', shippingMethod || 'standard', totalAmount, paymentMethod || 'COD', paymentStatus || 'unpaid']
+          [
+            currentUser.id,
+            fullName,
+            phone,
+            address,
+            note || '',
+            shippingMethod || 'standard',
+            totalAmount,
+            paymentMethod || 'COD',
+            paymentStatus || 'unpaid',
+          ]
         );
         const newOrderId = inserted[0]?.orderId;
 
@@ -207,14 +256,24 @@ export async function POST(req: Request) {
 
         const newOrderCode = buildOrderCode(Number(newOrderId));
 
-        await txnQuery(`UPDATE orders SET orderCode = ? WHERE orderId = ?`, [newOrderCode, newOrderId]);
+        await txnQuery(`UPDATE orders SET orderCode = ? WHERE orderId = ?`, [
+          newOrderCode,
+          newOrderId,
+        ]);
 
         const insertedItems: any[] = [];
 
         for (const item of normalizedItems) {
           await txnQuery(
             `INSERT INTO order_items (orderId, productId, quantity, unitPrice, discount, lineTotal) VALUES (?, ?, ?, ?, ?, ?)`,
-            [newOrderId, item.productId, item.quantity, item.unitPrice, item.discount, item.lineTotal]
+            [
+              newOrderId,
+              item.productId,
+              item.quantity,
+              item.unitPrice,
+              item.discount,
+              item.lineTotal,
+            ]
           );
 
           await txnQuery(
@@ -232,7 +291,11 @@ export async function POST(req: Request) {
     } catch (error: any) {
       console.error('Transaction error:', error);
       return NextResponse.json(
-        { message: error.message || 'Failed to create order due to stock or data issues' },
+        {
+          message:
+            error.message ||
+            'Failed to create order due to stock or data issues',
+        },
         { status: 400 }
       );
     }
@@ -285,6 +348,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ data: order }, { status: 201 });
   } catch (error) {
     console.error('Error creating order:', error);
-    return NextResponse.json({ message: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { message: 'Internal server error' },
+      { status: 500 }
+    );
   }
 }

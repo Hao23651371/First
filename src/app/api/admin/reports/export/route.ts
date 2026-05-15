@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from 'next/server';
 import * as XLSX from 'xlsx';
 import db from '@/lib/db';
@@ -17,7 +18,11 @@ function parseDateRange(request: NextRequest): DateRange {
     const start = new Date(from);
     const end = new Date(to);
 
-    if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && start <= end) {
+    if (
+      !Number.isNaN(start.getTime()) &&
+      !Number.isNaN(end.getTime()) &&
+      start <= end
+    ) {
       end.setDate(end.getDate() + 1);
       return { start, end };
     }
@@ -96,7 +101,9 @@ export async function GET(request: NextRequest) {
     }
 
     if (productId) {
-      whereParts.push('EXISTS (SELECT 1 FROM order_items oi2 WHERE oi2.orderId = o.orderId AND oi2.productId = ?)');
+      whereParts.push(
+        'EXISTS (SELECT 1 FROM order_items oi2 WHERE oi2.orderId = o.orderId AND oi2.productId = ?)'
+      );
       whereParams.push(productId);
     }
 
@@ -124,7 +131,10 @@ export async function GET(request: NextRequest) {
     const summary = summaryRows[0] ?? {};
     const totalOrders = Number(summary.totalOrders ?? 0);
     const cancelledOrders = Number(summary.cancelledOrders ?? 0);
-    const cancellationRate = totalOrders === 0 ? 0 : Math.round((cancelledOrders / totalOrders) * 10000) / 100;
+    const cancellationRate =
+      totalOrders === 0
+        ? 0
+        : Math.round((cancelledOrders / totalOrders) * 10000) / 100;
 
     const summarySheet = XLSX.utils.json_to_sheet([
       {
@@ -181,12 +191,16 @@ export async function GET(request: NextRequest) {
     return new NextResponse(buffer, {
       status: 200,
       headers: {
-        'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Type':
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'Content-Disposition': `attachment; filename="${fileName}"`,
       },
     });
   } catch (error) {
     console.error('Error exporting reports xlsx:', error);
-    return NextResponse.json({ message: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { message: 'Internal server error' },
+      { status: 500 }
+    );
   }
 }

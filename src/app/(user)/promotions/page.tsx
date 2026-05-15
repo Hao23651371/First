@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -31,11 +31,21 @@ function HeroFruitArt() {
       />
       <div className="absolute inset-0 bg-gradient-to-r from-[#f9b130]/50 via-transparent to-[#fb8e22]/35" />
       <div className="absolute left-8 top-1/2 h-48 w-48 -translate-y-1/2 overflow-hidden rounded-full border-4 border-white/60 shadow-[0_18px_30px_rgba(0,0,0,0.16)] sm:left-12 sm:h-56 sm:w-56">
-        <Image src={heroOranges} alt="Quả quýt lớn" fill unoptimized className="object-cover" sizes="240px" />
+        <Image
+          src={heroOranges}
+          alt="Quả quýt lớn"
+          fill
+          unoptimized
+          className="object-cover"
+          sizes="240px"
+        />
       </div>
       <div className="absolute right-8 top-8 grid grid-cols-2 gap-3 sm:right-10">
         {heroThumbs.map((item) => (
-          <div key={item.key} className="relative h-24 w-24 overflow-hidden rounded-[22px] border-4 border-white/35 shadow-[0_18px_30px_rgba(0,0,0,0.15)]">
+          <div
+            key={item.key}
+            className="relative h-24 w-24 overflow-hidden rounded-[22px] border-4 border-white/35 shadow-[0_18px_30px_rgba(0,0,0,0.15)]"
+          >
             <Image
               src={item.src}
               alt={item.key}
@@ -52,11 +62,7 @@ function HeroFruitArt() {
   );
 }
 
-
-
 export default function PromotionsPage() {
-  const cartCount = useAppStore((state) => state.cartCount);
-
   return (
     <SiteShell>
       <div className="relative overflow-hidden bg-[radial-gradient(circle_at_top_left,rgba(255,228,173,0.52),transparent_28%),linear-gradient(180deg,#fffdf6_0%,#fff8e8_44%,#fffefc_100%)] pb-16 pt-4">
@@ -79,7 +85,8 @@ export default function PromotionsPage() {
                   <span className="mt-2 block">Lễ hội trái cây mùa hè</span>
                 </h1>
                 <p className="mx-auto max-w-[42rem] text-base text-white/90 sm:text-lg">
-                  Ưu đãi tươi mới cho những lựa chọn trái cây chất lượng, rực rỡ và phong phú mỗi ngày.
+                  Ưu đãi tươi mới cho những lựa chọn trái cây chất lượng, rực rỡ
+                  và phong phú mỗi ngày.
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                   <Link
@@ -114,9 +121,15 @@ export default function PromotionsPage() {
 
         <section className="products-section mx-auto mt-10 max-w-[1560px] px-4 sm:px-6 lg:px-8">
           <div className="mb-7 text-center">
-            <p className="text-sm font-semibold uppercase tracking-[0.32em] text-[#cc7f1f]">🔥 Khuyến mãi hôm nay</p>
-            <h2 className="mt-2 text-3xl font-black text-[#212121] sm:text-4xl">Sản phẩm đang Sale</h2>
-            <p className="mt-3 text-sm text-[#6f6f6f]">Danh sách các sản phẩm đang khuyến mãi — hiển thị tất cả mục Sale.</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.32em] text-[#cc7f1f]">
+              🔥 Khuyến mãi hôm nay
+            </p>
+            <h2 className="mt-2 text-3xl font-black text-[#212121] sm:text-4xl">
+              Sản phẩm đang Sale
+            </h2>
+            <p className="mt-3 text-sm text-[#6f6f6f]">
+              Danh sách các sản phẩm đang khuyến mãi — hiển thị tất cả mục Sale.
+            </p>
           </div>
 
           {/* Sale products grid */}
@@ -129,29 +142,50 @@ export default function PromotionsPage() {
 
 function SaleProductsList() {
   const { products, loading, error } = useProducts();
-  const saleProducts = products.filter((p) => Boolean(p.isOnSale) || Number(p.discountPercent) > 0);
+  const saleProducts = products.filter(
+    (p) => Boolean(p.isOnSale) || Number(p.discountPercent) > 0
+  );
   const addSanPhamItem = useAppStore((state) => state.addSanPhamItem);
 
   if (loading) {
-    return <div className="py-12 text-center">Đang tải sản phẩm khuyến mãi...</div>;
+    return (
+      <div className="py-12 text-center">Đang tải sản phẩm khuyến mãi...</div>
+    );
   }
 
   if (error) {
-    return <div className="py-12 text-center text-red-600">Lỗi khi tải sản phẩm: {error}</div>;
+    return (
+      <div className="py-12 text-center text-red-600">
+        Lỗi khi tải sản phẩm: {error}
+      </div>
+    );
   }
 
   if (!saleProducts.length) {
-    return <div className="py-12 text-center text-neutral-600">Hiện không có sản phẩm khuyến mãi.</div>;
+    return (
+      <div className="py-12 text-center text-neutral-600">
+        Hiện không có sản phẩm khuyến mãi.
+      </div>
+    );
   }
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {saleProducts.map((product) => {
-        const salePercent = Number(product.discountPercent) > 0 ? Number(product.discountPercent) : undefined;
-        const originalPrice = salePercent ? Math.ceil((product.price * 100) / (100 - salePercent) / 1000) * 1000 : undefined;
+        const salePercent =
+          Number(product.discountPercent) > 0
+            ? Number(product.discountPercent)
+            : undefined;
+        const originalPrice = salePercent
+          ? Math.ceil((product.price * 100) / (100 - salePercent) / 1000) * 1000
+          : undefined;
 
         return (
-          <Link key={product.id} href={`/products/${product.id}`} className="group block">
+          <Link
+            key={product.id}
+            href={`/products/${product.id}`}
+            className="group block"
+          >
             <ProductCard
               name={product.name}
               price={product.price}
@@ -164,7 +198,16 @@ function SaleProductsList() {
               saleText={salePercent ? `-${salePercent}%` : undefined}
               highlightAsPromotion={Boolean(salePercent)}
               showCartIcon
-              onAddToCart={() => addSanPhamItem({ id: product.id, name: product.name, price: product.price, image: product.image || '', quantity: 1, unit: product.unit })}
+              onAddToCart={() =>
+                addSanPhamItem({
+                  id: product.id,
+                  name: product.name,
+                  price: product.price,
+                  image: product.image || '',
+                  quantity: 1,
+                  unit: product.unit,
+                })
+              }
             />
           </Link>
         );

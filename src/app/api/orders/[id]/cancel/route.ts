@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getAuthenticatedUserFromRequest } from '@/lib/auth';
@@ -16,10 +17,7 @@ export async function POST(
     let matchedValue: string | null = null;
 
     if (!currentUser) {
-      return NextResponse.json(
-        { message: 'Chua dang nhap' },
-        { status: 401 }
-      );
+      return NextResponse.json({ message: 'Chua dang nhap' }, { status: 401 });
     }
 
     // Use transaction to ensure consistency between order status update and stock restoration
@@ -27,7 +25,9 @@ export async function POST(
       await db.transaction(async (txnQuery) => {
         // Get the order and verify it belongs to the user and is pending
         const rawId = String(id ?? '');
-        const normalized = rawId.replace(/^ORD[-_]?/i, '').replace(/[^0-9]/g, '');
+        const normalized = rawId
+          .replace(/^ORD[-_]?/i, '')
+          .replace(/[^0-9]/g, '');
 
         // Try the stored orderCode first, then legacy numeric id fallback.
         const tryMatches = [rawId, `ORD${normalized}`].filter(Boolean);
@@ -37,7 +37,12 @@ export async function POST(
             `SELECT orderId, orderCode, customerId, orderStatus FROM orders WHERE orderCode = ? OR CAST(orderId AS VARCHAR(50)) = ?`,
             [match, normalized || match]
           );
-          console.log('Cancel lookup using match=', match, 'found=', (orders || []).length);
+          console.log(
+            'Cancel lookup using match=',
+            match,
+            'found=',
+            (orders || []).length
+          );
           if (orders && orders.length > 0) {
             matchedValue = match;
             break;
@@ -51,12 +56,17 @@ export async function POST(
         const order = orders[0];
 
         // Normalize comparison to string to avoid type mismatch
-        if (currentUser.role !== 'admin' && String(order.customerId) !== String(currentUser.id)) {
+        if (
+          currentUser.role !== 'admin' &&
+          String(order.customerId) !== String(currentUser.id)
+        ) {
           throw new Error('Unauthorized: Order does not belong to this user');
         }
 
         if (order.orderStatus !== 'pending') {
-          throw new Error(`Cannot cancel order with status: ${order.orderStatus}. Only pending orders can be cancelled.`);
+          throw new Error(
+            `Cannot cancel order with status: ${order.orderStatus}. Only pending orders can be cancelled.`
+          );
         }
 
         // Get all order items to restore stock
@@ -106,12 +116,20 @@ export async function POST(
       FROM orders
       WHERE ${orderCodeExpression()} = ? OR CAST(orderId AS VARCHAR(50)) = ?
       `,
-      [id, String(id).replace(/^ORD[-_]?/i, '').replace(/[^0-9]/g, '')]
+      [
+        id,
+        String(id)
+          .replace(/^ORD[-_]?/i, '')
+          .replace(/[^0-9]/g, ''),
+      ]
     );
 
     if (!orders || orders.length === 0) {
       console.warn('Order not found after cancel transaction for id=', id);
-      return NextResponse.json({ message: 'Order not found after cancel' }, { status: 404 });
+      return NextResponse.json(
+        { message: 'Order not found after cancel' },
+        { status: 404 }
+      );
     }
 
     const order = orders[0];
@@ -137,9 +155,15 @@ export async function POST(
 
     order.items = items;
 
-    return NextResponse.json({ data: order, message: 'Order cancelled', matched: matchedValue }, { status: 200 });
+    return NextResponse.json(
+      { data: order, message: 'Order cancelled', matched: matchedValue },
+      { status: 200 }
+    );
   } catch (error) {
     console.error('Error cancelling order:', error);
-    return NextResponse.json({ message: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { message: 'Internal server error' },
+      { status: 500 }
+    );
   }
 }

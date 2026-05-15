@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Order } from '@/types/order';
@@ -9,7 +10,11 @@ type OrderInvoiceModalProps = {
   onClose: () => void;
 };
 
-export function OrderInvoiceModal({ isOpen, order, onClose }: OrderInvoiceModalProps) {
+export function OrderInvoiceModal({
+  isOpen,
+  order,
+  onClose,
+}: OrderInvoiceModalProps) {
   const [orderItems, setOrderItems] = useState<any[] | null>(null);
 
   useEffect(() => {
@@ -41,7 +46,9 @@ export function OrderInvoiceModal({ isOpen, order, onClose }: OrderInvoiceModalP
       }
 
       try {
-        const res = await fetch(`/api/orders?code=${encodeURIComponent(order.code)}`);
+        const res = await fetch(
+          `/api/orders?code=${encodeURIComponent(order.code)}`
+        );
         if (!res.ok) return;
         const payload = await res.json();
         if (mounted) setOrderItems(payload?.data?.items ?? []);
@@ -51,7 +58,9 @@ export function OrderInvoiceModal({ isOpen, order, onClose }: OrderInvoiceModalP
     }
 
     loadItems();
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
   }, [order]);
 
   if (!isOpen || !order) {
@@ -63,7 +72,9 @@ export function OrderInvoiceModal({ isOpen, order, onClose }: OrderInvoiceModalP
       <div className="relative w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-[28px] bg-[#edf8f6] p-4 shadow-[0_20px_60px_rgba(4,84,74,0.22)] md:p-6">
         <div className="sticky top-0 z-10 mb-4 flex items-center justify-between rounded-2xl border border-[#dcefe9] bg-white/95 px-4 py-3 backdrop-blur">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7f9d95]">Chi tiết hóa đơn</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7f9d95]">
+              Chi tiết hóa đơn
+            </p>
             <h3 className="text-lg font-bold text-[#123f36]">Xem hóa đơn</h3>
           </div>
           <div className="flex items-center gap-2">

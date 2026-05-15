@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -20,14 +21,28 @@ interface DashboardData {
 }
 
 const iconCurrency = (
-  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    className="h-4 w-4"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    aria-hidden="true"
+  >
     <path d="M12 3v18" />
     <path d="M17 8H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H7" />
   </svg>
 );
 
 const iconOrders = (
-  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    className="h-4 w-4"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    aria-hidden="true"
+  >
     <path d="M4 6h16" />
     <path d="M6 10h12" />
     <path d="M8 14h8" />
@@ -36,7 +51,14 @@ const iconOrders = (
 );
 
 const iconCustomers = (
-  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    className="h-4 w-4"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    aria-hidden="true"
+  >
     <circle cx="9" cy="8" r="3" />
     <path d="M3 19c1.5-2.7 3.6-4 6-4" />
     <path d="M16 10h5" />
@@ -45,7 +67,14 @@ const iconCustomers = (
 );
 
 const iconWarning = (
-  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    className="h-4 w-4"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    aria-hidden="true"
+  >
     <path d="m12 3 9 16H3z" />
     <path d="M12 9v4" />
     <circle cx="12" cy="17" r="1" fill="currentColor" stroke="none" />
@@ -54,7 +83,12 @@ const iconWarning = (
 
 function getStatusClass(status: string): string {
   const s = String(status).toLowerCase();
-  if (s === 'completed' || s === 'đã giao hàng' || s === 'confirmed' || s === 'đã xác nhận') {
+  if (
+    s === 'completed' ||
+    s === 'đã giao hàng' ||
+    s === 'confirmed' ||
+    s === 'đã xác nhận'
+  ) {
     return 'bg-emerald-100 text-emerald-700';
   }
 
@@ -116,21 +150,27 @@ export function AdminDashboard() {
         const thirtyDaysAgo = new Date();
         thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-        const newCustomersCount = (customersData.data || []).filter((c: any) => {
-          return new Date(c.createdAt) >= thirtyDaysAgo;
-        }).length;
+        const newCustomersCount = (customersData.data || []).filter(
+          (c: any) => {
+            return new Date(c.createdAt) >= thirtyDaysAgo;
+          }
+        ).length;
 
         // Calculate low stock products (stock < 50)
-        const lowStockCount = (productsData.data || []).filter((p: any) => p.stock < 50).length;
+        const lowStockCount = (productsData.data || []).filter(
+          (p: any) => p.stock < 50
+        ).length;
 
         // Map recent orders to display format
-        const recentOrdersList = (recentOrdersData.data || []).map((order: any) => ({
-          id: order.orderCode || `ORD${order.orderId}`,
-          customer: order.fullName || 'Unknown',
-          date: order.orderDate,
-          status: order.orderStatus,
-          amount: order.totalAmount || 0,
-        }));
+        const recentOrdersList = (recentOrdersData.data || []).map(
+          (order: any) => ({
+            id: order.orderCode || `ORD${order.orderId}`,
+            customer: order.fullName || 'Unknown',
+            date: order.orderDate,
+            status: order.orderStatus,
+            amount: order.totalAmount || 0,
+          })
+        );
 
         // Calculate weekly revenue (last 7 days)
         const weeklyData = [0, 0, 0, 0, 0, 0, 0];
@@ -147,7 +187,9 @@ export function AdminDashboard() {
 
         // Normalize weekly data for display (convert to percentages for bar chart)
         const maxRevenue = Math.max(...weeklyData, 1);
-        const weeklyBars = weeklyData.map((r) => Math.ceil((r / maxRevenue) * 100));
+        const weeklyBars = weeklyData.map((r) =>
+          Math.ceil((r / maxRevenue) * 100)
+        );
 
         setData({
           totalRevenue: ordersData.data?.totalRevenue || 0,
@@ -207,20 +249,35 @@ export function AdminDashboard() {
     <>
       <section className="mb-3 rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
         <div>
-          <h1 className="text-xl font-bold text-[#123f36]">Bảng điều khiển quản trị</h1>
-          <p className="text-sm text-[#63837b]">Theo dõi doanh thu, đơn hàng và tồn kho của cửa hàng.</p>
+          <h1 className="text-xl font-bold text-[#123f36]">
+            Bảng điều khiển quản trị
+          </h1>
+          <p className="text-sm text-[#63837b]">
+            Theo dõi doanh thu, đơn hàng và tồn kho của cửa hàng.
+          </p>
         </div>
       </section>
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {summaryCards.map((card) => (
-          <article key={card.title} className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
+          <article
+            key={card.title}
+            className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]"
+          >
             <div className="mb-3 flex items-center justify-between">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#ecf6f4] text-[#2d6b60]">{card.icon}</span>
-              <span className={`rounded-full px-2 py-1 text-xs font-semibold ${card.statusClass}`}>{card.trend}</span>
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#ecf6f4] text-[#2d6b60]">
+                {card.icon}
+              </span>
+              <span
+                className={`rounded-full px-2 py-1 text-xs font-semibold ${card.statusClass}`}
+              >
+                {card.trend}
+              </span>
             </div>
             <p className="text-sm text-[#5e7e76]">{card.title}</p>
-            <p className="mt-1 text-xl font-bold text-[#123f36]">{card.value}</p>
+            <p className="mt-1 text-xl font-bold text-[#123f36]">
+              {card.value}
+            </p>
           </article>
         ))}
       </section>
@@ -229,43 +286,71 @@ export function AdminDashboard() {
         <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <h2 className="text-base font-semibold text-[#1f6053]">Xu hướng doanh thu</h2>
-              <p className="text-sm text-[#63837b]">Thống kê dữ liệu 7 ngày qua</p>
+              <h2 className="text-base font-semibold text-[#1f6053]">
+                Xu hướng doanh thu
+              </h2>
+              <p className="text-sm text-[#63837b]">
+                Thống kê dữ liệu 7 ngày qua
+              </p>
             </div>
-            <button type="button" className="rounded-lg border border-[#d7ebe6] px-3 py-1.5 text-sm text-[#3a665d]">
+            <button
+              type="button"
+              className="rounded-lg border border-[#d7ebe6] px-3 py-1.5 text-sm text-[#3a665d]"
+            >
               Tuần này
             </button>
           </div>
 
           <div className="grid h-[240px] grid-cols-7 items-end gap-2 rounded-xl bg-[#f4fbf9] p-3">
             {data.weeklyRevenue.map((bar, index) => (
-              <div key={index} className="flex h-full flex-col items-center justify-end gap-2">
+              <div
+                key={index}
+                className="flex h-full flex-col items-center justify-end gap-2"
+              >
                 <div
-                  className={index === 3 ? 'w-full rounded-md bg-[#88aaa2]' : 'w-full rounded-md bg-[#b8cfca]'}
+                  className={
+                    index === 3
+                      ? 'w-full rounded-md bg-[#88aaa2]'
+                      : 'w-full rounded-md bg-[#b8cfca]'
+                  }
                   style={{ height: `${Math.max(bar, 10)}%` }}
                 />
-                <span className="text-xs text-[#6c8a83]">{index + 2 >= 8 ? 'Chủ nhật' : `Thứ ${index + 2}`}</span>
+                <span className="text-xs text-[#6c8a83]">
+                  {index + 2 >= 8 ? 'Chủ nhật' : `Thứ ${index + 2}`}
+                </span>
               </div>
             ))}
           </div>
         </article>
 
         <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
-          <h2 className="text-base font-semibold text-[#1f6053]">Cơ cấu danh mục</h2>
-          <p className="text-sm text-[#63837b]">Phân bổ doanh thu theo ngành hàng</p>
+          <h2 className="text-base font-semibold text-[#1f6053]">
+            Cơ cấu danh mục
+          </h2>
+          <p className="text-sm text-[#63837b]">
+            Phân bổ doanh thu theo ngành hàng
+          </p>
 
           <div className="mx-auto my-6 grid h-44 w-44 place-items-center rounded-full bg-[conic-gradient(#0f766e_0deg_198deg,#22c55e_198deg_306deg,#86efac_306deg_360deg)]">
             <div className="grid h-30 w-30 place-items-center rounded-full bg-white text-center">
               <p className="text-2xl font-black text-[#1d594d]">100%</p>
-              <p className="text-[11px] font-medium uppercase text-[#7a9b93]">Tổng dữ liệu</p>
+              <p className="text-[11px] font-medium uppercase text-[#7a9b93]">
+                Tổng dữ liệu
+              </p>
             </div>
           </div>
 
           <div className="space-y-2">
             {data.categoryBreakdown.map((item) => (
-              <div key={item.name} className="flex items-center justify-between text-sm text-[#335f56]">
+              <div
+                key={item.name}
+                className="flex items-center justify-between text-sm text-[#335f56]"
+              >
                 <span className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: item.color }}
+                  />
                   {item.name}
                 </span>
                 <span className="font-semibold">{item.share}%</span>
@@ -277,8 +362,13 @@ export function AdminDashboard() {
 
       <section className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-[#1f6053]">Đơn hàng gần đây</h2>
-          <button type="button" className="text-sm font-medium text-[#2a8f76] hover:text-[#227861]">
+          <h2 className="text-base font-semibold text-[#1f6053]">
+            Đơn hàng gần đây
+          </h2>
+          <button
+            type="button"
+            className="text-sm font-medium text-[#2a8f76] hover:text-[#227861]"
+          >
             Xem tất cả
           </button>
         </div>
@@ -297,27 +387,41 @@ export function AdminDashboard() {
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={5} className="px-2 py-3 text-center text-[#63837b]">
+                  <td
+                    colSpan={5}
+                    className="px-2 py-3 text-center text-[#63837b]"
+                  >
                     Đang tải dữ liệu...
                   </td>
                 </tr>
               ) : data.recentOrders.length > 0 ? (
                 data.recentOrders.map((order) => (
                   <tr key={order.id} className="border-b border-[#edf6f3]">
-                    <td className="px-2 py-3 font-semibold text-[#1f6658]">{order.id}</td>
+                    <td className="px-2 py-3 font-semibold text-[#1f6658]">
+                      {order.id}
+                    </td>
                     <td className="px-2 py-3">{order.customer}</td>
-                    <td className="px-2 py-3">{new Date(order.date).toLocaleDateString('vi-VN')}</td>
                     <td className="px-2 py-3">
-                      <span className={`rounded-full px-2 py-1 text-xs font-semibold ${getStatusClass(order.status)}`}>
+                      {new Date(order.date).toLocaleDateString('vi-VN')}
+                    </td>
+                    <td className="px-2 py-3">
+                      <span
+                        className={`rounded-full px-2 py-1 text-xs font-semibold ${getStatusClass(order.status)}`}
+                      >
                         {getStatusLabel(order.status)}
                       </span>
                     </td>
-                    <td className="px-2 py-3 text-right font-semibold text-[#18463d]">{formatCurrency(order.amount)}</td>
+                    <td className="px-2 py-3 text-right font-semibold text-[#18463d]">
+                      {formatCurrency(order.amount)}
+                    </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={5} className="px-2 py-3 text-center text-[#63837b]">
+                  <td
+                    colSpan={5}
+                    className="px-2 py-3 text-center text-[#63837b]"
+                  >
                     Không có đơn hàng gần đây
                   </td>
                 </tr>

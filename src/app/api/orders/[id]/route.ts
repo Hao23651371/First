@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse, NextRequest } from 'next/server';
 import db from '@/lib/db';
 import { getAuthenticatedUserFromRequest } from '@/lib/auth';
@@ -46,7 +47,10 @@ export async function GET(
 
     const order = orders[0];
 
-    if (currentUser.role !== 'admin' && String(order.userId) !== String(currentUser.id)) {
+    if (
+      currentUser.role !== 'admin' &&
+      String(order.userId) !== String(currentUser.id)
+    ) {
       return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
     }
 
@@ -74,7 +78,10 @@ export async function GET(
     return NextResponse.json({ data: order });
   } catch (error) {
     console.error('Error fetching order:', error);
-    return NextResponse.json({ message: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { message: 'Internal server error' },
+      { status: 500 }
+    );
   }
 }
 
@@ -100,7 +107,10 @@ export async function PATCH(
       body = raw ? JSON.parse(raw) : {};
     } catch (e) {
       console.error('Invalid JSON in PATCH body:', raw, e);
-      return NextResponse.json({ message: 'Invalid JSON body' }, { status: 400 });
+      return NextResponse.json(
+        { message: 'Invalid JSON body' },
+        { status: 400 }
+      );
     }
     const { orderStatus, paymentStatus, note } = body;
 
@@ -192,6 +202,9 @@ export async function PATCH(
     return NextResponse.json({ data: order });
   } catch (error) {
     console.error('Error updating order:', error);
-    return NextResponse.json({ message: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { message: 'Internal server error' },
+      { status: 500 }
+    );
   }
 }

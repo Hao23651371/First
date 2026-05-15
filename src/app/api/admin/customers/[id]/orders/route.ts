@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
 import { getAuthenticatedUserFromRequest } from '@/lib/auth';
@@ -23,7 +24,8 @@ export async function GET(
 
     const { id: customerId } = await params;
 
-    const orders = await db.query<any[]>(`
+    const orders = await db.query<any[]>(
+      `
       SELECT
         ${orderCodeExpression()} AS code,
         orderId AS orderIdNumeric,
@@ -41,10 +43,13 @@ export async function GET(
       FROM orders
       WHERE customerId = ?
       ORDER BY orderDate DESC
-    `, [customerId]);
+    `,
+      [customerId]
+    );
 
     for (const order of orders) {
-      const items = await db.query<any[]>(`
+      const items = await db.query<any[]>(
+        `
         SELECT
           oi.orderItemId AS id,
           oi.orderId,
@@ -58,13 +63,18 @@ export async function GET(
         FROM order_items oi
         LEFT JOIN products p ON p.productId = oi.productId
         WHERE oi.orderId = ?
-      `, [Number(order.orderIdNumeric ?? order.id)]);
+      `,
+        [Number(order.orderIdNumeric ?? order.id)]
+      );
       order.items = items;
     }
 
     return NextResponse.json({ data: orders });
   } catch (error) {
     console.error('Error fetching customer orders:', error);
-    return NextResponse.json({ message: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { message: 'Internal server error' },
+      { status: 500 }
+    );
   }
 }

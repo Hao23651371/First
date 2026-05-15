@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { db } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUserFromRequest } from '@/lib/auth';
@@ -24,10 +25,7 @@ export async function GET(req: NextRequest) {
         `SELECT * FROM products WHERE isActive = 1 ORDER BY productId`
       );
 
-      return NextResponse.json(
-        { data: products },
-        { status: 200 }
-      );
+      return NextResponse.json({ data: products }, { status: 200 });
     }
 
     // Mặc định: lấy mã sản phẩm tiếp theo
@@ -57,10 +55,7 @@ export async function GET(req: NextRequest) {
     // Format thành P001, P002, ..., P999
     const nextProductId = `P${nextNumber.toString().padStart(3, '0')}`;
 
-    return NextResponse.json(
-      { nextProductId },
-      { status: 200 }
-    );
+    return NextResponse.json({ nextProductId }, { status: 200 });
   } catch (error) {
     console.error('Error getting products:', error);
     return NextResponse.json(
@@ -98,9 +93,18 @@ export async function POST(req: NextRequest) {
     } = body;
 
     // Validate required fields
-    if (!productId || !productName || price === undefined || stock === undefined || !imageUrl) {
+    if (
+      !productId ||
+      !productName ||
+      price === undefined ||
+      stock === undefined ||
+      !imageUrl
+    ) {
       return NextResponse.json(
-        { error: 'Thiếu thông tin bắt buộc: Tên sản phẩm, Giá, Số lượng tồn kho, và URL ảnh không được để trống' },
+        {
+          error:
+            'Thiếu thông tin bắt buộc: Tên sản phẩm, Giá, Số lượng tồn kho, và URL ảnh không được để trống',
+        },
         { status: 400 }
       );
     }

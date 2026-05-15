@@ -44,7 +44,7 @@ const persistCart = (items: CartItem[]): void => {
   }
 };
 
-export const useAppStore = create<StoreState>((set, get) => ({
+export const useAppStore = create<StoreState>((set) => ({
   cartCount: 0,
   cartItems: [],
   isHydrated: false,
