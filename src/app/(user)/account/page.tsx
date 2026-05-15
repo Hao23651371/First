@@ -18,9 +18,14 @@ type ProfileFormData = {
 };
 
 type PurchasedProduct = {
-  name: string;
-  price: string;
-  imageAlt: string;
+  productId: string;
+  productName: string;
+  unitPrice: number;
+  quantity: number;
+  lineTotal: number;
+  image?: string | null;
+  orderCode: string;
+  orderDate: string;
 };
 
 // Order view used in this component
@@ -111,6 +116,8 @@ export default function AccountPage() {
   });
   const [orders, setOrders] = useState<OrderView[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
+  const [purchasedProducts, setPurchasedProducts] = useState<PurchasedProduct[]>([]);
+  const [purchasedLoading, setPurchasedLoading] = useState(false);
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(
     null
   );
@@ -167,29 +174,39 @@ export default function AccountPage() {
     });
   }, [isLoading, user]);
 
-  // Fetch orders when user is loaded
+  // Fetch orders and purchased products when user is loaded
   useEffect(() => {
     if (!user || !user.id || isLoading) return;
 
-    const fetchOrders = async () => {
+    const fetchOrdersAndProducts = async () => {
       try {
         setOrdersLoading(true);
-        const response = await fetch('/api/orders', {
-          cache: 'no-store',
-          credentials: 'include',
-        });
-        if (response.ok) {
-          const result = await response.json();
+        setPurchasedLoading(true);
+
+        // Fetch đơn hàng và sản phẩm đã mua song song
+        const [ordersRes, purchasedRes] = await Promise.all([
+          fetch('/api/orders', { cache: 'no-store', credentials: 'include' }),
+          fetch('/api/users/me/purchased-products', { cache: 'no-store', credentials: 'include' }),
+        ]);
+
+        if (ordersRes.ok) {
+          const result = await ordersRes.json();
           setOrders((result.data || []) as OrderView[]);
+        }
+
+        if (purchasedRes.ok) {
+          const purchasedResult = await purchasedRes.json();
+          setPurchasedProducts((purchasedResult.data || []) as PurchasedProduct[]);
         }
       } catch (err) {
         console.error('Failed to fetch orders:', err);
       } finally {
         setOrdersLoading(false);
+        setPurchasedLoading(false);
       }
     };
 
-    fetchOrders();
+    fetchOrdersAndProducts();
   }, [user, isLoading]);
 
   const handleLogout = async () => {
@@ -260,14 +277,18 @@ export default function AccountPage() {
         )
       );
 
-      // Refetch orders after successful cancellation
-      const ordersResponse = await fetch('/api/orders', {
-        credentials: 'include',
-        cache: 'no-store',
-      });
+      // Refetch đơn hàng và sản phẩm đã mua sau khi huỷ
+      const [ordersResponse, purchasedResponse] = await Promise.all([
+        fetch('/api/orders', { credentials: 'include', cache: 'no-store' }),
+        fetch('/api/users/me/purchased-products', { credentials: 'include', cache: 'no-store' }),
+      ]);
       if (ordersResponse.ok) {
         const result = await ordersResponse.json();
-        setOrders(result.data || []);
+        setOrders((result.data || []) as OrderView[]);
+      }
+      if (purchasedResponse.ok) {
+        const purchasedResult = await purchasedResponse.json();
+        setPurchasedProducts((purchasedResult.data || []) as PurchasedProduct[]);
       }
     } catch (err: unknown) {
       console.error('Failed to cancel order:', err);
@@ -303,8 +324,6 @@ export default function AccountPage() {
     },
     { label: 'Phường / Xã', name: 'ward' as const, value: formData.ward },
   ];
-
-  const purchasedProducts: PurchasedProduct[] = [];
 
   const getStatusBadge = (status: string) => {
     const statusMap: Record<
@@ -378,35 +397,41 @@ export default function AccountPage() {
             <Panel title="Sản phẩm đã mua">
               <table className="w-full border-separate border-spacing-0">
                 <tbody>
-                  {purchasedProducts.length > 0 ? (
-                    purchasedProducts.map((product) => (
+                  {purchasedLoading ? (
+                    <tr>
+                      <td colSpan={2} className="px-4 py-8 text-center text-sm font-medium text-neutral-500">
+                        <div className="flex items-center justify-center gap-2">
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-300 border-t-green-600" />
+                          Đang tải...
+                        </div>
+                      </td>
+                    </tr>
+                  ) : purchasedProducts.length > 0 ? (
+                    purchasedProducts.slice(0, 10).map((product, idx) => (
                       <tr
-                        key={`${product.name}-${product.price}`}
-                        className="border-b border-neutral-100 last:border-b-0"
+                        key={`${product.orderCode}-${product.productId}-${idx}`}
+                        className="border-b border-neutral-100 last:border-b-0 hover:bg-neutral-50 transition-colors"
                       >
-                        <td className="py-3 align-top">
-                          <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-3">
-                            <div
-                              className="h-16 w-16 rounded-xl bg-neutral-100"
-                              aria-hidden
-                            />
-                            <div>
-                              <p className="text-base font-semibold text-neutral-900">
-                                {product.name}
-                              </p>
-                              <p className="text-sm text-[#8a4b3a]">
-                                {product.price}
-                              </p>
-                              <p className="mt-1 text-xs text-neutral-500">
-                                {product.imageAlt}
-                              </p>
-                            </div>
-                          </div>
+                        <td className="py-2.5 align-middle">
+                          <p className="truncate text-sm font-semibold text-neutral-900">
+                            {product.productName}
+                          </p>
+                          <p className="text-xs text-neutral-400">
+                            {product.orderCode}
+                            {product.orderDate
+                              ? ` · ${new Date(product.orderDate).toLocaleDateString('vi-VN')}`
+                              : ''}
+                          </p>
+                        </td>
+                        <td className="py-2.5 pl-2 text-right align-middle whitespace-nowrap">
+                          <p className="text-sm font-semibold text-[#8a4b3a]">
+                            {product.lineTotal.toLocaleString('vi-VN')}đ
+                          </p>
                         </td>
                       </tr>
                     ))
                   ) : (
-                    <EmptyRow message="Không có sản phẩm" />
+                    <EmptyRow message="Chưa có sản phẩm nào đã giao" />
                   )}
                 </tbody>
               </table>
@@ -433,7 +458,7 @@ export default function AccountPage() {
                       </td>
                     </tr>
                   ) : orders.length > 0 ? (
-                    orders.map((order) => {
+                    orders.slice(0, 10).map((order) => {
                       const statusBadge = getStatusBadge(
                         String(order.status ?? '')
                       );

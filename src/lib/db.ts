@@ -356,6 +356,42 @@ export async function query<T = any>(statement: string, params?: any[]) {
     })) as unknown as T;
   }
 
+  // Admin customers query: LEFT JOIN orders + OUTER APPLY
+  if (
+    s.includes('from users u') &&
+    s.includes('left join orders o') &&
+    s.includes('group by')
+  ) {
+    const users = mock.getUsers();
+    const allOrders = mock.getOrders();
+
+    return users.map((u) => {
+      const userOrders = allOrders.filter((o) => o.customerId === u.id);
+      const latestOrder = userOrders.sort(
+        (a, b) =>
+          new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime()
+      )[0];
+
+      return {
+        id: u.id,
+        name: u.fullName ?? 'Unknown',
+        email: u.email,
+        address: u.address,
+        phone: u.phone,
+        createdAt: u.createdAt,
+        orderCount: userOrders.length,
+        totalSpent: Math.round(
+          userOrders.reduce((sum, o) => sum + Number(o.totalAmount ?? 0), 0)
+        ),
+        latestOrderCode: latestOrder
+          ? latestOrder.orderCode ?? `ORD${String(latestOrder.orderId).padStart(6, '0')}`
+          : null,
+        latestOrderDate: latestOrder?.orderDate ?? null,
+        latestOrderStatus: latestOrder?.orderStatus ?? null,
+      };
+    }) as unknown as T;
+  }
+
   // Users
   if (
     s.includes('from users') ||
@@ -378,6 +414,300 @@ export async function query<T = any>(statement: string, params?: any[]) {
   if (s.includes('from cart') || s.includes('cart')) {
     const all = mock.getCart();
     return all as unknown as T;
+  }
+
+  // ─── REPORT QUERIES ──────────────────────────────────────────────────────────
+  // Summary: SELECT COALESCE(SUM(...)) FROM orders WHERE orderDate >= ? AND orderDate < ?
+  if (
+    s.includes('select') &&
+    s.includes('coalesce(sum') &&
+    s.includes('from orders') &&
+    s.includes('where orderdate')
+  ) {
+    const [start, end] = params ?? [];
+    const startDate = start ? new Date(start) : new Date();
+    const endDate = end ? new Date(end) : new Date();
+
+    const filtered = mock.getOrders().filter((o) => {
+      const oDate = new Date(o.orderDate);
+      return oDate >= startDate && oDate < endDate;
+    });
+
+    const totalRevenue = filtered
+      .filter((o) => o.orderStatus === 'completed')
+      .reduce((sum, o) => sum + Number(o.totalAmount ?? 0), 0);
+    const totalOrders = filtered.length;
+    const cancelledOrders = filtered.filter(
+      (o) => o.orderStatus === 'cancelled'
+    ).length;
+
+    return [
+      {
+        totalRevenue: Math.round(totalRevenue),
+        totalOrders,
+        cancelledOrders,
+      },
+    ] as unknown as T;
+  }
+
+  // Customer query: SELECT SUM(CASE WHEN createdAt >= ? AND createdAt < ? THEN 1 ELSE 0 END) AS newCustomers
+  if (
+    s.includes('select') &&
+    s.includes('createdAt >= ?') &&
+    s.includes('from users')
+  ) {
+    const [start, end] = params ?? [];
+    const startDate = start ? new Date(start) : new Date();
+    const endDate = end ? new Date(end) : new Date();
+
+    const newCustomers = mock
+      .getUsers()
+      .filter((u) => {
+        const uDate = new Date(u.createdAt);
+        return uDate >= startDate && uDate < endDate;
+      }).length;
+
+    return [{ newCustomers }] as unknown as T;
+  }
+
+  // Returning customers query
+  if (
+    s.includes('select count(distinct') &&
+    s.includes('from orders o') &&
+    s.includes('exists')
+  ) {
+    const [start, end] = params ?? [];
+    const startDate = start ? new Date(start) : new Date();
+    const endDate = end ? new Date(end) : new Date();
+
+    const filtered = mock.getOrders().filter((o) => {
+      const oDate = new Date(o.orderDate);
+      return oDate >= startDate && oDate < endDate;
+    });
+
+    // Find customers with multiple orders in this period
+    const customerOrderCounts: Record<string, number> = {};
+    filtered.forEach((o) => {
+      customerOrderCounts[o.customerId] =
+        (customerOrderCounts[o.customerId] ?? 0) + 1;
+    });
+
+    const returningCustomers = Object.values(customerOrderCounts).filter(
+      (count) => count > 1
+    ).length;
+
+    return [{ returningCustomers }] as unknown as T;
+  }
+
+  // Low stock products
+  if (s.includes('count(*)') && s.includes('from products') && s.includes('stock < 50')) {
+    const lowStockProducts = mock
+      .getProducts()
+      .filter((p) => p.isActive && p.stock < 50).length;
+    return [{ lowStockProducts }] as unknown as T;
+  }
+
+  // Revenue series: GROUP BY CONVERT(date, o.orderDate)
+  if (
+    s.includes('select') &&
+    s.includes('convert(date') &&
+    s.includes('from orders o') &&
+    s.includes('group by')
+  ) {
+    const [start, end] = params ?? [];
+    const startDate = start ? new Date(start) : new Date();
+    const endDate = end ? new Date(end) : new Date();
+
+    const filtered = mock.getOrders().filter((o) => {
+      const oDate = new Date(o.orderDate);
+      return oDate >= startDate && oDate < endDate;
+    });
+
+    const byDay: Record<string, { revenue: number; orders: number }> = {};
+    filtered.forEach((o) => {
+      const day = o.orderDate.slice(0, 10); // YYYY-MM-DD
+      if (!byDay[day]) byDay[day] = { revenue: 0, orders: 0 };
+
+      if (o.orderStatus === 'completed') {
+        byDay[day].revenue += Number(o.totalAmount ?? 0);
+      }
+      byDay[day].orders += 1;
+    });
+
+    const series = Object.entries(byDay).map(([day, data]) => ({
+      day,
+      revenue: Math.round(data.revenue),
+      orders: data.orders,
+    }));
+
+    return series.sort((a, b) => a.day.localeCompare(b.day)) as unknown as T;
+  }
+
+  // Status breakdown: GROUP BY orderStatus
+  if (
+    s.includes('select') &&
+    s.includes('orderstatus as status') &&
+    s.includes('from orders o') &&
+    s.includes('group by orderstatus')
+  ) {
+    const [start, end] = params ?? [];
+    const startDate = start ? new Date(start) : new Date();
+    const endDate = end ? new Date(end) : new Date();
+
+    const filtered = mock.getOrders().filter((o) => {
+      const oDate = new Date(o.orderDate);
+      return oDate >= startDate && oDate < endDate;
+    });
+
+    const byStatus: Record<string, number> = {};
+    filtered.forEach((o) => {
+      byStatus[o.orderStatus] = (byStatus[o.orderStatus] ?? 0) + 1;
+    });
+
+    return Object.entries(byStatus)
+      .map(([status, count]) => ({ status, count }))
+      .sort((a, b) => b.count - a.count) as unknown as T;
+  }
+
+  // Top products: SELECT TOP 10 ... FROM order_items JOIN orders
+  if (
+    s.includes('select top 10') &&
+    s.includes('from order_items oi') &&
+    s.includes('inner join orders o')
+  ) {
+    const [start, end] = params ?? [];
+    const startDate = start ? new Date(start) : new Date();
+    const endDate = end ? new Date(end) : new Date();
+
+    const filtered = mock.getOrders().filter((o) => {
+      const oDate = new Date(o.orderDate);
+      return oDate >= startDate && oDate < endDate;
+    });
+
+    const filteredOrderIds = new Set(filtered.map((o) => o.orderId));
+    const relevantItems = mock
+      .getOrderItems()
+      .filter((oi) => filteredOrderIds.has(oi.orderId));
+
+    const byProduct: Record<
+      string,
+      { revenue: number; quantity: number; orders: Set<number> }
+    > = {};
+    relevantItems.forEach((oi) => {
+      if (!byProduct[oi.productId]) {
+        byProduct[oi.productId] = {
+          revenue: 0,
+          quantity: 0,
+          orders: new Set(),
+        };
+      }
+      byProduct[oi.productId].revenue += Number(oi.lineTotal ?? 0);
+      byProduct[oi.productId].quantity += Number(oi.quantity ?? 0);
+      byProduct[oi.productId].orders.add(oi.orderId);
+    });
+
+    return Object.entries(byProduct)
+      .map(([productId, data]) => {
+        const product = mock.getProductById(productId);
+        return {
+          productId,
+          productName: product?.productName ?? 'Unknown',
+          revenue: Math.round(data.revenue),
+          quantity: data.quantity,
+          orders: data.orders.size,
+        };
+      })
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 10) as unknown as T;
+  }
+
+  // Inventory alerts: SELECT TOP 20 ... FROM products p
+  if (
+    s.includes('select top 20') &&
+    s.includes('from products p') &&
+    s.includes('left join order_items oi')
+  ) {
+    const [start, end] = params ?? [];
+    const startDate = start ? new Date(start) : new Date();
+    const endDate = end ? new Date(end) : new Date();
+
+    const filtered = mock.getOrders().filter((o) => {
+      const oDate = new Date(o.orderDate);
+      return oDate >= startDate && oDate < endDate;
+    });
+
+    const filteredOrderIds = new Set(filtered.map((o) => o.orderId));
+
+    const byProduct: Record<string, number> = {};
+    mock.getOrderItems().forEach((oi) => {
+      if (filteredOrderIds.has(oi.orderId)) {
+        byProduct[oi.productId] =
+          (byProduct[oi.productId] ?? 0) + Number(oi.quantity ?? 0);
+      }
+    });
+
+    const results = mock
+      .getProducts()
+      .filter((p) => p.isActive)
+      .map((p) => ({
+        productId: p.productId,
+        productName: p.productName,
+        stock: p.stock,
+        soldQuantity: byProduct[p.productId] ?? 0,
+      }))
+      .filter(
+        (item) => item.stock < 50 || (item.soldQuantity ?? 0) > 0
+      )
+      .sort(
+        (a, b) => a.stock - b.stock || (b.soldQuantity ?? 0) - (a.soldQuantity ?? 0)
+      )
+      .slice(0, 20);
+
+    return results as unknown as T;
+  }
+
+  // Drill orders query: SELECT ... FROM orders WHERE orderDate >= ? AND orderDate < ?
+  if (
+    s.includes('select') &&
+    s.includes('from orders') &&
+    (s.includes('where orderdate >= ?') || s.includes('where o.orderdate >= ?'))
+  ) {
+    const [start, end] = params ?? [];
+    const startDate = start ? new Date(start) : new Date();
+    const endDate = end ? new Date(end) : new Date();
+
+    let filtered = mock.getOrders().filter((o) => {
+      const oDate = new Date(o.orderDate);
+      return oDate >= startDate && oDate < endDate;
+    });
+
+    // Apply status filter if present in query
+    if (s.includes('and orderstatus') && params && params.length > 2) {
+      const status = String(params[2]);
+      filtered = filtered.filter((o) => o.orderStatus === status);
+    }
+
+    // Apply product filter if present
+    if (s.includes('and') && s.includes('productid') && params) {
+      const productId = params.find((p) => p && String(p).startsWith('P'));
+      if (productId) {
+        const orderIds = new Set(
+          mock
+            .getOrderItems()
+            .filter((oi) => oi.productId === productId)
+            .map((oi) => oi.orderId)
+        );
+        filtered = filtered.filter((o) => orderIds.has(o.orderId));
+      }
+    }
+
+    return filtered
+      .sort(
+        (a, b) =>
+          new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime()
+      )
+      .map(mapOrder)
+      .slice(0, 12) as unknown as T;
   }
 
   // Fallback: try to match common phrases

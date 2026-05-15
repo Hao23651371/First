@@ -4,6 +4,11 @@ import { useEffect, useState } from 'react';
 import { AdminAddProduct } from './AdminAddProduct';
 import type { AdminProductFormValues } from '@/lib/schemas';
 
+const CLOUDINARY_CLOUD_NAME =
+  process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || 'dxk6xlsre';
+const CLOUDINARY_UPLOAD_PRESET =
+  process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || 'tcchvknh';
+
 const inventoryMetrics = [
   {
     title: 'Tổng Sản Phẩm',
@@ -130,6 +135,9 @@ export function AdminInventory() {
     message: '',
   });
   const [confirmDialog, setConfirmDialog] = useState<{ open: boolean; productId?: string; productName?: string }>({ open: false });
+  const [editUploadMode, setEditUploadMode] = useState<'url' | 'file'>('url');
+  const [editIsUploading, setEditIsUploading] = useState(false);
+  const [editUploadError, setEditUploadError] = useState('');
 
   useEffect(() => {
     fetchProducts();
@@ -225,11 +233,15 @@ export function AdminInventory() {
   const handleEditStart = (product: Product) => {
     setEditingId(product.productId);
     setEditFormData(product);
+    setEditUploadMode('url');
+    setEditUploadError('');
   };
 
   const handleEditCancel = () => {
     setEditingId(null);
     setEditFormData(null);
+    setEditUploadMode('url');
+    setEditUploadError('');
   };
 
   const handleEditChange = (field: keyof Product, value: any) => {
@@ -243,6 +255,37 @@ export function AdminInventory() {
         newData.discountPercent = 0;
       }
       setEditFormData(newData);
+    }
+  };
+
+  const handleEditUploadImage = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      setEditUploadError('Chỉ hỗ trợ file ảnh.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setEditUploadError('File ảnh phải nhỏ hơn 5MB.');
+      return;
+    }
+    setEditUploadError('');
+    setEditIsUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+      const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+        { method: 'POST', body: formData }
+      );
+      const data = await response.json();
+      if (!response.ok || !data.secure_url) {
+        throw new Error(data?.error?.message || 'Upload ảnh thất bại');
+      }
+      handleEditChange('imageUrl', data.secure_url);
+    } catch (error) {
+      setEditUploadError(error instanceof Error ? error.message : 'Không thể upload ảnh');
+    } finally {
+      setEditIsUploading(false);
     }
   };
 
@@ -553,14 +596,63 @@ export function AdminInventory() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700">URL Hình ảnh</label>
-                <input
-                  type="text"
-                  value={editFormData.imageUrl || ''}
-                  onChange={(e) => handleEditChange('imageUrl', e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#2a8f76]"
-                />
+              <div className="rounded-xl border border-gray-200 p-3">
+                <label className="mb-2 block text-sm font-medium text-gray-700">Hình ảnh sản phẩm</label>
+                <div className="mb-2 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setEditUploadMode('url'); setEditUploadError(''); }}
+                    className={`rounded-lg px-3 py-1 text-xs font-semibold ${editUploadMode === 'url' ? 'bg-[#2a8f76] text-white' : 'bg-[#edf6f3] text-[#2a8f76]'}`}
+                  >
+                    Dán URL ảnh
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setEditUploadMode('file'); setEditUploadError(''); }}
+                    className={`rounded-lg px-3 py-1 text-xs font-semibold ${editUploadMode === 'file' ? 'bg-[#2a8f76] text-white' : 'bg-[#edf6f3] text-[#2a8f76]'}`}
+                  >
+                    Upload từ máy tính
+                  </button>
+                </div>
+
+                {editUploadMode === 'url' ? (
+                  <input
+                    type="text"
+                    value={editFormData.imageUrl || ''}
+                    onChange={(e) => handleEditChange('imageUrl', e.target.value)}
+                    placeholder="https://example.com/image.jpg"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#2a8f76]"
+                  />
+                ) : (
+                  <div className="space-y-2">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handleEditUploadImage(file);
+                      }}
+                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                    />
+                    {editIsUploading && (
+                      <p className="text-xs font-semibold text-[#2a8f76]">Đang upload ảnh lên Cloudinary...</p>
+                    )}
+                    {editUploadError && (
+                      <p className="text-xs font-semibold text-rose-600">{editUploadError}</p>
+                    )}
+                  </div>
+                )}
+
+                {editFormData.imageUrl ? (
+                  <div className="mt-2 overflow-hidden rounded-lg border border-gray-200">
+                    <p className="px-2 pt-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Xem trước</p>
+                    <img
+                      src={editFormData.imageUrl}
+                      alt="Preview ảnh sản phẩm"
+                      className="h-32 w-full object-cover p-2"
+                    />
+                  </div>
+                ) : null}
               </div>
 
               <div className="grid grid-cols-2 gap-4">

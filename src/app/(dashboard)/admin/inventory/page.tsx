@@ -1,6 +1,17 @@
 import type { Metadata } from 'next';
+import dynamic from 'next/dynamic';
 import { AdminShell } from '@/components/admin/AdminShell';
-import { AdminInventory } from '@/components/admin/AdminInventory';
+
+const AdminInventory = dynamic(
+  () => import('@/components/admin/AdminInventory').then((m) => ({ default: m.AdminInventory })),
+  {
+    loading: () => (
+      <div className="flex h-64 items-center justify-center text-[#63837b]">
+        Đang tải kho hàng...
+      </div>
+    ),
+  }
+);
 
 export const metadata: Metadata = {
   title: 'Quản lý kho',

@@ -1,205 +1,168 @@
 import { NextRequest, NextResponse } from 'next/server';
-import db from '@/lib/db';
 import { getAuthenticatedUserFromRequest } from '@/lib/auth';
+import {
+  getOrders,
+  getOrderItems,
+  getProducts,
+  getUsers,
+} from '@/data/mockDb';
 
-type DateRange = {
-  start: Date;
-  end: Date;
-};
-
-function parseDateRange(request: NextRequest): DateRange {
-  const searchParams = request.nextUrl.searchParams;
-  const from = searchParams.get('from');
-  const to = searchParams.get('to');
+function parseDateRange(request: NextRequest) {
+  const sp = request.nextUrl.searchParams;
+  const from = sp.get('from');
+  const to = sp.get('to');
 
   if (from && to) {
     const start = new Date(from);
     const end = new Date(to);
-
     if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && start <= end) {
-      end.setDate(end.getDate() + 1);
-      return { start, end };
+      const endExclusive = new Date(end);
+      endExclusive.setDate(endExclusive.getDate() + 1);
+      return { start, end: endExclusive };
     }
   }
 
   const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), 1);
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  return { start, end };
+  return {
+    start: new Date(now.getFullYear(), now.getMonth(), 1),
+    end: new Date(now.getFullYear(), now.getMonth() + 1, 1),
+  };
 }
 
 export async function GET(request: NextRequest) {
   try {
     const currentUser = await getAuthenticatedUserFromRequest(request);
-
     if (!currentUser) {
       return NextResponse.json({ message: 'Chua dang nhap' }, { status: 401 });
     }
-
     if (currentUser.role !== 'admin') {
       return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
     }
 
     const { start, end } = parseDateRange(request);
 
-    const summaryRows = await db.query<any[]>(
-      `
-      SELECT
-        COALESCE(SUM(CASE WHEN orderStatus = 'completed' THEN totalAmount ELSE 0 END), 0) AS totalRevenue,
-        COUNT(*) AS totalOrders,
-        SUM(CASE WHEN orderStatus = 'cancelled' THEN 1 ELSE 0 END) AS cancelledOrders
-      FROM orders
-      WHERE orderDate >= ? AND orderDate < ?
-      `,
-      [start, end]
-    );
+    const allOrders = getOrders();
+    const allItems = getOrderItems();
+    const allProducts = getProducts();
+    const allUsers = getUsers();
 
-    const customerRows = await db.query<any[]>(
-      `
-      SELECT
-        SUM(CASE WHEN createdAt >= ? AND createdAt < ? THEN 1 ELSE 0 END) AS newCustomers,
-        0 AS placeholder
-      FROM users
-      `,
-      [start, end]
-    );
+    // Filter orders in range
+    const rangeOrders = allOrders.filter((o) => {
+      const d = new Date(o.orderDate);
+      return d >= start && d < end;
+    });
 
-    const returningRows = await db.query<any[]>(
-      `
-      SELECT COUNT(DISTINCT o.customerId) AS returningCustomers
-      FROM orders o
-      WHERE o.orderDate >= ? AND o.orderDate < ?
-        AND EXISTS (
-          SELECT 1
-          FROM orders o2
-          WHERE o2.customerId = o.customerId
-            AND o2.orderId <> o.orderId
-        )
-      `,
-      [start, end]
-    );
+    // Summary
+    const totalRevenue = rangeOrders
+      .filter((o) => o.orderStatus === 'completed')
+      .reduce((sum, o) => sum + o.totalAmount, 0);
+    const totalOrders = rangeOrders.length;
+    const cancelledOrders = rangeOrders.filter((o) => o.orderStatus === 'cancelled').length;
+    const cancellationRate = totalOrders === 0 ? 0 : Math.round((cancelledOrders / totalOrders) * 10000) / 100;
 
-    const lowStockRows = await db.query<any[]>(
-      `
-      SELECT COUNT(*) AS lowStockProducts
-      FROM products
-      WHERE isActive = 1 AND stock < 50
-      `
-    );
+    const newCustomers = allUsers.filter((u) => {
+      if (u.role !== 'customer') return false;
+      const d = new Date(u.createdAt);
+      return d >= start && d < end;
+    }).length;
 
-    const revenueSeriesRows = await db.query<any[]>(
-      `
-      SELECT
-        CONVERT(date, o.orderDate) AS day,
-        COALESCE(SUM(CASE WHEN o.orderStatus = 'completed' THEN o.totalAmount ELSE 0 END), 0) AS revenue,
-        COUNT(*) AS orders
-      FROM orders o
-      WHERE o.orderDate >= ? AND o.orderDate < ?
-      GROUP BY CONVERT(date, o.orderDate)
-      ORDER BY day ASC
-      `,
-      [start, end]
-    );
+    const customerIdsInRange = new Set(rangeOrders.map((o) => o.customerId));
+    const returningCustomers = [...customerIdsInRange].filter((cid) => {
+      return allOrders.some((o) => o.customerId === cid && new Date(o.orderDate) < start);
+    }).length;
 
-    const statusRows = await db.query<any[]>(
-      `
-      SELECT
-        orderStatus AS status,
-        COUNT(*) AS count
-      FROM orders
-      WHERE orderDate >= ? AND orderDate < ?
-      GROUP BY orderStatus
-      ORDER BY count DESC
-      `,
-      [start, end]
-    );
+    const lowStockProducts = allProducts.filter((p) => p.isActive && p.stock < 50).length;
 
-    const topProductsRows = await db.query<any[]>(
-      `
-      SELECT TOP 10
-        p.productId,
-        p.productName,
-        COALESCE(SUM(oi.lineTotal), 0) AS revenue,
-        COALESCE(SUM(oi.quantity), 0) AS quantity,
-        COUNT(DISTINCT oi.orderId) AS orders
-      FROM order_items oi
-      INNER JOIN orders o ON o.orderId = oi.orderId
-      LEFT JOIN products p ON p.productId = oi.productId
-      WHERE o.orderDate >= ? AND o.orderDate < ?
-      GROUP BY p.productId, p.productName
-      ORDER BY revenue DESC, quantity DESC
-      `,
-      [start, end]
-    );
+    // Revenue series by day
+    const revenueByDay = new Map<string, { revenue: number; orders: number }>();
+    for (const o of rangeOrders) {
+      const day = o.orderDate.slice(0, 10);
+      const entry = revenueByDay.get(day) ?? { revenue: 0, orders: 0 };
+      if (o.orderStatus === 'completed') entry.revenue += o.totalAmount;
+      entry.orders += 1;
+      revenueByDay.set(day, entry);
+    }
+    const revenueSeries = [...revenueByDay.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([day, { revenue, orders }]) => ({ day, revenue, orders }));
 
-    const inventoryRows = await db.query<any[]>(
-      `
-      SELECT TOP 20
-        p.productId,
-        p.productName,
-        p.stock,
-        COALESCE(SUM(CASE WHEN o.orderId IS NOT NULL THEN oi.quantity ELSE 0 END), 0) AS soldQuantity
-      FROM products p
-      LEFT JOIN order_items oi ON oi.productId = p.productId
-      LEFT JOIN orders o ON o.orderId = oi.orderId AND o.orderDate >= ? AND o.orderDate < ?
-      WHERE p.isActive = 1
-      GROUP BY p.productId, p.productName, p.stock
-      HAVING p.stock < 50 OR COALESCE(SUM(CASE WHEN o.orderId IS NOT NULL THEN oi.quantity ELSE 0 END), 0) > 0
-      ORDER BY p.stock ASC, soldQuantity DESC
-      `,
-      [start, end]
-    );
+    // Status breakdown
+    const statusCount = new Map<string, number>();
+    for (const o of rangeOrders) {
+      statusCount.set(o.orderStatus, (statusCount.get(o.orderStatus) ?? 0) + 1);
+    }
+    const statusBreakdown = [...statusCount.entries()]
+      .sort(([, a], [, b]) => b - a)
+      .map(([status, count]) => ({ status, count }));
 
-    const summary = summaryRows[0] ?? {};
-    const customerSummary = customerRows[0] ?? {};
-    const returningSummary = returningRows[0] ?? {};
-    const totalOrders = Number(summary.totalOrders ?? 0);
-    const cancelledOrders = Number(summary.cancelledOrders ?? 0);
+    // Top products
+    const rangeOrderIds = new Set(rangeOrders.map((o) => o.orderId));
+    const rangeItems = allItems.filter((i) => rangeOrderIds.has(i.orderId));
+    const productMap = new Map(allProducts.map((p) => [p.productId, p.productName]));
+
+    const productStats = new Map<string, { revenue: number; quantity: number; orders: Set<number> }>();
+    for (const item of rangeItems) {
+      const entry = productStats.get(item.productId) ?? { revenue: 0, quantity: 0, orders: new Set() };
+      entry.revenue += item.lineTotal;
+      entry.quantity += item.quantity;
+      entry.orders.add(item.orderId);
+      productStats.set(item.productId, entry);
+    }
+
+    const topProducts = [...productStats.entries()]
+      .sort(([, a], [, b]) => b.quantity - a.quantity || b.revenue - a.revenue)
+      .slice(0, 10)
+      .map(([productId, stats]) => ({
+        productId,
+        productName: productMap.get(productId) ?? 'Không xác định',
+        revenue: stats.revenue,
+        quantity: stats.quantity,
+        orders: stats.orders.size,
+      }));
+
+    // Inventory alerts
+    const soldByProduct = new Map<string, number>();
+    for (const item of rangeItems) {
+      soldByProduct.set(item.productId, (soldByProduct.get(item.productId) ?? 0) + item.quantity);
+    }
+
+    const inventoryAlerts = allProducts
+      .filter((p) => p.isActive && (p.stock < 50 || (soldByProduct.get(p.productId) ?? 0) > 0))
+      .sort((a, b) => a.stock - b.stock)
+      .slice(0, 20)
+      .map((p) => {
+        const soldQuantity = soldByProduct.get(p.productId) ?? 0;
+        const sellThroughRate = soldQuantity + p.stock === 0
+          ? 0
+          : Math.round((soldQuantity / (soldQuantity + p.stock)) * 10000) / 100;
+        return {
+          productId: p.productId,
+          productName: p.productName,
+          stock: p.stock,
+          soldQuantity,
+          sellThroughRate,
+        };
+      });
+
+    const fromDisplay = start.toISOString().slice(0, 10);
+    const toDisplay = new Date(end.getTime() - 1).toISOString().slice(0, 10);
 
     return NextResponse.json({
       data: {
-        range: {
-          from: start.toISOString().slice(0, 10),
-          to: new Date(end.getTime() - 1).toISOString().slice(0, 10),
-        },
+        range: { from: fromDisplay, to: toDisplay },
         summary: {
-          totalRevenue: Number(summary.totalRevenue ?? 0),
+          totalRevenue,
           totalOrders,
           cancelledOrders,
-          cancellationRate: totalOrders === 0 ? 0 : Math.round((cancelledOrders / totalOrders) * 10000) / 100,
-          newCustomers: Number(customerSummary.newCustomers ?? 0),
-          returningCustomers: Number(returningSummary.returningCustomers ?? 0),
-          lowStockProducts: Number(lowStockRows[0]?.lowStockProducts ?? 0),
+          cancellationRate,
+          newCustomers,
+          returningCustomers,
+          lowStockProducts,
         },
-        revenueSeries: revenueSeriesRows.map((row) => ({
-          day: String(row.day).slice(0, 10),
-          revenue: Number(row.revenue ?? 0),
-          orders: Number(row.orders ?? 0),
-        })),
-        statusBreakdown: statusRows.map((row) => ({
-          status: String(row.status ?? 'unknown'),
-          count: Number(row.count ?? 0),
-        })),
-        topProducts: topProductsRows.map((row) => ({
-          productId: String(row.productId ?? ''),
-          productName: String(row.productName ?? 'Khong xac dinh'),
-          revenue: Number(row.revenue ?? 0),
-          quantity: Number(row.quantity ?? 0),
-          orders: Number(row.orders ?? 0),
-        })),
-        inventoryAlerts: inventoryRows.map((row) => {
-          const stock = Number(row.stock ?? 0);
-          const soldQuantity = Number(row.soldQuantity ?? 0);
-          const sellThroughRate = soldQuantity + stock === 0 ? 0 : Math.round((soldQuantity / (soldQuantity + stock)) * 10000) / 100;
-
-          return {
-            productId: String(row.productId ?? ''),
-            productName: String(row.productName ?? 'Khong xac dinh'),
-            stock,
-            soldQuantity,
-            sellThroughRate,
-          };
-        }),
+        revenueSeries,
+        statusBreakdown,
+        topProducts,
+        inventoryAlerts,
       },
     });
   } catch (error) {

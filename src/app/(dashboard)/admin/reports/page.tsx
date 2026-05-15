@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { formatCurrency } from '@/utils/formatCurrency';
 
@@ -51,15 +50,6 @@ type ReportPayload = {
   inventoryAlerts: InventoryAlert[];
 };
 
-type DrillOrder = {
-  id: string;
-  code: string;
-  orderDate: string;
-  orderStatus: string;
-  totalAmount: number;
-  fullName: string;
-};
-
 function getCurrentMonthValue() {
   const now = new Date();
   const year = now.getFullYear();
@@ -88,119 +78,241 @@ function normalizeStatus(status: string) {
   return map[status] ?? status;
 }
 
+function buildFullMonthSeries(monthValue: string, series: RevenuePoint[]): RevenuePoint[] {
+  const [y, m] = monthValue.split('-').map(Number);
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const dataMap = new Map(series.map((p) => [p.day, p]));
+  const result: RevenuePoint[] = [];
+  for (let d = 1; d <= daysInMonth; d++) {
+    const day = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    result.push(dataMap.get(day) ?? { day, revenue: 0, orders: 0 });
+  }
+  return result;
+}
+
+const ZOOM_STEPS = [20, 28, 38, 52, 70];
+
+type TooltipState = {
+  item: RevenuePoint;
+  x: number;
+  y: number;
+} | null;
+
+function BarChart({ data, monthValue }: { data: RevenuePoint[]; monthValue: string }) {
+  const [zoomIdx, setZoomIdx] = useState(1);
+  const [tooltip, setTooltip] = useState<TooltipState>(null);
+  const barW = ZOOM_STEPS[zoomIdx];
+  const chartH = 280;
+  const barAreaH = chartH - 32;
+
+  const full = buildFullMonthSeries(monthValue, data);
+  const maxRevenue = Math.max(1, ...full.map((d) => d.revenue));
+  const maxOrders = Math.max(1, ...full.map((d) => d.orders));
+  const hasAnyData = full.some((d) => d.revenue > 0 || d.orders > 0);
+
+  return (
+    <div className="mt-3">
+      {/* Floating tooltip — theo con chuột */}
+      {tooltip && (
+        <div
+          className="pointer-events-none fixed z-50 rounded-xl bg-[#123f36] px-3 py-2 text-[12px] text-white shadow-2xl"
+          style={{ left: tooltip.x + 14, top: tooltip.y - 10 }}
+        >
+          <div className="mb-1 font-bold text-[#88d8c0]">
+            {Number(tooltip.item.day.slice(8))}/{tooltip.item.day.slice(5, 7)}/{tooltip.item.day.slice(0, 4)}
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="inline-block h-2 w-2 rounded-sm bg-[#2a8f76]" />
+            <span>Doanh thu:</span>
+            <span className="font-semibold">{formatCurrency(tooltip.item.revenue)} ₫</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="inline-block h-2 w-2 rounded-sm bg-[#a8d5c8]" />
+            <span>Số đơn:</span>
+            <span className="font-semibold">{tooltip.item.orders}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Zoom controls */}
+      <div className="mb-2 flex items-center justify-end gap-2">
+        <span className="text-xs text-[#63837b]">Thu/Phóng:</span>
+        <button
+          type="button"
+          onClick={() => setZoomIdx((z) => Math.max(0, z - 1))}
+          disabled={zoomIdx === 0}
+          className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#d7ebe6] bg-white text-sm font-bold text-[#2a8f76] disabled:opacity-30 hover:bg-[#f4fbf9]"
+        >
+          −
+        </button>
+        <div className="flex gap-1">
+          {ZOOM_STEPS.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => setZoomIdx(i)}
+              className={`h-2 w-2 rounded-full transition-colors ${i === zoomIdx ? 'bg-[#2a8f76]' : 'bg-[#d7ebe6]'}`}
+            />
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setZoomIdx((z) => Math.min(ZOOM_STEPS.length - 1, z + 1))}
+          disabled={zoomIdx === ZOOM_STEPS.length - 1}
+          className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#d7ebe6] bg-white text-sm font-bold text-[#2a8f76] disabled:opacity-30 hover:bg-[#f4fbf9]"
+        >
+          +
+        </button>
+      </div>
+
+      {/* Chart scroll area */}
+      <div className="overflow-x-auto rounded-xl bg-[#f4fbf9] p-3">
+        <div style={{ width: full.length * (barW + 4), minWidth: '100%' }}>
+          <div className="flex items-end gap-1" style={{ height: chartH }}>
+            {full.map((item, idx) => {
+              const hasData = item.revenue > 0 || item.orders > 0;
+              const revenueH = hasData && maxRevenue > 0
+                ? Math.max(6, Math.round((item.revenue / maxRevenue) * (barAreaH * 0.65)))
+                : 0;
+              const ordersH = hasData && maxOrders > 0
+                ? Math.max(4, Math.round((item.orders / maxOrders) * (barAreaH * 0.28)))
+                : 0;
+              const dayNum = Number(item.day.slice(8));
+              const showLabel = barW >= 28 || dayNum % 2 === 1;
+              const isHovered = tooltip?.item.day === item.day;
+
+              return (
+                <div
+                  key={`bar-${idx}`}
+                  className="relative flex shrink-0 flex-col items-center justify-end cursor-crosshair"
+                  style={{ width: barW }}
+                  onMouseEnter={(e) => setTooltip({ item, x: e.clientX, y: e.clientY })}
+                  onMouseMove={(e) => setTooltip({ item, x: e.clientX, y: e.clientY })}
+                  onMouseLeave={() => setTooltip(null)}
+                >
+                  {/* Bars */}
+                  <div
+                    className="flex w-full flex-col items-center justify-end gap-[2px] transition-opacity duration-150"
+                    style={{ height: barAreaH, opacity: tooltip && !isHovered ? 0.45 : 1 }}
+                  >
+                    {hasData ? (
+                      <>
+                        {ordersH > 0 && (
+                          <div
+                            className="w-full rounded-t bg-[#a8d5c8] transition-all duration-300"
+                            style={{ height: ordersH }}
+                          />
+                        )}
+                        {revenueH > 0 && (
+                          <div
+                            className="w-full rounded-t bg-gradient-to-t from-[#1f7a63] to-[#2a8f76] transition-all duration-300"
+                            style={{ height: revenueH }}
+                          />
+                        )}
+                      </>
+                    ) : (
+                      <div className="w-full rounded-t bg-[#ddf0ea]" style={{ height: 4 }} />
+                    )}
+                  </div>
+
+                  {/* Day label */}
+                  <div className="mt-1 w-full text-center leading-none text-[#6c8a83]" style={{ fontSize: barW >= 38 ? 11 : 9 }}>
+                    {showLabel ? dayNum : ''}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {!hasAnyData && (
+            <p className="mt-2 text-center text-xs text-[#63837b]">Không có dữ liệu trong tháng này</p>
+          )}
+        </div>
+      </div>
+
+      {/* Legend */}
+      <div className="mt-3 flex items-center justify-center gap-5 text-xs text-[#5e7e76]">
+        <div className="flex items-center gap-1.5">
+          <div className="h-3 w-3 rounded-sm bg-gradient-to-t from-[#1f7a63] to-[#2a8f76]" />
+          <span>Doanh thu</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="h-3 w-3 rounded-sm bg-[#a8d5c8]" />
+          <span>Số đơn</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TopProductsChart({ data }: { data: TopProduct[] }) {
+  const maxQty = Math.max(1, ...data.map((d) => d.quantity));
+
+  if (data.length === 0) {
+    return (
+      <div className="flex h-40 items-center justify-center text-sm text-[#63837b]">
+        Không có dữ liệu
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-3 space-y-3">
+      {data.map((item, idx) => {
+        const pct = Math.max(4, Math.round((item.quantity / maxQty) * 100));
+        const shortName = item.productName.length > 22
+          ? item.productName.slice(0, 22) + '…'
+          : item.productName;
+        return (
+          <div key={item.productId} className="flex items-center gap-2">
+            <span className="w-5 shrink-0 text-right text-xs font-bold text-[#2a8f76]">{idx + 1}</span>
+            <div className="min-w-0 flex-1">
+              <div className="mb-1 flex items-center justify-between">
+                <span className="truncate text-xs font-semibold text-[#1f5043]" title={item.productName}>{shortName}</span>
+                <span className="ml-2 shrink-0 text-xs text-[#5e7e76]">{item.quantity} kg/hộp</span>
+              </div>
+              <div className="h-4 w-full overflow-hidden rounded-full bg-[#e8f5f1]">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#2a8f76] to-[#5ec4a7] transition-all"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function AdminReportsPage() {
   const [monthValue, setMonthValue] = useState(getCurrentMonthValue);
   const [payload, setPayload] = useState<ReportPayload | null>(null);
-  const [orders, setOrders] = useState<DrillOrder[]>([]);
-  const [loadingReport, setLoadingReport] = useState(false);
-  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeStatusFilter, setActiveStatusFilter] = useState<string | null>(null);
-  const [activeProductFilter, setActiveProductFilter] = useState<{ id: string; name: string } | null>(null);
 
   const monthRange = useMemo(() => getMonthRange(monthValue), [monthValue]);
 
   const loadReportData = useCallback(async () => {
-    setLoadingReport(true);
+    setLoading(true);
+    setError(null);
     try {
       const res = await fetch(`/api/admin/reports?from=${monthRange.from}&to=${monthRange.to}`, {
         credentials: 'include',
       });
-
-      if (!res.ok) {
-        throw new Error('Khong the tai du lieu bao cao');
-      }
-
+      if (!res.ok) throw new Error('Không thể tải dữ liệu báo cáo');
       const json = await res.json();
       setPayload(json.data ?? null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể tải dữ liệu báo cáo');
     } finally {
-      setLoadingReport(false);
+      setLoading(false);
     }
   }, [monthRange.from, monthRange.to]);
 
-  const loadDrillOrders = useCallback(async () => {
-    setLoadingOrders(true);
-    try {
-      const params = new URLSearchParams({
-        from: monthRange.from,
-        to: monthRange.to,
-        page: '1',
-        pageSize: '12',
-      });
-
-      if (activeStatusFilter) {
-        params.set('status', activeStatusFilter);
-      }
-
-      if (activeProductFilter?.id) {
-        params.set('productId', activeProductFilter.id);
-      }
-
-      const res = await fetch(`/api/admin/reports/orders?${params.toString()}`, {
-        credentials: 'include',
-      });
-
-      if (!res.ok) {
-        throw new Error('Khong the tai danh sach don hang');
-      }
-
-      const json = await res.json();
-      setOrders(json.data ?? []);
-    } finally {
-      setLoadingOrders(false);
-    }
-  }, [monthRange.from, monthRange.to, activeStatusFilter, activeProductFilter?.id]);
-
   useEffect(() => {
-    async function loadAll() {
-      setError(null);
-      try {
-        await Promise.all([loadReportData(), loadDrillOrders()]);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Khong the tai du lieu bao cao');
-      }
-    }
-
-    void loadAll();
-  }, [loadReportData, loadDrillOrders]);
-
-  const handleExportExcel = useCallback(async () => {
-    try {
-      const params = new URLSearchParams({
-        from: monthRange.from,
-        to: monthRange.to,
-      });
-
-      if (activeStatusFilter) {
-        params.set('status', activeStatusFilter);
-      }
-
-      if (activeProductFilter?.id) {
-        params.set('productId', activeProductFilter.id);
-      }
-
-      const res = await fetch(`/api/admin/reports/export?${params.toString()}`, {
-        credentials: 'include',
-      });
-
-      if (!res.ok) {
-        throw new Error('Khong the xuat file Excel');
-      }
-
-      const blob = await res.blob();
-      const fileName = `bao-cao-admin-${monthRange.from}-${monthRange.to}.xlsx`;
-      const url = window.URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = fileName;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Khong the xuat file Excel');
-    }
-  }, [monthRange.from, monthRange.to, activeStatusFilter, activeProductFilter?.id]);
+    void loadReportData();
+  }, [loadReportData]);
 
   const summary = payload?.summary;
   const revenueSeries = payload?.revenueSeries ?? [];
@@ -208,34 +320,72 @@ export default function AdminReportsPage() {
   const topProducts = payload?.topProducts ?? [];
   const inventoryAlerts = payload?.inventoryAlerts ?? [];
 
-  const maxRevenue = Math.max(1, ...revenueSeries.map((item) => item.revenue));
+  const [year, month] = monthValue.split('-');
+  const monthLabel = `Tháng ${Number(month)}/${year}`;
+
+  const currentYear = new Date().getFullYear();
+  const yearOptions = Array.from({ length: 5 }, (_, i) => currentYear - 2 + i);
+  const monthOptions = Array.from({ length: 12 }, (_, i) => i + 1);
 
   return (
     <AdminShell>
       <div className="space-y-5">
+        {/* Header */}
         <section className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
-          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
               <h1 className="text-xl font-bold text-[#123f36]">Báo cáo quản trị</h1>
-              <p className="text-sm text-[#63837b]">Theo dõi KPI theo tháng, drill-down theo trạng thái đơn và sản phẩm.</p>
+              <p className="text-sm text-[#63837b]">{monthLabel} — Thống kê doanh thu, đơn hàng và sản phẩm bán chạy.</p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="month"
-                value={monthValue}
-                onChange={(e) => {
-                  setMonthValue(e.target.value);
-                  setActiveStatusFilter(null);
-                  setActiveProductFilter(null);
-                }}
-                className="rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm"
-              />
+            <div className="flex items-center gap-2">
+              <select
+                value={Number(month)}
+                onChange={(e) =>
+                  setMonthValue(`${year}-${String(e.target.value).padStart(2, '0')}`)
+                }
+                className="rounded-lg border border-[#d7ebe6] bg-white px-3 py-2 text-sm text-[#123f36] focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
+              >
+                {monthOptions.map((m) => (
+                  <option key={m} value={m}>
+                    Tháng {m}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={Number(year)}
+                onChange={(e) =>
+                  setMonthValue(`${e.target.value}-${month}`)
+                }
+                className="rounded-lg border border-[#d7ebe6] bg-white px-3 py-2 text-sm text-[#123f36] focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
+              >
+                {yearOptions.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
               <button
                 type="button"
-                onClick={handleExportExcel}
-                className="rounded-lg bg-[#2a8f76] px-4 py-2 text-sm font-semibold text-white hover:bg-[#227861]"
+                onClick={() => void loadReportData()}
+                disabled={loading}
+                title="Làm mới dữ liệu"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#d7ebe6] bg-white text-[#2a8f76] transition-colors hover:bg-[#f4fbf9] disabled:opacity-40"
               >
-                Xuất Excel (.xlsx)
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`}
+                >
+                  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                  <path d="M21 3v5h-5" />
+                  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                  <path d="M3 21v-5h5" />
+                </svg>
               </button>
             </div>
           </div>
@@ -245,202 +395,150 @@ export default function AdminReportsPage() {
           <section className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</section>
         ) : null}
 
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {/* KPI Cards */}
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
-            <p className="text-sm text-[#5e7e76]">Doanh thu hoàn thành</p>
-            <p className="mt-1 text-2xl font-bold text-[#123f36]">{loadingReport ? '...' : `${formatCurrency(summary?.totalRevenue ?? 0)} VND`}</p>
+            <p className="text-xs text-[#5e7e76]">Doanh thu hoàn thành</p>
+            <p className="mt-1 text-lg font-bold text-[#123f36]">
+              {loading ? '...' : formatCurrency(summary?.totalRevenue ?? 0)}
+            </p>
+            <p className="text-[10px] text-[#7f9d95]">VND</p>
           </article>
           <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
-            <p className="text-sm text-[#5e7e76]">Tổng đơn hàng</p>
-            <p className="mt-1 text-2xl font-bold text-[#123f36]">{loadingReport ? '...' : (summary?.totalOrders ?? 0).toLocaleString('vi-VN')}</p>
+            <p className="text-xs text-[#5e7e76]">Tổng đơn hàng</p>
+            <p className="mt-1 text-lg font-bold text-[#123f36]">
+              {loading ? '...' : (summary?.totalOrders ?? 0).toLocaleString('vi-VN')}
+            </p>
+            <p className="text-[10px] text-[#7f9d95]">đơn trong tháng</p>
           </article>
           <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
-            <p className="text-sm text-[#5e7e76]">Tỉ lệ hủy đơn</p>
-            <p className="mt-1 text-2xl font-bold text-[#123f36]">{loadingReport ? '...' : `${summary?.cancellationRate ?? 0}%`}</p>
+            <p className="text-xs text-[#5e7e76]">Tỉ lệ hủy đơn</p>
+            <p className="mt-1 text-lg font-bold text-[#e05252]">
+              {loading ? '...' : `${summary?.cancellationRate ?? 0}%`}
+            </p>
+            <p className="text-[10px] text-[#7f9d95]">{summary?.cancelledOrders ?? 0} đơn hủy</p>
           </article>
           <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
-            <p className="text-sm text-[#5e7e76]">Khách mới / quay lại</p>
-            <p className="mt-1 text-2xl font-bold text-[#123f36]">{loadingReport ? '...' : `${summary?.newCustomers ?? 0} / ${summary?.returningCustomers ?? 0}`}</p>
+            <p className="text-xs text-[#5e7e76]">Khách mới / quay lại</p>
+            <p className="mt-1 text-lg font-bold text-[#123f36]">
+              {loading ? '...' : `${summary?.newCustomers ?? 0} / ${summary?.returningCustomers ?? 0}`}
+            </p>
+            <p className="text-[10px] text-[#7f9d95]">tài khoản</p>
           </article>
         </section>
 
+        {/* Revenue Chart + Status Breakdown */}
         <section className="grid gap-4 xl:grid-cols-[2fr_1fr]">
           <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
-            <h2 className="text-base font-semibold text-[#1f6053]">Doanh thu theo ngày</h2>
-            <p className="text-sm text-[#63837b]">Trong tháng đã chọn</p>
-            <div className="mt-4 grid h-[220px] grid-cols-7 items-end gap-2 rounded-xl bg-[#f4fbf9] p-3">
-              {revenueSeries.slice(-14).map((item) => (
-                <div key={item.day} className="flex h-full flex-col items-center justify-end gap-1">
-                  <div className="w-full rounded-md bg-[#88aaa2]" style={{ height: `${Math.max(8, Math.round((item.revenue / maxRevenue) * 100))}%` }} />
-                  <span className="text-[10px] text-[#6c8a83]">{item.day.slice(-2)}</span>
-                </div>
-              ))}
-            </div>
+            <h2 className="text-base font-semibold text-[#1f6053]">Biểu đồ doanh thu theo ngày</h2>
+            <p className="text-xs text-[#63837b]">{monthLabel}</p>
+            {loading ? (
+              <div className="mt-4 flex h-[260px] items-center justify-center text-sm text-[#63837b]">Đang tải...</div>
+            ) : (
+              <BarChart data={revenueSeries} monthValue={monthValue} />
+            )}
           </article>
 
           <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
             <h2 className="text-base font-semibold text-[#1f6053]">Trạng thái đơn hàng</h2>
+            <p className="text-xs text-[#63837b]">{monthLabel}</p>
             <div className="mt-4 space-y-2">
-              {statusBreakdown.map((item) => {
-                const isActive = activeStatusFilter === item.status;
-                return (
-                  <button
-                    key={item.status}
-                    type="button"
-                    onClick={() => {
-                      setActiveStatusFilter(item.status);
-                      setActiveProductFilter(null);
-                    }}
-                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-[#dff3ed] text-[#1f6658]' : 'bg-[#f4fbf9] text-[#365f56]'}`}
-                    title="Click để lọc drill-down theo trạng thái"
+              {loading ? (
+                <p className="text-sm text-[#63837b]">Đang tải...</p>
+              ) : statusBreakdown.length === 0 ? (
+                <p className="text-sm text-[#63837b]">Không có đơn hàng</p>
+              ) : (
+                statusBreakdown.map((item, idx) => (
+                  <div
+                    key={`status-${idx}`}
+                    className="flex w-full items-center justify-between rounded-lg bg-[#f4fbf9] px-3 py-2 text-sm text-[#365f56]"
                   >
                     <span>{normalizeStatus(item.status)}</span>
-                    <span className="font-semibold">{item.count}</span>
-                  </button>
-                );
-              })}
+                    <span className="font-bold">{item.count}</span>
+                  </div>
+                ))
+              )}
             </div>
           </article>
         </section>
 
+        {/* Top Products */}
         <section className="grid gap-4 xl:grid-cols-2">
           <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
-            <h2 className="text-base font-semibold text-[#1f6053]">Top sản phẩm theo doanh thu</h2>
+            <h2 className="text-base font-semibold text-[#1f6053]">Top trái cây bán nhiều nhất</h2>
+            <p className="text-xs text-[#63837b]">Theo số lượng bán trong {monthLabel}</p>
+            {loading ? (
+              <div className="mt-4 text-sm text-[#63837b]">Đang tải...</div>
+            ) : (
+              <TopProductsChart data={topProducts} />
+            )}
+          </article>
+
+          <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
+            <h2 className="text-base font-semibold text-[#1f6053]">Top doanh thu sản phẩm</h2>
+            <p className="text-xs text-[#63837b]">{monthLabel}</p>
             <div className="mt-3 overflow-x-auto">
               <table className="min-w-full text-left text-sm text-[#365f56]">
                 <thead>
                   <tr className="border-b border-[#e2f1ed] text-xs uppercase tracking-wide text-[#7f9d95]">
-                    <th className="px-2 py-3">Sản phẩm</th>
-                    <th className="px-2 py-3 text-right">Doanh thu</th>
-                    <th className="px-2 py-3 text-right">SL bán</th>
+                    <th className="px-2 py-2">#</th>
+                    <th className="px-2 py-2">Sản phẩm</th>
+                    <th className="px-2 py-2 text-right">Doanh thu</th>
+                    <th className="px-2 py-2 text-right">SL</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {topProducts.map((item) => {
-                    const isActive = activeProductFilter?.id === item.productId;
-                    return (
-                      <tr key={item.productId} className="border-b border-[#edf6f3]">
-                        <td className="px-2 py-3 font-semibold text-[#1f6658]">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveProductFilter({ id: item.productId, name: item.productName });
-                              setActiveStatusFilter(null);
-                            }}
-                            className={`rounded px-2 py-1 text-left ${isActive ? 'bg-[#dff3ed]' : 'hover:bg-[#f4fbf9]'}`}
-                            title="Click để lọc drill-down theo sản phẩm"
-                          >
-                            {item.productName}
-                          </button>
-                        </td>
-                        <td className="px-2 py-3 text-right">{formatCurrency(item.revenue)}</td>
-                        <td className="px-2 py-3 text-right">{item.quantity}</td>
+                  {loading ? (
+                    <tr><td colSpan={4} className="px-2 py-3 text-center text-[#63837b]">Đang tải...</td></tr>
+                  ) : topProducts.length === 0 ? (
+                    <tr><td colSpan={4} className="px-2 py-3 text-center text-[#63837b]">Không có dữ liệu</td></tr>
+                  ) : (
+                    topProducts.map((item, idx) => (
+                      <tr key={`product-${idx}`} className="border-b border-[#edf6f3]">
+                        <td className="px-2 py-2 text-xs text-[#7f9d95]">{idx + 1}</td>
+                        <td className="px-2 py-2 text-xs font-semibold text-[#1f6658]">{item.productName}</td>
+                        <td className="px-2 py-2 text-right text-xs">{formatCurrency(item.revenue)}</td>
+                        <td className="px-2 py-2 text-right text-xs">{item.quantity}</td>
                       </tr>
-                    );
-                  })}
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
           </article>
+        </section>
 
-          <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
-            <h2 className="text-base font-semibold text-[#1f6053]">Cảnh báo tồn kho / tốc độ bán</h2>
+        {/* Inventory Alerts */}
+        {inventoryAlerts.length > 0 && (
+          <section className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
+            <h2 className="text-base font-semibold text-[#1f6053]">Cảnh báo tồn kho</h2>
+            <p className="text-xs text-[#63837b]">Sản phẩm tồn kho dưới 50 hoặc có lượng bán trong kỳ</p>
             <div className="mt-3 overflow-x-auto">
               <table className="min-w-full text-left text-sm text-[#365f56]">
                 <thead>
                   <tr className="border-b border-[#e2f1ed] text-xs uppercase tracking-wide text-[#7f9d95]">
-                    <th className="px-2 py-3">Sản phẩm</th>
-                    <th className="px-2 py-3 text-right">Tồn</th>
-                    <th className="px-2 py-3 text-right">Đã bán</th>
-                    <th className="px-2 py-3 text-right">Sell-through</th>
+                    <th className="px-2 py-2">Sản phẩm</th>
+                    <th className="px-2 py-2 text-right">Tồn kho</th>
+                    <th className="px-2 py-2 text-right">Đã bán</th>
+                    <th className="px-2 py-2 text-right">Sell-through</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {inventoryAlerts.slice(0, 10).map((item) => (
-                    <tr key={item.productId} className="border-b border-[#edf6f3]">
-                      <td className="px-2 py-3 font-semibold text-[#1f6658]">{item.productName}</td>
-                      <td className="px-2 py-3 text-right">{item.stock}</td>
-                      <td className="px-2 py-3 text-right">{item.soldQuantity}</td>
-                      <td className="px-2 py-3 text-right">{item.sellThroughRate}%</td>
+                  {inventoryAlerts.slice(0, 10).map((item, idx) => (
+                    <tr key={`inv-${idx}`} className="border-b border-[#edf6f3]">
+                      <td className="px-2 py-2 font-semibold text-[#1f6658]">{item.productName}</td>
+                      <td className={`px-2 py-2 text-right font-semibold ${item.stock < 20 ? 'text-red-600' : item.stock < 50 ? 'text-yellow-600' : 'text-[#365f56]'}`}>
+                        {item.stock}
+                      </td>
+                      <td className="px-2 py-2 text-right">{item.soldQuantity}</td>
+                      <td className="px-2 py-2 text-right">{item.sellThroughRate}%</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </article>
-        </section>
-
-        <section className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-[#1f6053]">Drill-down đơn hàng trong kỳ</h2>
-            <div className="flex flex-wrap items-center gap-2">
-              {activeStatusFilter ? (
-                <span className="rounded-full bg-[#eaf8f4] px-3 py-1 text-xs font-semibold text-[#1f6658]">
-                  Trạng thái: {normalizeStatus(activeStatusFilter)}
-                </span>
-              ) : null}
-              {activeProductFilter ? (
-                <span className="rounded-full bg-[#eaf8f4] px-3 py-1 text-xs font-semibold text-[#1f6658]">
-                  Sản phẩm: {activeProductFilter.name}
-                </span>
-              ) : null}
-              {(activeStatusFilter || activeProductFilter) ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveStatusFilter(null);
-                    setActiveProductFilter(null);
-                  }}
-                  className="rounded-full border border-[#d7ebe6] px-3 py-1 text-xs font-semibold text-[#1f6658] hover:bg-[#f4fbf9]"
-                >
-                  Xóa bộ lọc
-                </button>
-              ) : null}
-              <Link href="/admin/orders" className="text-sm font-medium text-[#2a8f76] hover:text-[#227861]">
-                Mở trang đơn hàng đầy đủ
-              </Link>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-left text-sm text-[#365f56]">
-              <thead>
-                <tr className="border-b border-[#e2f1ed] text-xs uppercase tracking-wide text-[#7f9d95]">
-                  <th className="px-2 py-3">Mã đơn</th>
-                  <th className="px-2 py-3">Khách hàng</th>
-                  <th className="px-2 py-3">Ngày</th>
-                  <th className="px-2 py-3">Trạng thái</th>
-                  <th className="px-2 py-3 text-right">Tổng tiền</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map((order) => (
-                  <tr key={order.id} className="border-b border-[#edf6f3]">
-                    <td className="px-2 py-3 font-semibold text-[#1f6658]">{order.code}</td>
-                    <td className="px-2 py-3">{order.fullName}</td>
-                    <td className="px-2 py-3">{new Date(order.orderDate).toLocaleDateString('vi-VN')}</td>
-                    <td className="px-2 py-3">{normalizeStatus(order.orderStatus)}</td>
-                    <td className="px-2 py-3 text-right font-semibold">{formatCurrency(order.totalAmount)}</td>
-                  </tr>
-                ))}
-                {!loadingOrders && orders.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-2 py-3 text-center text-[#63837b]">
-                      Không có đơn hàng phù hợp với bộ lọc hiện tại.
-                    </td>
-                  </tr>
-                ) : null}
-                {loadingOrders ? (
-                  <tr>
-                    <td colSpan={5} className="px-2 py-3 text-center text-[#63837b]">
-                      Đang tải danh sách đơn hàng...
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
-        </section>
+          </section>
+        )}
       </div>
     </AdminShell>
   );
