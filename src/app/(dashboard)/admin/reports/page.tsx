@@ -400,7 +400,7 @@ export default function AdminReportsPage() {
       <div className="space-y-5">
         {/* Header */}
         <section className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center justify-between">
             <div>
               <h1 className="text-xl font-bold text-[#123f36]">
                 Báo cáo quản trị
@@ -410,111 +410,29 @@ export default function AdminReportsPage() {
                 chạy.
               </p>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Prev month */}
-              <button
-                type="button"
-                onClick={() => setMonthValue(getPrevMonth(monthValue))}
-                title="Tháng trước"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#d7ebe6] bg-white text-[#2a8f76] transition-colors hover:bg-[#f4fbf9]"
+            <button
+              type="button"
+              onClick={() => void loadReportData()}
+              disabled={loading}
+              title="Làm mới dữ liệu"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#d7ebe6] bg-white text-[#2a8f76] transition-colors hover:bg-[#f4fbf9] disabled:opacity-40"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                  className="h-4 w-4"
-                >
-                  <path d="M15 18l-6-6 6-6" />
-                </svg>
-              </button>
-
-              {/* Month select */}
-              <select
-                value={Number(month)}
-                onChange={(e) =>
-                  setMonthValue(
-                    `${year}-${String(e.target.value).padStart(2, '0')}`
-                  )
-                }
-                className="rounded-lg border border-[#d7ebe6] bg-white px-3 py-2 text-sm font-semibold text-[#123f36] focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
-              >
-                {monthOptions.map((m) => (
-                  <option key={m} value={m}>
-                    Tháng {m}
-                  </option>
-                ))}
-              </select>
-
-              {/* Year select */}
-              <select
-                value={Number(year)}
-                onChange={(e) => setMonthValue(`${e.target.value}-${month}`)}
-                className="rounded-lg border border-[#d7ebe6] bg-white px-3 py-2 text-sm font-semibold text-[#123f36] focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
-              >
-                {yearOptions.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-
-              {/* Next month */}
-              <button
-                type="button"
-                onClick={() => setMonthValue(getNextMonth(monthValue))}
-                title="Tháng sau"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#d7ebe6] bg-white text-[#2a8f76] transition-colors hover:bg-[#f4fbf9]"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                  className="h-4 w-4"
-                >
-                  <path d="M9 18l6-6-6-6" />
-                </svg>
-              </button>
-
-              {/* Jump to current month */}
-              {!isCurrentMonth && (
-                <button
-                  type="button"
-                  onClick={() => setMonthValue(currentMonthValue)}
-                  title="Quay về tháng hiện tại"
-                  className="rounded-lg border border-[#2a8f76] bg-[#f4fbf9] px-3 py-2 text-xs font-semibold text-[#2a8f76] transition-colors hover:bg-[#e6f5f1]"
-                >
-                  Tháng này
-                </button>
-              )}
-
-              {/* Refresh */}
-              <button
-                type="button"
-                onClick={() => void loadReportData()}
-                disabled={loading}
-                title="Làm mới dữ liệu"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#d7ebe6] bg-white text-[#2a8f76] transition-colors hover:bg-[#f4fbf9] disabled:opacity-40"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`}
-                >
-                  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-                  <path d="M21 3v5h-5" />
-                  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-                  <path d="M3 21v-5h5" />
-                </svg>
-              </button>
-            </div>
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                <path d="M3 21v-5h5" />
+              </svg>
+            </button>
           </div>
         </section>
 
@@ -565,12 +483,68 @@ export default function AdminReportsPage() {
         {/* Revenue Chart + Status Breakdown */}
         <section className="grid gap-4 xl:grid-cols-[2fr_1fr]">
           <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
-            <h2 className="text-base font-semibold text-[#1f6053]">
-              Doanh thu theo từng ngày
-            </h2>
-            <p className="text-xs text-[#63837b]">
-              Mỗi cột = 1 ngày trong {monthLabel}
-            </p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-[#1f6053]">
+                  Doanh thu theo từng ngày
+                </h2>
+                <p className="text-xs text-[#63837b]">
+                  Mỗi cột = 1 ngày trong {monthLabel}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setMonthValue(getPrevMonth(monthValue))}
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#d7ebe6] bg-white text-sm text-[#2a8f76] hover:bg-[#f4fbf9]"
+                  title="Tháng trước"
+                >
+                  ←
+                </button>
+                <select
+                  value={month}
+                  onChange={(e) =>
+                    setMonthValue(`${year}-${e.target.value.padStart(2, '0')}`)
+                  }
+                  className="h-7 rounded-lg border border-[#d7ebe6] bg-white px-2 text-xs text-[#1f5043] focus:outline-none"
+                >
+                  {monthOptions.map((m) => (
+                    <option key={m} value={String(m).padStart(2, '0')}>
+                      Tháng {m}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={year}
+                  onChange={(e) => setMonthValue(`${e.target.value}-${month}`)}
+                  className="h-7 rounded-lg border border-[#d7ebe6] bg-white px-2 text-xs text-[#1f5043] focus:outline-none"
+                >
+                  {yearOptions.map((y) => (
+                    <option key={y} value={String(y)}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setMonthValue(getNextMonth(monthValue))}
+                  disabled={isCurrentMonth}
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#d7ebe6] bg-white text-sm text-[#2a8f76] hover:bg-[#f4fbf9] disabled:opacity-30"
+                  title="Tháng sau"
+                >
+                  →
+                </button>
+                {!isCurrentMonth && (
+                  <button
+                    type="button"
+                    onClick={() => setMonthValue(currentMonthValue)}
+                    className="h-7 rounded-lg border border-[#2a8f76] bg-[#f4fbf9] px-2.5 text-xs font-semibold text-[#2a8f76] hover:bg-[#e8f5f1]"
+                  >
+                    Tháng này
+                  </button>
+                )}
+              </div>
+            </div>
             {loading ? (
               <div className="mt-4 flex h-[260px] items-center justify-center text-sm text-[#63837b]">
                 Đang tải...
