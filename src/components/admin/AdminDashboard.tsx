@@ -16,7 +16,12 @@ interface DashboardData {
     status: string;
     amount: number;
   }>;
-  weeklyRevenue: number[];
+  revenueChartData: Array<{
+    day: string;
+    label: string;
+    revenue: number;
+    height: number;
+  }>;
   categoryBreakdown: Array<{ name: string; share: number; color: string }>;
 }
 
@@ -110,6 +115,15 @@ function getStatusLabel(status: string): string {
   return statusMap[status] || status;
 }
 
+function getChartDateRange() {
+  const to = new Date();
+  const from = new Date(to);
+  from.setDate(from.getDate() - 6);
+  const fmt = (d: Date) =>
+    `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  return `${fmt(from)} – ${fmt(to)}`;
+}
+
 export function AdminDashboard() {
   const [data, setData] = useState<DashboardData>({
     totalRevenue: 0,
@@ -117,7 +131,7 @@ export function AdminDashboard() {
     newCustomers: 0,
     lowStockProducts: 0,
     recentOrders: [],
-    weeklyRevenue: [0, 0, 0, 0, 0, 0, 0],
+    revenueChartData: [],
     categoryBreakdown: [
       { name: 'Trái cây tươi', share: 0, color: '#0f766e' },
       { name: 'Rau củ hữu cơ', share: 0, color: '#22c55e' },
@@ -161,35 +175,57 @@ export function AdminDashboard() {
           (p: any) => p.stock < 50
         ).length;
 
-        // Map recent orders to display format
-        const recentOrdersList = (recentOrdersData.data || []).map(
-          (order: any) => ({
+        // Map recent orders to display format — sort mới nhất lên đầu, tối đa 10
+        const recentOrdersList = [...(recentOrdersData.data || [])]
+          .sort(
+            (a: any, b: any) =>
+              new Date(b.orderDate ?? b.createdAt).getTime() -
+              new Date(a.orderDate ?? a.createdAt).getTime()
+          )
+          .slice(0, 10)
+          .map((order: any) => ({
             id: order.orderCode || `ORD${order.orderId}`,
             customer: order.fullName || 'Unknown',
-            date: order.orderDate,
+            date: order.orderDate ?? order.createdAt,
             status: order.orderStatus,
             amount: order.totalAmount || 0,
-          })
-        );
+          }));
 
-        // Calculate weekly revenue (last 7 days)
-        const weeklyData = [0, 0, 0, 0, 0, 0, 0];
+        // Fetch real revenue data for last 7 days
         const today = new Date();
-        for (let i = 0; i < 7; i++) {
-          const dayDate = new Date(today);
-          dayDate.setDate(dayDate.getDate() - (6 - i));
-          dayDate.setHours(0, 0, 0, 0);
+        const sevenDaysAgo = new Date(today);
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+        const fromStr = sevenDaysAgo.toISOString().split('T')[0];
+        const toStr = today.toISOString().split('T')[0];
 
-          // This would need order data grouped by date - for now use approximation
-          const dayRevenue = Math.floor(Math.random() * 60000 + 30000);
-          weeklyData[i] = dayRevenue;
-        }
-
-        // Normalize weekly data for display (convert to percentages for bar chart)
-        const maxRevenue = Math.max(...weeklyData, 1);
-        const weeklyBars = weeklyData.map((r) =>
-          Math.ceil((r / maxRevenue) * 100)
+        const reportsRes = await fetch(
+          `/api/admin/reports?from=${fromStr}&to=${toStr}`
         );
+        const reportsData = await reportsRes.json();
+        const revenueSeries: Array<{ day: string; revenue: number }> =
+          reportsData.data?.revenueSeries ?? [];
+
+        const DAY_LABELS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+        const chartDays = Array.from({ length: 7 }, (_, i) => {
+          const d = new Date(today);
+          d.setDate(d.getDate() - (6 - i));
+          const dayStr = d.toISOString().split('T')[0];
+          const found = revenueSeries.find((s) => s.day === dayStr);
+          return {
+            day: dayStr,
+            label: i === 6 ? 'HN' : DAY_LABELS[d.getDay()],
+            revenue: found?.revenue ?? 0,
+          };
+        });
+
+        const maxRev = Math.max(...chartDays.map((d) => d.revenue), 1);
+        const revenueChartData = chartDays.map((d) => ({
+          ...d,
+          height:
+            d.revenue === 0
+              ? 0
+              : Math.max(Math.ceil((d.revenue / maxRev) * 100), 10),
+        }));
 
         setData({
           totalRevenue: ordersData.data?.totalRevenue || 0,
@@ -197,7 +233,7 @@ export function AdminDashboard() {
           newCustomers: newCustomersCount,
           lowStockProducts: lowStockCount,
           recentOrders: recentOrdersList,
-          weeklyRevenue: weeklyBars,
+          revenueChartData,
           categoryBreakdown: [
             { name: 'Trái cây tươi', share: 55, color: '#0f766e' },
             { name: 'Rau củ hữu cơ', share: 30, color: '#22c55e' },
@@ -293,33 +329,59 @@ export function AdminDashboard() {
                 Thống kê dữ liệu 7 ngày qua
               </p>
             </div>
-            <button
-              type="button"
-              className="rounded-lg border border-[#d7ebe6] px-3 py-1.5 text-sm text-[#3a665d]"
-            >
-              Tuần này
-            </button>
+            <span className="rounded-lg border border-[#d7ebe6] px-3 py-1.5 text-sm text-[#3a665d]">
+              {getChartDateRange()}
+            </span>
           </div>
 
           <div className="grid h-[240px] grid-cols-7 items-end gap-2 rounded-xl bg-[#f4fbf9] p-3">
-            {data.weeklyRevenue.map((bar, index) => (
-              <div
-                key={index}
-                className="flex h-full flex-col items-center justify-end gap-2"
-              >
-                <div
-                  className={
-                    index === 3
-                      ? 'w-full rounded-md bg-[#88aaa2]'
-                      : 'w-full rounded-md bg-[#b8cfca]'
-                  }
-                  style={{ height: `${Math.max(bar, 10)}%` }}
-                />
-                <span className="text-xs text-[#6c8a83]">
-                  {index + 2 >= 8 ? 'Chủ nhật' : `Thứ ${index + 2}`}
-                </span>
-              </div>
-            ))}
+            {isLoading
+              ? Array.from({ length: 7 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="flex h-full flex-col items-center justify-end gap-1.5"
+                  >
+                    <div
+                      className="w-full animate-pulse rounded-md bg-[#d4e9e5]"
+                      style={{ height: `${30 + i * 8}%` }}
+                    />
+                    <span className="text-[10px] text-[#6c8a83]">...</span>
+                  </div>
+                ))
+              : data.revenueChartData.map((item, index) => (
+                  <div
+                    key={item.day}
+                    className="group flex h-full flex-col items-center justify-end gap-1.5"
+                    title={
+                      item.revenue > 0
+                        ? formatCurrency(item.revenue)
+                        : 'Chưa có doanh thu'
+                    }
+                  >
+                    {item.height === 0 ? (
+                      <div
+                        className="w-full rounded-md border border-dashed border-[#b8d9d2] bg-[#eaf5f2]"
+                        style={{ height: '6%' }}
+                      />
+                    ) : (
+                      <div
+                        className={`w-full rounded-md transition-opacity group-hover:opacity-80 ${
+                          index === 6 ? 'bg-[#2a8f76]' : 'bg-[#88c9ba]'
+                        }`}
+                        style={{ height: `${item.height}%` }}
+                      />
+                    )}
+                    <span
+                      className={`text-[10px] ${
+                        index === 6
+                          ? 'font-semibold text-[#2a8f76]'
+                          : 'text-[#6c8a83]'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  </div>
+                ))}
           </div>
         </article>
 

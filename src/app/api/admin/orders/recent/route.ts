@@ -15,8 +15,8 @@ export async function GET(request: Request) {
       return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
     }
 
-    const recentOrders = await db.query<any[]>(`
-      SELECT TOP 5
+    const allOrders = await db.query<any[]>(`
+      SELECT TOP 10
         o.orderId,
         COALESCE(o.orderCode, CONCAT('ORD', RIGHT(REPLICATE('0', 6) + CAST(o.orderId AS VARCHAR(6)), 6))) AS orderCode,
         u.fullName,
@@ -27,6 +27,14 @@ export async function GET(request: Request) {
       LEFT JOIN users u ON o.customerId = u.id
       ORDER BY o.orderDate DESC
     `);
+
+    // Mock DB không xử lý ORDER BY / TOP — sort và slice ở đây
+    const recentOrders = [...allOrders]
+      .sort(
+        (a, b) =>
+          new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime()
+      )
+      .slice(0, 10);
 
     return NextResponse.json({ data: recentOrders });
   } catch (error) {
