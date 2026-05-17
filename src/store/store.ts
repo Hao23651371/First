@@ -1,11 +1,22 @@
 import { create } from 'zustand';
 import type { CartItem, CartSource } from '@/data/gio-hang/du-lieu-gio-hang';
 
+export interface WishlistItem {
+  id: string;
+  name: string;
+  price: number;
+  image: string;
+  unit?: string;
+  origin?: string;
+  slug?: string;
+}
+
 type StoreState = {
   cartCount: number;
   cartItems: CartItem[];
   isHydrated: boolean;
   productSearchTerm: string;
+  wishlistItems: WishlistItem[];
   addSanPhamItem: (item: Omit<CartItem, 'source'>) => void;
   addKhuyenMaiItem: (item: Omit<CartItem, 'source'>) => void;
   updateItemQuantity: (
@@ -17,9 +28,31 @@ type StoreState = {
   clearCart: () => void;
   hydrate: () => void;
   setProductSearchTerm: (value: string) => void;
+  toggleWishlist: (item: WishlistItem) => void;
+  isInWishlist: (id: string) => boolean;
 };
 
 const STORAGE_KEY = 'fruit_store_cart';
+const WISHLIST_KEY = 'fruit_store_wishlist';
+
+const getStoredWishlist = (): WishlistItem[] => {
+  if (typeof window === 'undefined') return [];
+  try {
+    const stored = localStorage.getItem(WISHLIST_KEY);
+    return stored ? JSON.parse(stored) : [];
+  } catch {
+    return [];
+  }
+};
+
+const persistWishlist = (items: WishlistItem[]): void => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(WISHLIST_KEY, JSON.stringify(items));
+  } catch {
+    // ignore
+  }
+};
 
 const calculateCartCount = (items: CartItem[]): number =>
   items.reduce((total, item) => total + (item.quantity || 1), 0);
@@ -46,20 +79,35 @@ const persistCart = (items: CartItem[]): void => {
   }
 };
 
-export const useAppStore = create<StoreState>((set) => ({
+export const useAppStore = create<StoreState>((set, get) => ({
   cartCount: 0,
   cartItems: [],
   isHydrated: false,
   productSearchTerm: '',
+  wishlistItems: [],
 
   hydrate: () => {
     const stored = getStoredCart();
+    const storedWishlist = getStoredWishlist();
     set({
       cartItems: stored,
       cartCount: calculateCartCount(stored),
+      wishlistItems: storedWishlist,
       isHydrated: true,
     });
   },
+
+  toggleWishlist: (item: WishlistItem) =>
+    set((state) => {
+      const exists = state.wishlistItems.some((w) => w.id === item.id);
+      const nextItems = exists
+        ? state.wishlistItems.filter((w) => w.id !== item.id)
+        : [...state.wishlistItems, item];
+      persistWishlist(nextItems);
+      return { wishlistItems: nextItems };
+    }),
+
+  isInWishlist: (id: string) => get().wishlistItems.some((w) => w.id === id),
 
   addSanPhamItem: (item) =>
     set((state) => {

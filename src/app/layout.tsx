@@ -1,22 +1,43 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Providers } from '@/components/app/Providers';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Fresh Fruit',
+    default: 'Fresh Fruit - Trái cây tươi ngon',
     template: '%s | Fresh Fruit',
   },
   description:
-    'Fresh Fruit là web app bán trái cây với auth, CRUD, dashboard, báo cáo và API routes trên Next.js.',
+    'Fresh Fruit – Mua trái cây tươi nhập khẩu và trong nước, giao hàng nhanh tận nhà. Chất lượng đảm bảo, giá tốt nhất.',
+  keywords: [
+    'trái cây tươi',
+    'mua trái cây online',
+    'fresh fruit',
+    'rau củ quả',
+    'giao hàng tận nhà',
+  ],
   openGraph: {
-    title: 'Fresh Fruit',
-    description: 'Web app bán trái cây với auth, CRUD, dashboard và báo cáo.',
+    title: 'Fresh Fruit - Trái cây tươi ngon',
+    description:
+      'Mua trái cây tươi nhập khẩu và trong nước, giao hàng nhanh tận nhà.',
     url: 'http://localhost:3000',
     siteName: 'Fresh Fruit',
     locale: 'vi_VN',
     type: 'website',
   },
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'Fresh Fruit',
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#16a34a',
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
 };
 
 export default function RootLayout({

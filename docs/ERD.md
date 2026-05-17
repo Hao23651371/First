@@ -113,7 +113,7 @@ erDiagram
 | `price`           | `number`  | NOT NULL, > 0  | Giá gốc, đơn vị VND            |
 | `stock`           | `number`  | NOT NULL, >= 0 | Số lượng tồn kho               |
 | `origin`          | `string`  | nullable       | Quốc gia/vùng xuất xứ          |
-| `weight`          | `string`  | nullable       | VD: `1kg`, `500g`              |
+| `weight`          | `string`  | nullable       | VD:`1kg`, `500g`               |
 | `imageUrl`        | `string`  | nullable       | URL ảnh sản phẩm               |
 | `status`          | `enum`    | NOT NULL       | `Hot`, `Sale`, `New`, `normal` |
 | `discountPercent` | `number`  | default 0      | Phần trăm giảm giá (0–100)     |
@@ -127,13 +127,13 @@ erDiagram
 
 ### `cart` — Giỏ hàng
 
-| Cột          | Kiểu     | Ràng buộc                 | Mô tả                 |
-| ------------ | -------- | ------------------------- | --------------------- |
-| `cartId`     | `number` | PK, AUTO                  | Khoá chính tự tăng    |
-| `customerId` | `string` | FK → `users.id`           | Người dùng sở hữu giỏ |
-| `productId`  | `string` | FK → `products.productId` | Sản phẩm được thêm    |
-| `quantity`   | `number` | NOT NULL, >= 1            | Số lượng              |
-| `addedAt`    | `string` | NOT NULL                  | ISO 8601              |
+| Cột          | Kiểu     | Ràng buộc                | Mô tả                 |
+| ------------ | -------- | ------------------------ | --------------------- |
+| `cartId`     | `number` | PK, AUTO                 | Khoá chính tự tăng    |
+| `customerId` | `string` | FK →`users.id`           | Người dùng sở hữu giỏ |
+| `productId`  | `string` | FK →`products.productId` | Sản phẩm được thêm    |
+| `quantity`   | `number` | NOT NULL, >= 1           | Số lượng              |
+| `addedAt`    | `string` | NOT NULL                 | ISO 8601              |
 
 > **Lưu ý:** Trạng thái giỏ hàng trên client được quản lý bằng **Zustand**. Bảng `cart` trong mock DB dùng để persist server-side nếu cần.
 
@@ -141,21 +141,21 @@ erDiagram
 
 ### `orders` — Đơn hàng
 
-| Cột              | Kiểu     | Ràng buộc       | Mô tả                          |
-| ---------------- | -------- | --------------- | ------------------------------ |
-| `orderId`        | `number` | PK, AUTO        | Khoá chính tự tăng             |
-| `orderCode`      | `string` | UNIQUE          | Dạng `ORD000001`, tăng tự động |
-| `customerId`     | `string` | FK → `users.id` | Người đặt hàng                 |
-| `orderDate`      | `string` | NOT NULL        | ISO 8601                       |
-| `orderStatus`    | `enum`   | NOT NULL        | Xem bảng trạng thái bên dưới   |
-| `totalAmount`    | `number` | NOT NULL        | Tổng tiền VND                  |
-| `paymentMethod`  | `string` | nullable        | `COD`, `Online`                |
-| `paymentStatus`  | `string` | NOT NULL        | `paid`, `unpaid`               |
-| `fullName`       | `string` | nullable        | Tên người nhận hàng            |
-| `phone`          | `string` | nullable        | SĐT người nhận                 |
-| `address`        | `string` | nullable        | Địa chỉ giao hàng đầy đủ       |
-| `shippingMethod` | `string` | nullable        | `standard`, `express`          |
-| `note`           | `string` | nullable        | Ghi chú đặc biệt               |
+| Cột              | Kiểu     | Ràng buộc      | Mô tả                          |
+| ---------------- | -------- | -------------- | ------------------------------ |
+| `orderId`        | `number` | PK, AUTO       | Khoá chính tự tăng             |
+| `orderCode`      | `string` | UNIQUE         | Dạng `ORD000001`, tăng tự động |
+| `customerId`     | `string` | FK →`users.id` | Người đặt hàng                 |
+| `orderDate`      | `string` | NOT NULL       | ISO 8601                       |
+| `orderStatus`    | `enum`   | NOT NULL       | Xem bảng trạng thái bên dưới   |
+| `totalAmount`    | `number` | NOT NULL       | Tổng tiền VND                  |
+| `paymentMethod`  | `string` | nullable       | `COD`, `Online`                |
+| `paymentStatus`  | `string` | NOT NULL       | `paid`, `unpaid`               |
+| `fullName`       | `string` | nullable       | Tên người nhận hàng            |
+| `phone`          | `string` | nullable       | SĐT người nhận                 |
+| `address`        | `string` | nullable       | Địa chỉ giao hàng đầy đủ       |
+| `shippingMethod` | `string` | nullable       | `standard`, `express`          |
+| `note`           | `string` | nullable       | Ghi chú đặc biệt               |
 
 **Vòng đời trạng thái đơn hàng:**
 
@@ -178,17 +178,19 @@ pending → confirmed → shipping → completed
 
 ### `order_items` — Chi tiết đơn hàng
 
-| Cột           | Kiểu     | Ràng buộc                 | Mô tả                                                                       |
-| ------------- | -------- | ------------------------- | --------------------------------------------------------------------------- |
-| `orderItemId` | `number` | PK, AUTO                  | Khoá chính tự tăng                                                          |
-| `orderId`     | `number` | FK → `orders.orderId`     | Thuộc đơn hàng nào                                                          |
-| `productId`   | `string` | FK → `products.productId` | Sản phẩm gì                                                                 |
-| `quantity`    | `number` | NOT NULL, >= 1            | Số lượng                                                                    |
-| `unitPrice`   | `number` | NOT NULL                  | Giá tại thời điểm đặt (VND) — snapshot, không thay đổi khi sản phẩm đổi giá |
-| `discount`    | `number` | NOT NULL, >= 0            | Số tiền giảm trực tiếp (VND)                                                |
-| `lineTotal`   | `number` | NOT NULL                  | `quantity × unitPrice − discount`                                           |
+| Cột           | Kiểu     | Ràng buộc                | Mô tả                                                                       |
+| ------------- | -------- | ------------------------ | --------------------------------------------------------------------------- |
+| `orderItemId` | `number` | PK, AUTO                 | Khoá chính tự tăng                                                          |
+| `orderId`     | `number` | FK →`orders.orderId`     | Thuộc đơn hàng nào                                                          |
+| `productId`   | `string` | FK →`products.productId` | Sản phẩm gì                                                                 |
+| `quantity`    | `number` | NOT NULL, >= 1           | Số lượng                                                                    |
+| `unitPrice`   | `number` | NOT NULL                 | Giá tại thời điểm đặt (VND) — snapshot, không thay đổi khi sản phẩm đổi giá |
+| `discount`    | `number` | NOT NULL, >= 0           | Số tiền giảm trực tiếp (VND)                                                |
+| `lineTotal`   | `number` | NOT NULL                 | `quantity × unitPrice − discount`                                           |
 
 **Seed data:** 90 order items
+
+![1779019380700](image/ERD/1779019380700.png)
 
 ---
 

@@ -24,6 +24,7 @@
     ]
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.96.0",
     "@hookform/resolvers": "^5.2.2",
     "@tanstack/react-query": "^5.100.9",
     "bcryptjs": "^3.0.3",

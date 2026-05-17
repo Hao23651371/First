@@ -195,6 +195,109 @@ export function createOrderItems(
   return newItems;
 }
 
+// ─── COUPONS ──────────────────────────────────────────────────────────────────
+
+export interface Coupon {
+  code: string;
+  type: 'percent' | 'fixed';
+  value: number;
+  minOrder: number;
+  maxUses: number;
+  usedCount: number;
+  expiresAt: string;
+  isActive: boolean;
+}
+
+const g2 = global as typeof global & { _mockCoupons?: Coupon[] };
+
+const defaultCoupons: Coupon[] = [
+  {
+    code: 'FRESH10',
+    type: 'percent',
+    value: 10,
+    minOrder: 100000,
+    maxUses: 999,
+    usedCount: 0,
+    expiresAt: '2027-12-31',
+    isActive: true,
+  },
+  {
+    code: 'SAVE50K',
+    type: 'fixed',
+    value: 50000,
+    minOrder: 300000,
+    maxUses: 100,
+    usedCount: 12,
+    expiresAt: '2027-12-31',
+    isActive: true,
+  },
+  {
+    code: 'NEWUSER',
+    type: 'percent',
+    value: 15,
+    minOrder: 0,
+    maxUses: 1,
+    usedCount: 0,
+    expiresAt: '2027-12-31',
+    isActive: true,
+  },
+  {
+    code: 'SUMMER20',
+    type: 'percent',
+    value: 20,
+    minOrder: 200000,
+    maxUses: 50,
+    usedCount: 30,
+    expiresAt: '2027-12-31',
+    isActive: true,
+  },
+];
+
+const couponStore = {
+  get coupons() {
+    return (g2._mockCoupons ??= structuredClone(defaultCoupons));
+  },
+};
+
+export function getCouponByCode(code: string): Coupon | null {
+  return couponStore.coupons.find((c) => c.code === code.toUpperCase()) ?? null;
+}
+
+export function validateCoupon(
+  code: string,
+  orderTotal: number
+): { valid: boolean; coupon?: Coupon; message?: string } {
+  const coupon = getCouponByCode(code);
+  if (!coupon) return { valid: false, message: 'Mã giảm giá không tồn tại' };
+  if (!coupon.isActive)
+    return { valid: false, message: 'Mã giảm giá đã bị vô hiệu hóa' };
+  if (new Date(coupon.expiresAt) < new Date())
+    return { valid: false, message: 'Mã giảm giá đã hết hạn' };
+  if (coupon.usedCount >= coupon.maxUses)
+    return { valid: false, message: 'Mã giảm giá đã hết lượt sử dụng' };
+  if (orderTotal < coupon.minOrder)
+    return {
+      valid: false,
+      message: `Đơn hàng tối thiểu ${coupon.minOrder.toLocaleString('vi-VN')}đ để dùng mã này`,
+    };
+  return { valid: true, coupon };
+}
+
+export function useCoupon(code: string): boolean {
+  const idx = couponStore.coupons.findIndex(
+    (c) => c.code === code.toUpperCase()
+  );
+  if (idx === -1) return false;
+  couponStore.coupons[idx].usedCount += 1;
+  return true;
+}
+
+export function calculateDiscount(coupon: Coupon, subtotal: number): number {
+  if (coupon.type === 'percent')
+    return Math.round((subtotal * coupon.value) / 100);
+  return Math.min(coupon.value, subtotal);
+}
+
 // ─── CART ─────────────────────────────────────────────────────────────────────
 
 export function getCart(): CartItem[] {
@@ -203,6 +306,107 @@ export function getCart(): CartItem[] {
 
 // Note: Cart management is now handled by Zustand store on client-side (src/store/store.ts)
 // These backend cart functions are deprecated in favor of client-side state management
+
+// ─── REVIEWS ──────────────────────────────────────────────────────────────────
+
+export interface Review {
+  reviewId: string;
+  productId: string;
+  userId: string;
+  userName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+const g3 = global as typeof global & { _mockReviews?: Review[] };
+
+const defaultReviews: Review[] = [
+  {
+    reviewId: 'R001',
+    productId: 'P001',
+    userId: 'U002',
+    userName: 'Nguyễn Văn A',
+    rating: 5,
+    comment: 'Sản phẩm tươi ngon, giao hàng nhanh! Rất hài lòng.',
+    createdAt: '2025-04-10T08:00:00Z',
+  },
+  {
+    reviewId: 'R002',
+    productId: 'P001',
+    userId: 'U003',
+    userName: 'Trần Thị B',
+    rating: 4,
+    comment: 'Táo ngọt, tươi. Hộp đóng gói đẹp, sẽ mua lại.',
+    createdAt: '2025-04-12T10:30:00Z',
+  },
+  {
+    reviewId: 'R003',
+    productId: 'P002',
+    userId: 'U002',
+    userName: 'Nguyễn Văn A',
+    rating: 5,
+    comment: 'Cam rất ngọt, nhiều nước. Tuyệt vời!',
+    createdAt: '2025-04-15T14:00:00Z',
+  },
+];
+
+const reviewStore = {
+  get reviews() {
+    return (g3._mockReviews ??= structuredClone(defaultReviews));
+  },
+};
+
+export function getReviewsByProduct(productId: string): Review[] {
+  return reviewStore.reviews
+    .filter((r) => r.productId === productId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function getProductRatingSummary(productId: string): {
+  average: number;
+  count: number;
+} {
+  const reviews = getReviewsByProduct(productId);
+  if (reviews.length === 0) return { average: 0, count: 0 };
+  const avg = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
+  return { average: Math.round(avg * 10) / 10, count: reviews.length };
+}
+
+export function createReview(
+  review: Omit<Review, 'reviewId' | 'createdAt'>
+): Review {
+  const newReview: Review = {
+    reviewId: `R${Date.now()}`,
+    ...review,
+    createdAt: new Date().toISOString(),
+  };
+  reviewStore.reviews.unshift(newReview);
+  return newReview;
+}
+
+export function hasUserReviewedProduct(
+  userId: string,
+  productId: string
+): boolean {
+  return reviewStore.reviews.some(
+    (r) => r.userId === userId && r.productId === productId
+  );
+}
+
+// ─── INVENTORY HELPERS ────────────────────────────────────────────────────────
+
+export const LOW_STOCK_THRESHOLD = 10;
+
+export function getLowStockProducts(): Product[] {
+  return store.products.filter(
+    (p) => p.isActive && p.stock <= LOW_STOCK_THRESHOLD && p.stock > 0
+  );
+}
+
+export function getOutOfStockProducts(): Product[] {
+  return store.products.filter((p) => p.isActive && p.stock === 0);
+}
 
 // ─── REPORT HELPERS ───────────────────────────────────────────────────────────
 

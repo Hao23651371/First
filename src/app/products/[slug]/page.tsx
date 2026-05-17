@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { SiteShell } from '@/components/user/SiteShell';
+import { useToast } from '@/components/ui/Toast';
+import { ProductReviews } from '@/components/user/ProductReviews';
 
 const FALLBACK_PRODUCT_IMAGE =
   'https://images.unsplash.com/photo-1579613832125-5d34a13ffe2a?auto=format&fit=crop&w=1200&q=80';
@@ -80,6 +82,9 @@ export default function ProductDetailPage() {
   const router = useRouter();
   const slug = params?.slug || '';
   const addSanPhamItem = useAppStore((state) => state.addSanPhamItem);
+  const toggleWishlist = useAppStore((state) => state.toggleWishlist);
+  const isInWishlist = useAppStore((state) => state.isInWishlist);
+  const { showToast } = useToast();
   const [quantity, setQuantity] = useState(1);
   const [product, setProduct] = useState<any | null>(null);
   const [similarProducts, setSimilarProducts] = useState<any[]>([]);
@@ -170,6 +175,49 @@ export default function ProductDetailPage() {
 
   const handleAddToCart = () => {
     addSanPhamItem(taoDuLieuCartTrangSanPham(product, quantity));
+    showToast(`Đã thêm "${product.name}" vào giỏ hàng`, 'success');
+  };
+
+  const productJsonLd = product
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: product.name,
+        description: product.description ?? getBenefitText(product.name),
+        image: product.image || product.imageUrl || FALLBACK_PRODUCT_IMAGE,
+        sku: String(product.id || product.productId || slug),
+        brand: { '@type': 'Brand', name: 'Fresh Fruit' },
+        offers: {
+          '@type': 'Offer',
+          priceCurrency: 'VND',
+          price: product.price,
+          availability:
+            (product.stock ?? 1) > 0
+              ? 'https://schema.org/InStock'
+              : 'https://schema.org/OutOfStock',
+          seller: { '@type': 'Organization', name: 'Fresh Fruit' },
+        },
+      }
+    : null;
+
+  const handleToggleWishlist = () => {
+    const item = {
+      id: String(product.id || product.productId || slug),
+      name: product.name,
+      price: product.price,
+      image: product.image || product.imageUrl || FALLBACK_PRODUCT_IMAGE,
+      unit: product.unit,
+      origin: product.origin,
+      slug,
+    };
+    toggleWishlist(item);
+    const inList = isInWishlist(item.id);
+    showToast(
+      inList
+        ? 'Đã xóa khỏi yêu thích'
+        : `Đã thêm "${product.name}" vào yêu thích`,
+      inList ? 'info' : 'success'
+    );
   };
 
   const handleBuyNow = () => {
@@ -182,8 +230,35 @@ export default function ProductDetailPage() {
     router.push('/checkout?single=1');
   };
 
+  const shareUrl =
+    typeof window !== 'undefined'
+      ? window.location.href
+      : `https://freshfruit.vn/products/${slug}`;
+  const handleShare = async (platform: 'facebook' | 'copy') => {
+    if (platform === 'copy') {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('Đã copy link sản phẩm!', 'success');
+      } catch {
+        showToast('Không thể copy link', 'error');
+      }
+    } else if (platform === 'facebook') {
+      window.open(
+        `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+        '_blank',
+        'width=600,height=400'
+      );
+    }
+  };
+
   return (
     <SiteShell>
+      {productJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+        />
+      )}
       <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
         <div className="mb-6">
           <Link
@@ -325,6 +400,73 @@ export default function ProductDetailPage() {
                       Mua ngay
                     </button>
                   </div>
+                  <button
+                    onClick={handleToggleWishlist}
+                    className={`flex w-full items-center justify-center gap-2 rounded-full border px-6 py-3 text-sm font-semibold transition ${
+                      isInWishlist(
+                        String(product.id || product.productId || slug)
+                      )
+                        ? 'border-red-300 bg-red-50 text-red-600 hover:bg-red-100'
+                        : 'border-neutral-300 bg-white text-neutral-700 hover:border-red-300 hover:bg-red-50 hover:text-red-600'
+                    }`}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-5 w-5"
+                      fill={
+                        isInWishlist(
+                          String(product.id || product.productId || slug)
+                        )
+                          ? 'currentColor'
+                          : 'none'
+                      }
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                    </svg>
+                    {isInWishlist(
+                      String(product.id || product.productId || slug)
+                    )
+                      ? 'Đã yêu thích'
+                      : 'Thêm vào yêu thích'}
+                  </button>
+
+                  {/* Social Share */}
+                  <div className="flex items-center gap-2 pt-1">
+                    <span className="text-xs font-medium text-neutral-500">
+                      Chia sẻ:
+                    </span>
+                    <button
+                      onClick={() => handleShare('facebook')}
+                      className="flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="h-4 w-4"
+                        fill="currentColor"
+                      >
+                        <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                      </svg>
+                      Facebook
+                    </button>
+                    <button
+                      onClick={() => handleShare('copy')}
+                      className="flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-100"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <rect x="9" y="9" width="13" height="13" rx="2" />
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                      </svg>
+                      Copy link
+                    </button>
+                  </div>
                 </div>
 
                 <div className="rounded-3xl bg-emerald-50 p-4 text-sm text-emerald-900">
@@ -406,6 +548,10 @@ export default function ProductDetailPage() {
                 gia đình.
               </p>
             </div>
+
+            <ProductReviews
+              productId={String(product.id || product.productId || slug)}
+            />
           </section>
         </div>
       </div>

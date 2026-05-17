@@ -442,6 +442,30 @@ export function AdminInventory() {
         </div>
       </section>
 
+      {/* Low Stock Alert Banner */}
+      {metrics.lowStock > 0 || metrics.outOfStock > 0 ? (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="text-2xl">⚠️</span>
+            <div className="flex-1">
+              <p className="font-semibold text-amber-800">Cảnh báo tồn kho</p>
+              <p className="text-sm text-amber-700">
+                {metrics.outOfStock > 0 && (
+                  <span className="font-bold text-red-700">
+                    {metrics.outOfStock} sản phẩm hết hàng
+                  </span>
+                )}
+                {metrics.outOfStock > 0 && metrics.lowStock > 0 && ' · '}
+                {metrics.lowStock > 0 && (
+                  <span>{metrics.lowStock} sản phẩm sắp hết (≤10 cái)</span>
+                )}
+                . Hãy nhập thêm hàng!
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {inventoryMetrics.map((card, idx) => {
           let displayValue = '0';
@@ -538,65 +562,91 @@ export function AdminInventory() {
                   </td>
                 </tr>
               ) : (
-                displayedProducts.map((product) => (
-                  <tr
-                    key={product.productId}
-                    className="border-b border-[#edf6f3]"
-                  >
-                    <td className="px-2 py-3 font-semibold text-[#1f6658]">
-                      {product.productId}
-                    </td>
-                    <td className="px-2 py-3">{product.productName}</td>
-                    <td className="px-2 py-3">
-                      <div className="flex items-center gap-2">
-                        <div className="h-1.5 w-20 overflow-hidden rounded-full bg-gray-200">
-                          <div
-                            className="h-full bg-emerald-500"
-                            style={{
-                              width: `${Math.min((product.stock / 100) * 100, 100)}%`,
-                            }}
-                          />
+                displayedProducts.map((product) => {
+                  const isLow = product.stock > 0 && product.stock <= 10;
+                  const isOut = product.stock === 0;
+                  return (
+                    <tr
+                      key={product.productId}
+                      className={`border-b border-[#edf6f3] transition ${isOut ? 'bg-red-50' : isLow ? 'bg-amber-50' : ''}`}
+                    >
+                      <td className="px-2 py-3 font-semibold text-[#1f6658]">
+                        {product.productId}
+                      </td>
+                      <td className="px-2 py-3">
+                        <div className="flex items-center gap-1">
+                          {product.productName}
+                          {isLow && !isOut && (
+                            <span
+                              className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700"
+                              title="Sắp hết hàng"
+                            >
+                              ⚠ Sắp hết
+                            </span>
+                          )}
+                          {isOut && (
+                            <span
+                              className="ml-1 rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700"
+                              title="Hết hàng"
+                            >
+                              ✕ Hết
+                            </span>
+                          )}
                         </div>
-                        <span className="text-xs font-semibold">
-                          {product.stock}
+                      </td>
+                      <td className="px-2 py-3">
+                        <div className="flex items-center gap-2">
+                          <div className="h-1.5 w-20 overflow-hidden rounded-full bg-gray-200">
+                            <div
+                              className={`h-full ${isOut ? 'bg-red-500' : isLow ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                              style={{
+                                width: `${Math.min((product.stock / 100) * 100, 100)}%`,
+                              }}
+                            />
+                          </div>
+                          <span
+                            className={`text-xs font-semibold ${isOut ? 'text-red-600' : isLow ? 'text-amber-600' : ''}`}
+                          >
+                            {product.stock}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-2 py-3 font-semibold">
+                        {(product.price || 0).toLocaleString('vi-VN')}đ
+                      </td>
+                      <td className="px-2 py-3">
+                        <span
+                          className={`rounded-full px-2 py-1 text-xs font-semibold ${getInventoryStatusColor(getProductStatus(product.stock))}`}
+                        >
+                          {getProductStatus(product.stock)}
                         </span>
-                      </div>
-                    </td>
-                    <td className="px-2 py-3 font-semibold">
-                      {(product.price || 0).toLocaleString('vi-VN')}đ
-                    </td>
-                    <td className="px-2 py-3">
-                      <span
-                        className={`rounded-full px-2 py-1 text-xs font-semibold ${getInventoryStatusColor(getProductStatus(product.stock))}`}
-                      >
-                        {getProductStatus(product.stock)}
-                      </span>
-                    </td>
-                    <td className="px-2 py-3 text-center">
-                      <button
-                        type="button"
-                        onClick={() => handleEditStart(product)}
-                        className="text-[#2a8f76] hover:text-[#227861]"
-                        title="Sửa sản phẩm"
-                      >
-                        ✏️
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleDeleteProduct(
-                            product.productId,
-                            product.productName
-                          )
-                        }
-                        className="ml-2 text-rose-600 hover:text-rose-700"
-                        title="Xóa sản phẩm"
-                      >
-                        🗑️
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                      <td className="px-2 py-3 text-center">
+                        <button
+                          type="button"
+                          onClick={() => handleEditStart(product)}
+                          className="text-[#2a8f76] hover:text-[#227861]"
+                          title="Sửa sản phẩm"
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleDeleteProduct(
+                              product.productId,
+                              product.productName
+                            )
+                          }
+                          className="ml-2 text-rose-600 hover:text-rose-700"
+                          title="Xóa sản phẩm"
+                        >
+                          🗑️
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

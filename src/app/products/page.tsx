@@ -2,6 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { SiteShell } from '@/components/user/SiteShell';
 import { ProductCard } from '@/components/user/ProductCard';
@@ -201,7 +202,7 @@ function khopGanDungSanPham(product: any, query: string): boolean {
   });
 }
 
-export default function ProductsPage() {
+function ProductsPageContent() {
   const addSanPhamItem = useAppStore((state) => state.addSanPhamItem);
   const storedSearchTerm = useAppStore((state) => state.productSearchTerm);
   const searchParams = useSearchParams();
@@ -523,5 +524,21 @@ export default function ProductsPage() {
         </div>
       </div>
     </SiteShell>
+  );
+}
+
+export default function ProductsPage() {
+  return (
+    <Suspense
+      fallback={
+        <SiteShell>
+          <div className="flex min-h-[60vh] items-center justify-center">
+            <div className="h-10 w-10 animate-spin rounded-full border-4 border-green-600 border-t-transparent" />
+          </div>
+        </SiteShell>
+      }
+    >
+      <ProductsPageContent />
+    </Suspense>
   );
 }

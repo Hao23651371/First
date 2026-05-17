@@ -1,0 +1,60 @@
+{
+  "name": "Fresh Fruit - Trái cây tươi",
+  "short_name": "FreshFruit",
+  "description": "Mua trái cây tươi ngon, giao hàng nhanh tận nhà",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#16a34a",
+  "orientation": "portrait-primary",
+  "categories": ["shopping", "food"],
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshot-home.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Trang chủ Fresh Fruit"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Xem sản phẩm",
+      "short_name": "Sản phẩm",
+      "url": "/products",
+      "description": "Danh sách trái cây tươi"
+    },
+    {
+      "name": "Giỏ hàng",
+      "short_name": "Giỏ hàng",
+      "url": "/cart",
+      "description": "Xem giỏ hàng của bạn"
+    },
+    {
+      "name": "Khuyến mãi",
+      "short_name": "Khuyến mãi",
+      "url": "/promotions",
+      "description": "Ưu đãi đặc biệt"
+    }
+  ]
+}

@@ -74,6 +74,7 @@ export function Header() {
   const router = useRouter();
   const cartCount = useAppStore((state) => state.cartCount);
   const cartItems = useAppStore((state) => state.cartItems);
+  const wishlistItems = useAppStore((state) => state.wishlistItems);
   const setProductSearchTerm = useAppStore(
     (state) => state.setProductSearchTerm
   );
@@ -227,6 +228,29 @@ export function Header() {
               Đăng nhập/Đăng ký
             </Link>
           )}
+
+          {/* Wishlist icon */}
+          <Link
+            href="/wishlist"
+            aria-label={`Yêu thích (${wishlistItems.length})`}
+            className="relative block text-neutral-600 transition hover:text-red-500"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="h-7 w-7"
+              fill={wishlistItems.length > 0 ? 'currentColor' : 'none'}
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+            {wishlistItems.length > 0 && (
+              <span className="absolute -right-2 -top-1 grid h-5 w-5 place-items-center rounded-full bg-red-500 text-xs font-semibold text-white">
+                {wishlistItems.length}
+              </span>
+            )}
+          </Link>
 
           <div
             className="relative"

@@ -83,6 +83,11 @@ export default function CheckoutPage() {
   const [checkoutSingle, setCheckoutSingle] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [couponCode, setCouponCode] = useState('');
+  const [couponError, setCouponError] = useState('');
+  const [couponSuccess, setCouponSuccess] = useState('');
+  const [couponDiscount, setCouponDiscount] = useState(0);
+  const [appliedCoupon, setAppliedCoupon] = useState('');
   const orderPlacedRef = useRef(false);
 
   const {
@@ -169,7 +174,40 @@ export default function CheckoutPage() {
     SHIPPING_METHODS.find((method) => method.id === selectedShipping) ??
     SHIPPING_METHODS[0];
   const shippingFee = shippingInfo.fee;
-  const total = subtotal + shippingFee;
+  const total = subtotal + shippingFee - couponDiscount;
+
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) return;
+    setCouponError('');
+    setCouponSuccess('');
+    try {
+      const res = await fetch('/api/coupons', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: couponCode.trim(), orderTotal: subtotal }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setCouponError(data.message || 'Mã không hợp lệ');
+        setCouponDiscount(0);
+        setAppliedCoupon('');
+      } else {
+        setCouponDiscount(data.coupon.discount);
+        setAppliedCoupon(data.coupon.code);
+        setCouponSuccess(data.message);
+      }
+    } catch {
+      setCouponError('Có lỗi khi kiểm tra mã');
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setCouponCode('');
+    setCouponDiscount(0);
+    setAppliedCoupon('');
+    setCouponError('');
+    setCouponSuccess('');
+  };
 
   const isShippingValid = isValid;
 
@@ -241,6 +279,8 @@ export default function CheckoutPage() {
       paymentMethod: selectedPayment.toUpperCase(),
       paymentStatus: 'unpaid',
       shippingMethod: selectedShipping,
+      couponCode: appliedCoupon || undefined,
+      couponDiscount: couponDiscount || 0,
       note: '',
     };
 
@@ -758,6 +798,58 @@ export default function CheckoutPage() {
                   ))}
                 </div>
 
+                {/* Coupon */}
+                <div className="mt-4 border-t border-gray-200 pt-4">
+                  {appliedCoupon ? (
+                    <div className="flex items-center justify-between rounded-xl border border-green-200 bg-green-50 px-3 py-2">
+                      <div>
+                        <p className="text-xs font-semibold text-green-700">
+                          Mã: {appliedCoupon}
+                        </p>
+                        <p className="text-xs text-green-600">
+                          {couponSuccess}
+                        </p>
+                      </div>
+                      <button
+                        onClick={handleRemoveCoupon}
+                        className="text-xs text-red-500 underline"
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                  ) : (
+                    <div>
+                      <p className="mb-2 text-xs font-semibold text-gray-600">
+                        Mã giảm giá
+                      </p>
+                      <div className="flex gap-2">
+                        <input
+                          value={couponCode}
+                          onChange={(e) =>
+                            setCouponCode(e.target.value.toUpperCase())
+                          }
+                          onKeyDown={(e) =>
+                            e.key === 'Enter' && handleApplyCoupon()
+                          }
+                          placeholder="Nhập mã..."
+                          className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-green-500"
+                        />
+                        <button
+                          onClick={handleApplyCoupon}
+                          className="rounded-lg bg-green-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-green-800"
+                        >
+                          Áp dụng
+                        </button>
+                      </div>
+                      {couponError && (
+                        <p className="mt-1 text-xs text-red-600">
+                          {couponError}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 <div className="mt-4 space-y-2 border-t border-gray-200 pt-4 text-sm">
                   <div className="flex items-center justify-between text-gray-600">
                     <span>Tạm tính</span>
@@ -773,6 +865,12 @@ export default function CheckoutPage() {
                       {shippingFee === 0 ? 'Miễn phí' : formatVnd(shippingFee)}
                     </span>
                   </div>
+                  {couponDiscount > 0 && (
+                    <div className="flex items-center justify-between font-semibold text-green-700">
+                      <span>Giảm giá ({appliedCoupon})</span>
+                      <span>- {formatVnd(couponDiscount)}</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-4 flex items-end justify-between border-t border-gray-200 pt-4">
