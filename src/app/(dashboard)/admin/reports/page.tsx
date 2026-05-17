@@ -57,6 +57,18 @@ function getCurrentMonthValue() {
   return `${year}-${month}`;
 }
 
+function getPrevMonth(value: string): string {
+  const [y, m] = value.split('-').map(Number);
+  if (m === 1) return `${y - 1}-12`;
+  return `${y}-${String(m - 1).padStart(2, '0')}`;
+}
+
+function getNextMonth(value: string): string {
+  const [y, m] = value.split('-').map(Number);
+  if (m === 12) return `${y + 1}-01`;
+  return `${y}-${String(m + 1).padStart(2, '0')}`;
+}
+
 function getMonthRange(monthValue: string) {
   const [year, month] = monthValue.split('-').map(Number);
   const start = new Date(year, month - 1, 1);
@@ -78,7 +90,10 @@ function normalizeStatus(status: string) {
   return map[status] ?? status;
 }
 
-function buildFullMonthSeries(monthValue: string, series: RevenuePoint[]): RevenuePoint[] {
+function buildFullMonthSeries(
+  monthValue: string,
+  series: RevenuePoint[]
+): RevenuePoint[] {
   const [y, m] = monthValue.split('-').map(Number);
   const daysInMonth = new Date(y, m, 0).getDate();
   const dataMap = new Map(series.map((p) => [p.day, p]));
@@ -98,7 +113,13 @@ type TooltipState = {
   y: number;
 } | null;
 
-function BarChart({ data, monthValue }: { data: RevenuePoint[]; monthValue: string }) {
+function BarChart({
+  data,
+  monthValue,
+}: {
+  data: RevenuePoint[];
+  monthValue: string;
+}) {
   const [zoomIdx, setZoomIdx] = useState(1);
   const [tooltip, setTooltip] = useState<TooltipState>(null);
   const barW = ZOOM_STEPS[zoomIdx];
@@ -119,12 +140,15 @@ function BarChart({ data, monthValue }: { data: RevenuePoint[]; monthValue: stri
           style={{ left: tooltip.x + 14, top: tooltip.y - 10 }}
         >
           <div className="mb-1 font-bold text-[#88d8c0]">
-            {Number(tooltip.item.day.slice(8))}/{tooltip.item.day.slice(5, 7)}/{tooltip.item.day.slice(0, 4)}
+            {Number(tooltip.item.day.slice(8))}/{tooltip.item.day.slice(5, 7)}/
+            {tooltip.item.day.slice(0, 4)}
           </div>
           <div className="flex items-center gap-2">
             <span className="inline-block h-2 w-2 rounded-sm bg-[#2a8f76]" />
             <span>Doanh thu:</span>
-            <span className="font-semibold">{formatCurrency(tooltip.item.revenue)} ₫</span>
+            <span className="font-semibold">
+              {formatCurrency(tooltip.item.revenue)} ₫
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <span className="inline-block h-2 w-2 rounded-sm bg-[#a8d5c8]" />
@@ -157,7 +181,9 @@ function BarChart({ data, monthValue }: { data: RevenuePoint[]; monthValue: stri
         </div>
         <button
           type="button"
-          onClick={() => setZoomIdx((z) => Math.min(ZOOM_STEPS.length - 1, z + 1))}
+          onClick={() =>
+            setZoomIdx((z) => Math.min(ZOOM_STEPS.length - 1, z + 1))
+          }
           disabled={zoomIdx === ZOOM_STEPS.length - 1}
           className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#d7ebe6] bg-white text-sm font-bold text-[#2a8f76] disabled:opacity-30 hover:bg-[#f4fbf9]"
         >
@@ -171,12 +197,22 @@ function BarChart({ data, monthValue }: { data: RevenuePoint[]; monthValue: stri
           <div className="flex items-end gap-1" style={{ height: chartH }}>
             {full.map((item, idx) => {
               const hasData = item.revenue > 0 || item.orders > 0;
-              const revenueH = hasData && maxRevenue > 0
-                ? Math.max(6, Math.round((item.revenue / maxRevenue) * (barAreaH * 0.65)))
-                : 0;
-              const ordersH = hasData && maxOrders > 0
-                ? Math.max(4, Math.round((item.orders / maxOrders) * (barAreaH * 0.28)))
-                : 0;
+              const revenueH =
+                hasData && maxRevenue > 0
+                  ? Math.max(
+                      6,
+                      Math.round(
+                        (item.revenue / maxRevenue) * (barAreaH * 0.65)
+                      )
+                    )
+                  : 0;
+              const ordersH =
+                hasData && maxOrders > 0
+                  ? Math.max(
+                      4,
+                      Math.round((item.orders / maxOrders) * (barAreaH * 0.28))
+                    )
+                  : 0;
               const dayNum = Number(item.day.slice(8));
               const showLabel = barW >= 28 || dayNum % 2 === 1;
               const isHovered = tooltip?.item.day === item.day;
@@ -186,14 +222,21 @@ function BarChart({ data, monthValue }: { data: RevenuePoint[]; monthValue: stri
                   key={`bar-${idx}`}
                   className="relative flex shrink-0 flex-col items-center justify-end cursor-crosshair"
                   style={{ width: barW }}
-                  onMouseEnter={(e) => setTooltip({ item, x: e.clientX, y: e.clientY })}
-                  onMouseMove={(e) => setTooltip({ item, x: e.clientX, y: e.clientY })}
+                  onMouseEnter={(e) =>
+                    setTooltip({ item, x: e.clientX, y: e.clientY })
+                  }
+                  onMouseMove={(e) =>
+                    setTooltip({ item, x: e.clientX, y: e.clientY })
+                  }
                   onMouseLeave={() => setTooltip(null)}
                 >
                   {/* Bars */}
                   <div
                     className="flex w-full flex-col items-center justify-end gap-[2px] transition-opacity duration-150"
-                    style={{ height: barAreaH, opacity: tooltip && !isHovered ? 0.45 : 1 }}
+                    style={{
+                      height: barAreaH,
+                      opacity: tooltip && !isHovered ? 0.45 : 1,
+                    }}
                   >
                     {hasData ? (
                       <>
@@ -211,12 +254,18 @@ function BarChart({ data, monthValue }: { data: RevenuePoint[]; monthValue: stri
                         )}
                       </>
                     ) : (
-                      <div className="w-full rounded-t bg-[#ddf0ea]" style={{ height: 4 }} />
+                      <div
+                        className="w-full rounded-t bg-[#ddf0ea]"
+                        style={{ height: 4 }}
+                      />
                     )}
                   </div>
 
                   {/* Day label */}
-                  <div className="mt-1 w-full text-center leading-none text-[#6c8a83]" style={{ fontSize: barW >= 38 ? 11 : 9 }}>
+                  <div
+                    className="mt-1 w-full text-center leading-none text-[#6c8a83]"
+                    style={{ fontSize: barW >= 38 ? 11 : 9 }}
+                  >
                     {showLabel ? dayNum : ''}
                   </div>
                 </div>
@@ -225,7 +274,9 @@ function BarChart({ data, monthValue }: { data: RevenuePoint[]; monthValue: stri
           </div>
 
           {!hasAnyData && (
-            <p className="mt-2 text-center text-xs text-[#63837b]">Không có dữ liệu trong tháng này</p>
+            <p className="mt-2 text-center text-xs text-[#63837b]">
+              Không có dữ liệu trong tháng này
+            </p>
           )}
         </div>
       </div>
@@ -260,16 +311,26 @@ function TopProductsChart({ data }: { data: TopProduct[] }) {
     <div className="mt-3 space-y-3">
       {data.map((item, idx) => {
         const pct = Math.max(4, Math.round((item.quantity / maxQty) * 100));
-        const shortName = item.productName.length > 22
-          ? item.productName.slice(0, 22) + '…'
-          : item.productName;
+        const shortName =
+          item.productName.length > 22
+            ? item.productName.slice(0, 22) + '…'
+            : item.productName;
         return (
           <div key={item.productId} className="flex items-center gap-2">
-            <span className="w-5 shrink-0 text-right text-xs font-bold text-[#2a8f76]">{idx + 1}</span>
+            <span className="w-5 shrink-0 text-right text-xs font-bold text-[#2a8f76]">
+              {idx + 1}
+            </span>
             <div className="min-w-0 flex-1">
               <div className="mb-1 flex items-center justify-between">
-                <span className="truncate text-xs font-semibold text-[#1f5043]" title={item.productName}>{shortName}</span>
-                <span className="ml-2 shrink-0 text-xs text-[#5e7e76]">{item.quantity} kg/hộp</span>
+                <span
+                  className="truncate text-xs font-semibold text-[#1f5043]"
+                  title={item.productName}
+                >
+                  {shortName}
+                </span>
+                <span className="ml-2 shrink-0 text-xs text-[#5e7e76]">
+                  {item.quantity} kg/hộp
+                </span>
               </div>
               <div className="h-4 w-full overflow-hidden rounded-full bg-[#e8f5f1]">
                 <div
@@ -297,14 +358,19 @@ export default function AdminReportsPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/reports?from=${monthRange.from}&to=${monthRange.to}`, {
-        credentials: 'include',
-      });
+      const res = await fetch(
+        `/api/admin/reports?from=${monthRange.from}&to=${monthRange.to}`,
+        {
+          credentials: 'include',
+        }
+      );
       if (!res.ok) throw new Error('Không thể tải dữ liệu báo cáo');
       const json = await res.json();
       setPayload(json.data ?? null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể tải dữ liệu báo cáo');
+      setError(
+        err instanceof Error ? err.message : 'Không thể tải dữ liệu báo cáo'
+      );
     } finally {
       setLoading(false);
     }
@@ -323,6 +389,8 @@ export default function AdminReportsPage() {
   const [year, month] = monthValue.split('-');
   const monthLabel = `Tháng ${Number(month)}/${year}`;
 
+  const currentMonthValue = getCurrentMonthValue();
+  const isCurrentMonth = monthValue === currentMonthValue;
   const currentYear = new Date().getFullYear();
   const yearOptions = Array.from({ length: 5 }, (_, i) => currentYear - 2 + i);
   const monthOptions = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -334,16 +402,43 @@ export default function AdminReportsPage() {
         <section className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
-              <h1 className="text-xl font-bold text-[#123f36]">Báo cáo quản trị</h1>
-              <p className="text-sm text-[#63837b]">{monthLabel} — Thống kê doanh thu, đơn hàng và sản phẩm bán chạy.</p>
+              <h1 className="text-xl font-bold text-[#123f36]">
+                Báo cáo quản trị
+              </h1>
+              <p className="text-sm text-[#63837b]">
+                {monthLabel} — Thống kê doanh thu, đơn hàng và sản phẩm bán
+                chạy.
+              </p>
             </div>
-            <div className="flex items-center gap-2">
+
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Prev month */}
+              <button
+                type="button"
+                onClick={() => setMonthValue(getPrevMonth(monthValue))}
+                title="Tháng trước"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#d7ebe6] bg-white text-[#2a8f76] transition-colors hover:bg-[#f4fbf9]"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.5}
+                  className="h-4 w-4"
+                >
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+
+              {/* Month select */}
               <select
                 value={Number(month)}
                 onChange={(e) =>
-                  setMonthValue(`${year}-${String(e.target.value).padStart(2, '0')}`)
+                  setMonthValue(
+                    `${year}-${String(e.target.value).padStart(2, '0')}`
+                  )
                 }
-                className="rounded-lg border border-[#d7ebe6] bg-white px-3 py-2 text-sm text-[#123f36] focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
+                className="rounded-lg border border-[#d7ebe6] bg-white px-3 py-2 text-sm font-semibold text-[#123f36] focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
               >
                 {monthOptions.map((m) => (
                   <option key={m} value={m}>
@@ -351,12 +446,12 @@ export default function AdminReportsPage() {
                   </option>
                 ))}
               </select>
+
+              {/* Year select */}
               <select
                 value={Number(year)}
-                onChange={(e) =>
-                  setMonthValue(`${e.target.value}-${month}`)
-                }
-                className="rounded-lg border border-[#d7ebe6] bg-white px-3 py-2 text-sm text-[#123f36] focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
+                onChange={(e) => setMonthValue(`${e.target.value}-${month}`)}
+                className="rounded-lg border border-[#d7ebe6] bg-white px-3 py-2 text-sm font-semibold text-[#123f36] focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
               >
                 {yearOptions.map((y) => (
                   <option key={y} value={y}>
@@ -364,6 +459,38 @@ export default function AdminReportsPage() {
                   </option>
                 ))}
               </select>
+
+              {/* Next month */}
+              <button
+                type="button"
+                onClick={() => setMonthValue(getNextMonth(monthValue))}
+                title="Tháng sau"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#d7ebe6] bg-white text-[#2a8f76] transition-colors hover:bg-[#f4fbf9]"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.5}
+                  className="h-4 w-4"
+                >
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
+              </button>
+
+              {/* Jump to current month */}
+              {!isCurrentMonth && (
+                <button
+                  type="button"
+                  onClick={() => setMonthValue(currentMonthValue)}
+                  title="Quay về tháng hiện tại"
+                  className="rounded-lg border border-[#2a8f76] bg-[#f4fbf9] px-3 py-2 text-xs font-semibold text-[#2a8f76] transition-colors hover:bg-[#e6f5f1]"
+                >
+                  Tháng này
+                </button>
+              )}
+
+              {/* Refresh */}
               <button
                 type="button"
                 onClick={() => void loadReportData()}
@@ -392,7 +519,9 @@ export default function AdminReportsPage() {
         </section>
 
         {error ? (
-          <section className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</section>
+          <section className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            {error}
+          </section>
         ) : null}
 
         {/* KPI Cards */}
@@ -407,7 +536,9 @@ export default function AdminReportsPage() {
           <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
             <p className="text-xs text-[#5e7e76]">Tổng đơn hàng</p>
             <p className="mt-1 text-lg font-bold text-[#123f36]">
-              {loading ? '...' : (summary?.totalOrders ?? 0).toLocaleString('vi-VN')}
+              {loading
+                ? '...'
+                : (summary?.totalOrders ?? 0).toLocaleString('vi-VN')}
             </p>
             <p className="text-[10px] text-[#7f9d95]">đơn trong tháng</p>
           </article>
@@ -416,12 +547,16 @@ export default function AdminReportsPage() {
             <p className="mt-1 text-lg font-bold text-[#e05252]">
               {loading ? '...' : `${summary?.cancellationRate ?? 0}%`}
             </p>
-            <p className="text-[10px] text-[#7f9d95]">{summary?.cancelledOrders ?? 0} đơn hủy</p>
+            <p className="text-[10px] text-[#7f9d95]">
+              {summary?.cancelledOrders ?? 0} đơn hủy
+            </p>
           </article>
           <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)]">
             <p className="text-xs text-[#5e7e76]">Khách mới / quay lại</p>
             <p className="mt-1 text-lg font-bold text-[#123f36]">
-              {loading ? '...' : `${summary?.newCustomers ?? 0} / ${summary?.returningCustomers ?? 0}`}
+              {loading
+                ? '...'
+                : `${summary?.newCustomers ?? 0} / ${summary?.returningCustomers ?? 0}`}
             </p>
             <p className="text-[10px] text-[#7f9d95]">tài khoản</p>
           </article>
@@ -430,17 +565,25 @@ export default function AdminReportsPage() {
         {/* Revenue Chart + Status Breakdown */}
         <section className="grid gap-4 xl:grid-cols-[2fr_1fr]">
           <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
-            <h2 className="text-base font-semibold text-[#1f6053]">Biểu đồ doanh thu theo ngày</h2>
-            <p className="text-xs text-[#63837b]">{monthLabel}</p>
+            <h2 className="text-base font-semibold text-[#1f6053]">
+              Doanh thu theo từng ngày
+            </h2>
+            <p className="text-xs text-[#63837b]">
+              Mỗi cột = 1 ngày trong {monthLabel}
+            </p>
             {loading ? (
-              <div className="mt-4 flex h-[260px] items-center justify-center text-sm text-[#63837b]">Đang tải...</div>
+              <div className="mt-4 flex h-[260px] items-center justify-center text-sm text-[#63837b]">
+                Đang tải...
+              </div>
             ) : (
               <BarChart data={revenueSeries} monthValue={monthValue} />
             )}
           </article>
 
           <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
-            <h2 className="text-base font-semibold text-[#1f6053]">Trạng thái đơn hàng</h2>
+            <h2 className="text-base font-semibold text-[#1f6053]">
+              Trạng thái đơn hàng
+            </h2>
             <p className="text-xs text-[#63837b]">{monthLabel}</p>
             <div className="mt-4 space-y-2">
               {loading ? (
@@ -465,8 +608,12 @@ export default function AdminReportsPage() {
         {/* Top Products */}
         <section className="grid gap-4 xl:grid-cols-2">
           <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
-            <h2 className="text-base font-semibold text-[#1f6053]">Top trái cây bán nhiều nhất</h2>
-            <p className="text-xs text-[#63837b]">Theo số lượng bán trong {monthLabel}</p>
+            <h2 className="text-base font-semibold text-[#1f6053]">
+              Top trái cây bán nhiều nhất
+            </h2>
+            <p className="text-xs text-[#63837b]">
+              Theo số lượng bán trong {monthLabel}
+            </p>
             {loading ? (
               <div className="mt-4 text-sm text-[#63837b]">Đang tải...</div>
             ) : (
@@ -475,7 +622,9 @@ export default function AdminReportsPage() {
           </article>
 
           <article className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
-            <h2 className="text-base font-semibold text-[#1f6053]">Top doanh thu sản phẩm</h2>
+            <h2 className="text-base font-semibold text-[#1f6053]">
+              Top doanh thu sản phẩm
+            </h2>
             <p className="text-xs text-[#63837b]">{monthLabel}</p>
             <div className="mt-3 overflow-x-auto">
               <table className="min-w-full text-left text-sm text-[#365f56]">
@@ -489,16 +638,41 @@ export default function AdminReportsPage() {
                 </thead>
                 <tbody>
                   {loading ? (
-                    <tr><td colSpan={4} className="px-2 py-3 text-center text-[#63837b]">Đang tải...</td></tr>
+                    <tr>
+                      <td
+                        colSpan={4}
+                        className="px-2 py-3 text-center text-[#63837b]"
+                      >
+                        Đang tải...
+                      </td>
+                    </tr>
                   ) : topProducts.length === 0 ? (
-                    <tr><td colSpan={4} className="px-2 py-3 text-center text-[#63837b]">Không có dữ liệu</td></tr>
+                    <tr>
+                      <td
+                        colSpan={4}
+                        className="px-2 py-3 text-center text-[#63837b]"
+                      >
+                        Không có dữ liệu
+                      </td>
+                    </tr>
                   ) : (
                     topProducts.map((item, idx) => (
-                      <tr key={`product-${idx}`} className="border-b border-[#edf6f3]">
-                        <td className="px-2 py-2 text-xs text-[#7f9d95]">{idx + 1}</td>
-                        <td className="px-2 py-2 text-xs font-semibold text-[#1f6658]">{item.productName}</td>
-                        <td className="px-2 py-2 text-right text-xs">{formatCurrency(item.revenue)}</td>
-                        <td className="px-2 py-2 text-right text-xs">{item.quantity}</td>
+                      <tr
+                        key={`product-${idx}`}
+                        className="border-b border-[#edf6f3]"
+                      >
+                        <td className="px-2 py-2 text-xs text-[#7f9d95]">
+                          {idx + 1}
+                        </td>
+                        <td className="px-2 py-2 text-xs font-semibold text-[#1f6658]">
+                          {item.productName}
+                        </td>
+                        <td className="px-2 py-2 text-right text-xs">
+                          {formatCurrency(item.revenue)}
+                        </td>
+                        <td className="px-2 py-2 text-right text-xs">
+                          {item.quantity}
+                        </td>
                       </tr>
                     ))
                   )}
@@ -511,8 +685,12 @@ export default function AdminReportsPage() {
         {/* Inventory Alerts */}
         {inventoryAlerts.length > 0 && (
           <section className="rounded-2xl bg-white p-4 shadow-[0_8px_20px_rgba(5,76,68,0.08)] md:p-5">
-            <h2 className="text-base font-semibold text-[#1f6053]">Cảnh báo tồn kho</h2>
-            <p className="text-xs text-[#63837b]">Sản phẩm tồn kho dưới 50 hoặc có lượng bán trong kỳ</p>
+            <h2 className="text-base font-semibold text-[#1f6053]">
+              Cảnh báo tồn kho
+            </h2>
+            <p className="text-xs text-[#63837b]">
+              Sản phẩm tồn kho dưới 50 hoặc có lượng bán trong kỳ
+            </p>
             <div className="mt-3 overflow-x-auto">
               <table className="min-w-full text-left text-sm text-[#365f56]">
                 <thead>
@@ -525,13 +703,24 @@ export default function AdminReportsPage() {
                 </thead>
                 <tbody>
                   {inventoryAlerts.slice(0, 10).map((item, idx) => (
-                    <tr key={`inv-${idx}`} className="border-b border-[#edf6f3]">
-                      <td className="px-2 py-2 font-semibold text-[#1f6658]">{item.productName}</td>
-                      <td className={`px-2 py-2 text-right font-semibold ${item.stock < 20 ? 'text-red-600' : item.stock < 50 ? 'text-yellow-600' : 'text-[#365f56]'}`}>
+                    <tr
+                      key={`inv-${idx}`}
+                      className="border-b border-[#edf6f3]"
+                    >
+                      <td className="px-2 py-2 font-semibold text-[#1f6658]">
+                        {item.productName}
+                      </td>
+                      <td
+                        className={`px-2 py-2 text-right font-semibold ${item.stock < 20 ? 'text-red-600' : item.stock < 50 ? 'text-yellow-600' : 'text-[#365f56]'}`}
+                      >
                         {item.stock}
                       </td>
-                      <td className="px-2 py-2 text-right">{item.soldQuantity}</td>
-                      <td className="px-2 py-2 text-right">{item.sellThroughRate}%</td>
+                      <td className="px-2 py-2 text-right">
+                        {item.soldQuantity}
+                      </td>
+                      <td className="px-2 py-2 text-right">
+                        {item.sellThroughRate}%
+                      </td>
                     </tr>
                   ))}
                 </tbody>
