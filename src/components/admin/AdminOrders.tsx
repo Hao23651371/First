@@ -185,12 +185,6 @@ export default async function AdminOrders() {
               Theo dõi và quản lý tất cả các đơn hàng trong hệ thống.
             </p>
           </div>
-          <button
-            type="button"
-            className="rounded-xl bg-[#2a8f76] px-4 py-2 text-sm font-semibold text-white hover:bg-[#227861]"
-          >
-            + Tạo đơn hàng mới
-          </button>
         </div>
       </section>
 
