@@ -5,6 +5,7 @@ type StoreState = {
   cartCount: number;
   cartItems: CartItem[];
   isHydrated: boolean;
+  productSearchTerm: string;
   addSanPhamItem: (item: Omit<CartItem, 'source'>) => void;
   addKhuyenMaiItem: (item: Omit<CartItem, 'source'>) => void;
   updateItemQuantity: (
@@ -15,6 +16,7 @@ type StoreState = {
   removeItem: (id: string, source: CartSource) => void;
   clearCart: () => void;
   hydrate: () => void;
+  setProductSearchTerm: (value: string) => void;
 };
 
 const STORAGE_KEY = 'fruit_store_cart';
@@ -48,6 +50,7 @@ export const useAppStore = create<StoreState>((set) => ({
   cartCount: 0,
   cartItems: [],
   isHydrated: false,
+  productSearchTerm: '',
 
   hydrate: () => {
     const stored = getStoredCart();
@@ -145,5 +148,9 @@ export const useAppStore = create<StoreState>((set) => ({
   clearCart: () => {
     persistCart([]);
     set({ cartItems: [], cartCount: 0 });
+  },
+
+  setProductSearchTerm: (value: string) => {
+    set({ productSearchTerm: value });
   },
 }));

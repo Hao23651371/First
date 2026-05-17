@@ -11,8 +11,12 @@ import { useAppStore } from '@/store/store';
 import { useEffect, useState } from 'react';
 import { useProducts } from '@/hooks/useProducts';
 import type { Product } from '@/types';
+import { useSearchParams } from 'next/navigation';
 import { normalizeImageUrl } from '@/utils/normalizeImageUrl';
-import { getMoTaNganSanPham, getLoaiIchSanPham } from '@/data/san-pham/du-lieu-san-pham';
+import {
+  getMoTaNganSanPham,
+  getLoaiIchSanPham,
+} from '@/data/san-pham/du-lieu-san-pham';
 
 const categoryOptions = [
   { value: 'all', label: 'Tất cả' },
@@ -82,8 +86,125 @@ function phanTichGiaTriNhap(rawValue: string): {
   return { type: 'invalid' };
 }
 
+function chuanHoaChuoiTimKiem(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function tinhKhoangCachLevenshtein(
+  firstValue: string,
+  secondValue: string
+): number {
+  if (firstValue === secondValue) return 0;
+  if (firstValue.length === 0) return secondValue.length;
+  if (secondValue.length === 0) return firstValue.length;
+
+  const previousRow = Array.from(
+    { length: secondValue.length + 1 },
+    (_, index) => index
+  );
+
+  for (let firstIndex = 1; firstIndex <= firstValue.length; firstIndex += 1) {
+    const currentRow = [firstIndex];
+
+    for (
+      let secondIndex = 1;
+      secondIndex <= secondValue.length;
+      secondIndex += 1
+    ) {
+      const substitutionCost =
+        firstValue[firstIndex - 1] === secondValue[secondIndex - 1] ? 0 : 1;
+      currentRow[secondIndex] = Math.min(
+        previousRow[secondIndex] + 1,
+        currentRow[secondIndex - 1] + 1,
+        previousRow[secondIndex - 1] + substitutionCost
+      );
+    }
+
+    for (let index = 0; index < previousRow.length; index += 1) {
+      previousRow[index] = currentRow[index];
+    }
+  }
+
+  return previousRow[secondValue.length];
+}
+
+function khopGanDungSanPham(product: any, query: string): boolean {
+  const normalizedQuery = chuanHoaChuoiTimKiem(query);
+
+  if (!normalizedQuery) {
+    return true;
+  }
+
+  const normalizedName = chuanHoaChuoiTimKiem(product.name ?? '');
+  const normalizedOrigin = chuanHoaChuoiTimKiem(product.origin ?? '');
+  const searchableText = [normalizedName, normalizedOrigin]
+    .filter(Boolean)
+    .join(' ');
+
+  if (searchableText.includes(normalizedQuery)) {
+    return true;
+  }
+
+  const queryTokens = normalizedQuery.split(' ');
+  const nameTokens = normalizedName.split(' ');
+  const originTokens = normalizedOrigin.split(' ');
+
+  if (queryTokens.every((token) => searchableText.includes(token))) {
+    return true;
+  }
+
+  if (
+    nameTokens.some(
+      (token) =>
+        token.includes(normalizedQuery) || normalizedQuery.includes(token)
+    ) ||
+    originTokens.some(
+      (token) =>
+        token.includes(normalizedQuery) || normalizedQuery.includes(token)
+    )
+  ) {
+    return true;
+  }
+
+  if (normalizedQuery.length < 3) {
+    return false;
+  }
+
+  const nameDistance = tinhKhoangCachLevenshtein(
+    normalizedQuery,
+    normalizedName
+  );
+  const allowedDistance = Math.max(1, Math.floor(normalizedQuery.length * 0.3));
+
+  if (nameDistance <= allowedDistance) {
+    return true;
+  }
+
+  return [...nameTokens, ...originTokens].some((token) => {
+    if (token.length < 3) {
+      return false;
+    }
+
+    const tokenDistance = tinhKhoangCachLevenshtein(normalizedQuery, token);
+    const tokenAllowedDistance = Math.max(
+      1,
+      Math.floor(Math.min(normalizedQuery.length, token.length) * 0.34)
+    );
+
+    return tokenDistance <= tokenAllowedDistance;
+  });
+}
+
 export default function ProductsPage() {
   const addSanPhamItem = useAppStore((state) => state.addSanPhamItem);
+  const storedSearchTerm = useAppStore((state) => state.productSearchTerm);
+  const searchParams = useSearchParams();
   const [selectedCategory, setSelectedCategory] =
     useState<(typeof categoryOptions)[number]['value']>('all');
   const [draftMinPrice, setDraftMinPrice] = useState<string>('');
@@ -93,6 +214,8 @@ export default function ProductsPage() {
     Number.POSITIVE_INFINITY
   );
   const [priceNotice, setPriceNotice] = useState<string>('');
+  const urlSearchQuery = searchParams.get('search') ?? '';
+  const searchQuery = urlSearchQuery.trim() || storedSearchTerm.trim();
 
   const effectiveMinPrice = Math.min(appliedMinPrice, appliedMaxPrice);
   const effectiveMaxPrice = Math.max(appliedMinPrice, appliedMaxPrice);
@@ -109,6 +232,7 @@ export default function ProductsPage() {
     name: p.name,
     price: Number(p.price ?? 0),
     unit: p.unit ?? 'kg',
+    origin: p.origin ?? undefined,
     image: p.image ?? undefined,
     description: p.description ?? undefined,
     status: p.status ?? p.category ?? undefined,
@@ -124,7 +248,8 @@ export default function ProductsPage() {
     (product) =>
       khopDanhMucTrangThai(selectedCategory, product) &&
       product.price >= effectiveMinPrice &&
-      product.price <= effectiveMaxPrice
+      product.price <= effectiveMaxPrice &&
+      khopGanDungSanPham(product, searchQuery)
   );
 
   useEffect(() => {
@@ -318,6 +443,12 @@ export default function ProductsPage() {
                   </span>{' '}
                   sản phẩm
                 </p>
+                {searchQuery && (
+                  <p className="mt-1 text-sm text-gray-500">
+                    Kết quả cho “
+                    <span className="font-semibold">{searchQuery}</span>”.
+                  </p>
+                )}
               </div>
 
               {priceNotice && (
@@ -364,7 +495,10 @@ export default function ProductsPage() {
                         price={product.price}
                         image={normalizeImageUrl(product.image)}
                         unit={product.unit}
-                        description={product.description ?? getMoTaNganSanPham(product.name)}
+                        description={
+                          product.description ??
+                          getMoTaNganSanPham(product.name)
+                        }
                         benefitText={getLoaiIchSanPham(product.name)}
                         categoryLabel={
                           CATEGORY_DISPLAY[product.category ?? 'all']

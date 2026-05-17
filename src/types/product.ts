@@ -4,6 +4,7 @@ export type Product = {
   price: number;
   unit: string;
   image: string;
+  origin?: string;
   description?: string;
   status?: string;
   discountPercent?: number;
