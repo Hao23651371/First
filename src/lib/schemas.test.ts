@@ -52,6 +52,23 @@ describe('adminProductSchema', () => {
     const result = adminProductSchema.safeParse({
       productId: 'P031',
       productName: 'Táo đỏ',
+      description: 'Ngon ngọt, giòn',
+      price: 45000,
+      stock: 50,
+      origin: 'Việt Nam',
+      weight: '1kg',
+      imageUrl: 'https://example.com/apple.jpg',
+      status: 'normal',
+      discountPercent: 0,
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects stock <= 10', () => {
+    const result = adminProductSchema.safeParse({
+      productId: 'P032',
+      productName: 'Táo đỏ',
       description: 'Ngon',
       price: 45000,
       stock: 10,
@@ -62,7 +79,41 @@ describe('adminProductSchema', () => {
       discountPercent: 0,
     });
 
-    expect(result.success).toBe(true);
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects invalid weight format', () => {
+    const result = adminProductSchema.safeParse({
+      productId: 'P033',
+      productName: 'Táo đỏ',
+      description: 'Ngon',
+      price: 45000,
+      stock: 50,
+      origin: 'Việt Nam',
+      weight: 'abc',
+      imageUrl: 'https://example.com/apple.jpg',
+      status: 'normal',
+      discountPercent: 0,
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects Sale status with discountPercent = 0', () => {
+    const result = adminProductSchema.safeParse({
+      productId: 'P034',
+      productName: 'Táo đỏ',
+      description: 'Ngon',
+      price: 45000,
+      stock: 50,
+      origin: 'Việt Nam',
+      weight: '1kg',
+      imageUrl: 'https://example.com/apple.jpg',
+      status: 'Sale',
+      discountPercent: 0,
+    });
+
+    expect(result.success).toBe(false);
   });
 });
 

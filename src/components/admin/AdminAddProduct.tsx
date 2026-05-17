@@ -41,6 +41,7 @@ export function AdminAddProduct({
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [uploadMode, setUploadMode] = useState<'url' | 'file'>('url');
+  const [selectedFileName, setSelectedFileName] = useState('');
 
   const form = useForm<any>({
     resolver: zodResolver(adminProductSchema) as any,
@@ -48,6 +49,8 @@ export function AdminAddProduct({
   });
 
   const imageUrl = useWatch({ control: form.control, name: 'imageUrl' });
+  const watchedStatus = useWatch({ control: form.control, name: 'status' });
+  const isSale = watchedStatus === 'Sale';
 
   useEffect(() => {
     form.setValue('productId', nextProductId || 'P001', {
@@ -55,6 +58,14 @@ export function AdminAddProduct({
       shouldDirty: false,
     });
   }, [form, nextProductId]);
+
+  // Reset discountPercent khi chuyển khỏi trạng thái Sale
+  useEffect(() => {
+    if (!isSale) {
+      form.setValue('discountPercent', 0, { shouldValidate: false });
+      form.clearErrors('discountPercent');
+    }
+  }, [isSale, form]);
 
   const handleUploadImage = async (file: File) => {
     const cloudName = DEFAULT_CLOUDINARY_CLOUD_NAME;
@@ -139,6 +150,13 @@ export function AdminAddProduct({
     return typeof message === 'string' ? message : undefined;
   };
 
+  const inputClass = (name: keyof AdminProductFormValues) =>
+    `w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+      fieldError(name)
+        ? 'border-rose-500 focus:ring-rose-500'
+        : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
+    }`;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
@@ -165,6 +183,7 @@ export function AdminAddProduct({
           )}
 
           <div className="grid grid-cols-2 gap-4">
+            {/* Mã sản phẩm (auto) */}
             <div>
               <label className="mb-2 block text-sm font-semibold text-[#123f36]">
                 Mã Sản Phẩm{' '}
@@ -179,111 +198,155 @@ export function AdminAddProduct({
               />
             </div>
 
+            {/* Tên sản phẩm */}
             <div>
               <label className="mb-2 block text-sm font-semibold text-[#123f36]">
-                Tên Sản Phẩm *
+                Tên Sản Phẩm{' '}
+                {fieldError('productName') ? (
+                  <span className="text-rose-600">*</span>
+                ) : (
+                  <span className="text-rose-500">*</span>
+                )}
               </label>
               <input
                 type="text"
                 {...form.register('productName')}
                 placeholder="vd: Táo đỏ"
-                className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
-                  fieldError('productName')
-                    ? 'border-rose-500 focus:ring-rose-500'
-                    : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
-                }`}
+                className={inputClass('productName')}
               />
               {fieldError('productName') && (
-                <p className="mt-1 text-xs text-rose-600">
-                  {fieldError('productName')}
+                <p className="mt-1 text-xs font-medium text-rose-600">
+                  * {fieldError('productName')}
                 </p>
               )}
             </div>
           </div>
 
+          {/* Mô tả */}
           <div>
             <label className="mb-2 block text-sm font-semibold text-[#123f36]">
-              Mô Tả
+              Mô Tả{' '}
+              {fieldError('description') ? (
+                <span className="text-rose-600">*</span>
+              ) : (
+                <span className="text-rose-500">*</span>
+              )}
             </label>
             <textarea
               {...form.register('description')}
               placeholder="Nhập mô tả sản phẩm..."
               rows={3}
-              className="w-full rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
+              className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                fieldError('description')
+                  ? 'border-rose-500 focus:ring-rose-500'
+                  : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
+              }`}
             />
+            {fieldError('description') && (
+              <p className="mt-1 text-xs font-medium text-rose-600">
+                * {fieldError('description')}
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
+            {/* Giá */}
             <div>
               <label className="mb-2 block text-sm font-semibold text-[#123f36]">
-                Giá (₫) *
+                Giá (₫){' '}
+                {fieldError('price') ? (
+                  <span className="text-rose-600">*</span>
+                ) : (
+                  <span className="text-rose-500">*</span>
+                )}
               </label>
               <input
                 type="number"
                 {...form.register('price')}
                 placeholder="vd: 45000"
-                className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
-                  fieldError('price')
-                    ? 'border-rose-500 focus:ring-rose-500'
-                    : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
-                }`}
+                className={inputClass('price')}
               />
               {fieldError('price') && (
-                <p className="mt-1 text-xs text-rose-600">
-                  {fieldError('price')}
+                <p className="mt-1 text-xs font-medium text-rose-600">
+                  * {fieldError('price')}
                 </p>
               )}
             </div>
 
+            {/* Số lượng */}
             <div>
               <label className="mb-2 block text-sm font-semibold text-[#123f36]">
-                Số Lượng Tồn *
+                Số Lượng Tồn{' '}
+                {fieldError('stock') ? (
+                  <span className="text-rose-600">*</span>
+                ) : (
+                  <span className="text-rose-500">*</span>
+                )}
               </label>
               <input
                 type="number"
                 {...form.register('stock')}
                 placeholder="vd: 100"
-                className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
-                  fieldError('stock')
-                    ? 'border-rose-500 focus:ring-rose-500'
-                    : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
-                }`}
+                className={inputClass('stock')}
               />
               {fieldError('stock') && (
-                <p className="mt-1 text-xs text-rose-600">
-                  {fieldError('stock')}
+                <p className="mt-1 text-xs font-medium text-rose-600">
+                  * {fieldError('stock')}
                 </p>
               )}
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
+            {/* Xuất xứ */}
             <div>
               <label className="mb-2 block text-sm font-semibold text-[#123f36]">
-                Xuất Xứ
+                Xuất Xứ{' '}
+                {fieldError('origin') ? (
+                  <span className="text-rose-600">*</span>
+                ) : (
+                  <span className="text-rose-500">*</span>
+                )}
               </label>
               <input
                 type="text"
                 {...form.register('origin')}
                 placeholder="vd: Việt Nam"
-                className="w-full rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
+                className={inputClass('origin')}
               />
+              {fieldError('origin') && (
+                <p className="mt-1 text-xs font-medium text-rose-600">
+                  * {fieldError('origin')}
+                </p>
+              )}
             </div>
 
+            {/* Trọng lượng */}
             <div>
               <label className="mb-2 block text-sm font-semibold text-[#123f36]">
-                Trọng Lượng/Đơn Vị
+                Trọng Lượng/Đơn Vị{' '}
+                {fieldError('weight') ? (
+                  <span className="text-rose-600">*</span>
+                ) : (
+                  <span className="text-rose-500">*</span>
+                )}
               </label>
               <input
                 type="text"
                 {...form.register('weight')}
-                placeholder="vd: 1kg"
-                className="w-full rounded-lg border border-[#d7ebe6] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2a8f76]"
+                placeholder="vd: 1kg, 500g, 2 trái"
+                className={inputClass('weight')}
               />
+              {fieldError('weight') && (
+                <p className="mt-1 text-xs font-medium text-rose-600">
+                  * {fieldError('weight')}
+                </p>
+              )}
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
+            {/* Trạng thái */}
             <div>
               <label className="mb-2 block text-sm font-semibold text-[#123f36]">
                 Trạng Thái
@@ -299,33 +362,58 @@ export function AdminAddProduct({
               </select>
             </div>
 
+            {/* Phần trăm giảm giá */}
             <div>
               <label className="mb-2 block text-sm font-semibold text-[#123f36]">
                 Phần Trăm Giảm Giá (%)
+                {isSale && (
+                  <>
+                    {' '}
+                    {fieldError('discountPercent') ? (
+                      <span className="text-rose-600">*</span>
+                    ) : (
+                      <span className="text-rose-500">*</span>
+                    )}
+                  </>
+                )}
               </label>
               <input
                 type="number"
                 {...form.register('discountPercent')}
-                placeholder="vd: 10"
-                min="0"
+                placeholder={isSale ? 'vd: 10' : 'Chỉ áp dụng khi Sale'}
+                min="1"
                 max="100"
+                disabled={!isSale}
                 className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
-                  fieldError('discountPercent')
-                    ? 'border-rose-500 focus:ring-rose-500'
-                    : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
+                  !isSale
+                    ? 'cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400'
+                    : fieldError('discountPercent')
+                      ? 'border-rose-500 focus:ring-rose-500'
+                      : 'border-[#d7ebe6] focus:ring-[#2a8f76]'
                 }`}
               />
-              {fieldError('discountPercent') && (
-                <p className="mt-1 text-xs text-rose-600">
-                  {fieldError('discountPercent')}
+              {!isSale && (
+                <p className="mt-1 text-xs text-gray-400">
+                  Chọn trạng thái &quot;Sale&quot; để nhập phần trăm giảm giá.
+                </p>
+              )}
+              {isSale && fieldError('discountPercent') && (
+                <p className="mt-1 text-xs font-medium text-rose-600">
+                  * {fieldError('discountPercent')}
                 </p>
               )}
             </div>
           </div>
 
+          {/* Ảnh sản phẩm */}
           <div className="rounded-xl border border-[#d7ebe6] p-4">
             <label className="mb-3 block text-sm font-semibold text-[#123f36]">
-              Ảnh sản phẩm *
+              Ảnh sản phẩm{' '}
+              {fieldError('imageUrl') ? (
+                <span className="text-rose-600">*</span>
+              ) : (
+                <span className="text-rose-500">*</span>
+              )}
             </label>
 
             <div className="mb-3 flex flex-wrap gap-2">
@@ -368,17 +456,28 @@ export function AdminAddProduct({
               </div>
             ) : (
               <div className="space-y-3">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) {
-                      void handleUploadImage(file);
-                    }
-                  }}
-                  className="w-full rounded-lg border border-[#d7ebe6] bg-white px-3 py-2 text-sm"
-                />
+                <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-[#d7ebe6] bg-white px-3 py-2 text-sm hover:bg-[#f4fbf9]">
+                  <span className="shrink-0 rounded-md bg-[#2a8f76] px-3 py-1 text-xs font-semibold text-white">
+                    Chọn tệp trong máy
+                  </span>
+                  {selectedFileName && (
+                    <span className="truncate text-[#63837b]">
+                      {selectedFileName}
+                    </span>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) {
+                        setSelectedFileName(file.name);
+                        void handleUploadImage(file);
+                      }
+                    }}
+                  />
+                </label>
                 <p className="text-xs text-[#5d7f75]">
                   Upload trực tiếp lên Cloudinary bằng preset: tcchvknh
                 </p>
@@ -396,8 +495,8 @@ export function AdminAddProduct({
             )}
 
             {fieldError('imageUrl') && (
-              <p className="mt-2 text-xs text-rose-600">
-                {fieldError('imageUrl')}
+              <p className="mt-2 text-xs font-medium text-rose-600">
+                * {fieldError('imageUrl')}
               </p>
             )}
           </div>
@@ -431,7 +530,11 @@ export function AdminAddProduct({
               disabled={isLoading || isUploadingImage}
               className="flex-1 rounded-lg bg-[#2a8f76] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#227861] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isLoading ? '⏳ Đang thêm...' : isUploadingImage ? '⏳ Đang upload ảnh...' : 'Thêm Sản Phẩm'}
+              {isLoading
+                ? '⏳ Đang thêm...'
+                : isUploadingImage
+                  ? '⏳ Đang upload ảnh...'
+                  : 'Thêm Sản Phẩm'}
             </button>
           </div>
         </form>

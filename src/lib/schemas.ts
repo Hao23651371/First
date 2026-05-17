@@ -18,21 +18,38 @@ export const registerSchema = z
     message: 'Xác nhận mật khẩu không khớp.',
   });
 
-export const adminProductSchema = z.object({
-  productId: z.string().trim().min(1, 'Mã sản phẩm không hợp lệ.'),
-  productName: z.string().trim().min(1, 'Tên sản phẩm không được để trống.'),
-  description: z.string().trim().optional().default(''),
-  price: z.coerce.number().min(0, 'Giá không được là số âm.'),
-  stock: z.coerce.number().min(1, 'Số lượng tồn kho phải lớn hơn 0.'),
-  origin: z.string().trim().optional().default(''),
-  weight: z.string().trim().optional().default(''),
-  imageUrl: z.string().trim().url('URL ảnh sản phẩm không hợp lệ.'),
-  status: z.enum(['Hot', 'Sale', 'New', 'normal']),
-  discountPercent: z.coerce
-    .number()
-    .min(0, 'Phần trăm giảm giá phải từ 0-100.')
-    .max(100, 'Phần trăm giảm giá phải từ 0-100.'),
-});
+export const adminProductSchema = z
+  .object({
+    productId: z.string().trim().min(1, 'Mã sản phẩm không hợp lệ.'),
+    productName: z.string().trim().min(1, 'Tên sản phẩm không được để trống.'),
+    description: z.string().trim().min(1, 'Mô tả không được để trống.'),
+    price: z.coerce.number().min(1, 'Giá phải lớn hơn 0.'),
+    stock: z.coerce.number().min(11, 'Số lượng tồn kho phải lớn hơn 10.'),
+    origin: z.string().trim().min(1, 'Xuất xứ không được để trống.'),
+    weight: z
+      .string()
+      .trim()
+      .min(1, 'Trọng lượng không được để trống.')
+      .regex(
+        /^\d+(\.\d+)?\s*(g|kg|trái)$/i,
+        'Trọng lượng phải có dạng số + đơn vị (vd: 1kg, 500g, 2 trái).'
+      ),
+    imageUrl: z.string().trim().url('URL ảnh sản phẩm không hợp lệ.'),
+    status: z.enum(['Hot', 'Sale', 'New', 'normal']),
+    discountPercent: z.coerce
+      .number()
+      .min(0, 'Phần trăm giảm giá phải từ 0-100.')
+      .max(100, 'Phần trăm giảm giá phải từ 0-100.'),
+  })
+  .superRefine((data, ctx) => {
+    if (data.status === 'Sale' && data.discountPercent < 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['discountPercent'],
+        message: 'Phần trăm giảm giá phải từ 1 đến 100 khi trạng thái là Sale.',
+      });
+    }
+  });
 
 export const checkoutSchema = z.object({
   fullName: z.string().trim().min(2, 'Vui lòng nhập họ và tên.'),
