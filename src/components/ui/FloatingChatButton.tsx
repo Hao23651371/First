@@ -254,9 +254,7 @@ export function FloatingChatButton() {
           {noApiKey && (
             <div className="flex-shrink-0 border-b border-amber-100 bg-amber-50 px-3 py-2 text-[10px] text-amber-700">
               ⚡ Demo mode — Đang dùng câu trả lời cố định. Thêm{' '}
-              <code className="rounded bg-amber-100 px-1">
-                ANTHROPIC_API_KEY
-              </code>{' '}
+              <code className="rounded bg-amber-100 px-1">GEMINI_API_KEY</code>{' '}
               vào <code className="rounded bg-amber-100 px-1">.env.local</code>{' '}
               để bật AI thật.
             </div>

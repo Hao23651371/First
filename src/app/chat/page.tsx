@@ -152,7 +152,7 @@ export default function ChatPage() {
                 ? {
                     ...m,
                     content:
-                      '⚠️ Chưa cấu hình API key. Vui lòng thêm ANTHROPIC_API_KEY vào file .env.local và khởi động lại server.',
+                      '⚠️ Chưa cấu hình API key. Vui lòng thêm GEMINI_API_KEY vào file .env.local và khởi động lại server.',
                   }
                 : m
             )
@@ -292,11 +292,11 @@ export default function ChatPage() {
               <code className="rounded bg-amber-100 px-1">.env.local</code>:
             </p>
             <code className="mt-1 block rounded-lg bg-amber-100 px-3 py-2 text-xs text-amber-900">
-              ANTHROPIC_API_KEY=sk-ant-api03-...
+              GEMINI_API_KEY=AIzaSy...
             </code>
             <p className="mt-1 text-xs text-amber-600">
               Lấy API key tại{' '}
-              <span className="font-mono">console.anthropic.com</span>
+              <span className="font-mono">aistudio.google.com</span>
             </p>
           </div>
         )}
