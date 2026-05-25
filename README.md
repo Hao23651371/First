@@ -124,12 +124,57 @@ Nếu trang web báo **"Lỗi khi tải sản phẩm"** hoặc terminal báo `EC
 
 Dữ liệu đã có sẵn trên Atlas với các tài khoản sau:
 
-| Vai trò        | Email                    | Mật khẩu | Quyền truy cập     |
-| -------------- | ------------------------ | -------- | ------------------ |
-| **Admin**      | `admin@freshfruit.com`   | `2`      | Toàn bộ hệ thống   |
-| **Khách hàng** | `nguyenvana@example.com` | `1`      | Mua hàng, đơn hàng |
+| Vai trò        | Email                    | Mật khẩu   | Quyền truy cập     |
+| -------------- | ------------------------ | ---------- | ------------------ |
+| **Admin**      | `admin@freshfruit.com`   | `admin123` | Toàn bộ hệ thống   |
+| **Khách hàng** | `nguyenvana@example.com` | `user123`  | Mua hàng, đơn hàng |
 
 ---
+
+### Chi tiết tài khoản demo
+
+Dưới đây là chi tiết JSON cho hai tài khoản demo (dùng để seed hoặc kiểm tra):
+
+```json
+{
+  "_id": "6a1425c0f2d78b18e0ba0b77",
+  "id": "U001",
+  "email": "admin@freshfruit.com",
+  "password": "admin123",
+  "fullName": "Admin FreshFruit",
+  "phone": "0123456789",
+  "address": "1 Admin St",
+  "city": "Hanoi",
+  "district": "Hoan Kiem",
+  "ward": "",
+  "role": "admin",
+  "isActive": true,
+  "createdAt": "2025-01-01T00:00:00.000Z",
+  "updatedAt": "2026-05-25T11:52:51.091Z",
+  "__v": 0,
+  "avatar": "https://res.cloudinary.com/dxk6xlsre/image/upload/v1779709967/olj9bztn…"
+}
+```
+
+```json
+{
+  "_id": "6a1425c0f2d78b18e0ba0b78",
+  "id": "U002",
+  "email": "nguyenvana@example.com",
+  "password": "user123",
+  "fullName": "Nguyen Van A",
+  "phone": "0987654321",
+  "address": "123 Le Loi",
+  "city": "Ho Chi Minh",
+  "district": "District 1",
+  "ward": "Ward 1",
+  "role": "customer",
+  "isActive": true,
+  "createdAt": "2025-01-01T00:00:00.000Z",
+  "updatedAt": "2025-01-01T00:00:00.000Z",
+  "__v": 0
+}
+```
 
 ## Giới thiệu
 
