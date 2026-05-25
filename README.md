@@ -6,20 +6,128 @@
 
 ## Mục lục
 
+- [Yêu cầu hệ thống](#yêu-cầu-hệ-thống)
+- [Hướng dẫn chạy dự án (quan trọng)](#hướng-dẫn-chạy-dự-án-quan-trọng)
+- [Tài khoản demo](#tài-khoản-demo)
 - [Giới thiệu](#giới-thiệu)
 - [Tính năng](#tính-năng)
 - [Công nghệ sử dụng](#công-nghệ-sử-dụng)
 - [Cấu trúc thư mục](#cấu-trúc-thư-mục)
-- [Yêu cầu hệ thống](#yêu-cầu-hệ-thống)
-- [Cài đặt & Chạy dự án](#cài-đặt--chạy-dự-án)
-- [Biến môi trường](#biến-môi-trường)
-- [Tài khoản demo](#tài-khoản-demo)
 - [Các trang & Route](#các-trang--route)
 - [API Endpoints](#api-endpoints)
 - [Kiến trúc xác thực](#kiến-trúc-xác-thực)
 - [Cơ sở dữ liệu](#cơ-sở-dữ-liệu)
 - [Testing](#testing)
 - [Các lệnh hữu ích](#các-lệnh-hữu-ích)
+
+---
+
+## Yêu cầu hệ thống
+
+| Phần mềm    | Phiên bản tối thiểu | Ghi chú                                  |
+| ----------- | ------------------- | ---------------------------------------- |
+| **Node.js** | >= 18.x             | [Tải tại nodejs.org](https://nodejs.org) |
+| **npm**     | >= 9.x              | Đi kèm với Node.js                       |
+| **MongoDB** | ❌ Không cần cài    | Dùng MongoDB Atlas (cloud)               |
+
+> ✅ **Không cần cài MongoDB, SQL Server hay bất kỳ database nào trên máy.** Dữ liệu đã được lưu sẵn trên MongoDB Atlas (cloud).
+
+---
+
+## Hướng dẫn chạy dự án (quan trọng)
+
+> Làm đúng theo thứ tự các bước dưới đây. Chỉ cần **3 bước** là chạy được.
+
+### Bước 1 — Lấy source code
+
+**Nếu clone từ GitHub:**
+
+```bash
+git clone <repository-url>
+cd my-project
+```
+
+**Nếu giải nén file .zip:**
+
+```
+Giải nén → vào thư mục my-project
+```
+
+---
+
+### Bước 2 — Tạo file `.env.local`
+
+Tạo file tên **`.env.local`** ở thư mục gốc của dự án (cùng cấp với `package.json`).
+
+**Copy toàn bộ nội dung dưới đây vào file đó:**
+
+```env
+NEXT_PUBLIC_MOCK_API_URL=https://69df1ee7d6de26e119289468.mockapi.io/api/v1
+
+# AI Chat - Google Gemini
+GEMINI_API_KEY=AIzaSyCykeZBb6lWyZAVkSDBPsucczaktp0ACd4
+
+# MongoDB Atlas — kết nối trực tiếp (không qua SRV để tránh lỗi DNS)
+MONGODB_URI=mongodb://thehao:thehao01@cluster0-shard-00-00.o8olz.mongodb.net:27017,cluster0-shard-00-01.o8olz.mongodb.net:27017,cluster0-shard-00-02.o8olz.mongodb.net:27017/freshfruit?authSource=admin&replicaSet=atlas-dm9h7u-shard-0&tls=true&retryWrites=true&w=majority
+
+# VNPay (bỏ qua nếu không test thanh toán)
+VNPAY_TMN_CODE=YOUR_TMN_CODE
+VNPAY_HASH_SECRET=YOUR_HASH_SECRET
+VNPAY_RETURN_URL=http://localhost:3000/api/payment/vnpay/return
+NEXT_PUBLIC_BASE_URL=http://localhost:3000
+```
+
+> ⚠️ **Lưu ý quan trọng về `MONGODB_URI`:**
+>
+> - Dùng **direct URI** (không phải `mongodb+srv://`) vì một số DNS của nhà mạng Việt Nam không hỗ trợ SRV record, dẫn đến lỗi `ECONNREFUSED`.
+> - Nếu bạn gặp lỗi kết nối MongoDB, xem mục [Xử lý lỗi kết nối Atlas](#xử-lý-lỗi-kết-nối-atlas) bên dưới.
+
+---
+
+### Bước 3 — Cài dependencies và chạy
+
+```bash
+npm install
+npm run dev
+```
+
+Mở trình duyệt tại: **[http://localhost:3000](http://localhost:3000)**
+
+---
+
+### Xử lý lỗi kết nối Atlas
+
+Nếu trang web báo **"Lỗi khi tải sản phẩm"** hoặc terminal báo `ECONNREFUSED`, thử các cách sau theo thứ tự:
+
+#### Cách 1 — Đổi DNS sang Google DNS (khuyên dùng)
+
+1. Vào **Control Panel → Network and Internet → Network Connections**
+2. Chuột phải vào WiFi/Ethernet đang dùng → **Properties**
+3. Chọn **Internet Protocol Version 4 (TCP/IPv4)** → **Properties**
+4. Chọn **"Use the following DNS server addresses"**, điền:
+   - Preferred DNS: `8.8.8.8`
+   - Alternate DNS: `8.8.4.4`
+5. Bấm **OK** → khởi động lại terminal → chạy lại `npm run dev`
+
+#### Cách 2 — Kiểm tra IP whitelist trên Atlas
+
+1. Đăng nhập [cloud.mongodb.com](https://cloud.mongodb.com)
+2. Vào **Network Access** → **Add IP Address**
+3. Chọn **"Allow Access from Anywhere"** (`0.0.0.0/0`) → **Confirm**
+4. Chạy lại `npm run dev`
+
+> Nếu vẫn lỗi sau cả 2 cách, liên hệ chủ dự án để được cấp thêm URI dự phòng.
+
+---
+
+## Tài khoản demo
+
+Dữ liệu đã có sẵn trên Atlas với các tài khoản sau:
+
+| Vai trò        | Email                    | Mật khẩu | Quyền truy cập     |
+| -------------- | ------------------------ | -------- | ------------------ |
+| **Admin**      | `admin@freshfruit.com`   | `2`      | Toàn bộ hệ thống   |
+| **Khách hàng** | `nguyenvana@example.com` | `1`      | Mua hàng, đơn hàng |
 
 ---
 
@@ -66,11 +174,11 @@
 | Quản lý trạng thái | Zustand 5.0.6                          |
 | Form & Validation  | React Hook Form 7, Zod 4.4             |
 | Data Fetching      | TanStack React Query 5                 |
+| Cơ sở dữ liệu      | MongoDB Atlas (cloud) + Mongoose       |
 | Bảo mật            | bcryptjs, JWT tùy chỉnh (HMAC-SHA256)  |
 | Export             | xlsx 0.18.5                            |
 | Test               | Vitest 4, Testing Library              |
 | Code Quality       | ESLint 9, Prettier, Husky, lint-staged |
-| Hình ảnh           | Cloudinary (tùy chọn)                  |
 
 ---
 
@@ -110,129 +218,24 @@ my-project/
 │   │   ├── ui/                 # Component UI chung (button, input, modal...)
 │   │   ├── app/                # Component toàn app (header, footer...)
 │   │   └── auth/               # Component xác thực
-│   ├── data/                   # Dữ liệu mock & nội dung tĩnh
-│   │   ├── mockData.ts         # Dữ liệu seed (~56KB)
-│   │   ├── mockDb.ts           # In-memory database adapter
-│   │   └── blogArticles.ts     # Dữ liệu bài viết blog
-│   ├── features/               # Logic theo tính năng
-│   │   ├── auth/               # Xử lý xác thực
-│   │   ├── cart/               # Logic giỏ hàng
-│   │   └── orders/             # Logic đơn hàng
-│   ├── hooks/                  # Custom React hooks
-│   │   ├── useAuth.ts          # Hook quản lý phiên đăng nhập
-│   │   ├── useProducts.ts      # Hook lấy dữ liệu sản phẩm
-│   │   └── useDebounce.ts      # Hook debounce cho tìm kiếm
 │   ├── lib/                    # Thư viện & tiện ích cốt lõi
 │   │   ├── auth.ts             # JWT & cookie helper
-│   │   ├── db.ts               # Database query adapter
-│   │   └── schemas/            # Zod validation schemas
+│   │   ├── db.ts               # MongoDB query adapter
+│   │   ├── mongodb.ts          # Kết nối Mongoose
+│   │   └── models/             # Mongoose models (User, Product, Order)
 │   ├── services/               # Lớp gọi API từ client
-│   │   ├── authService.ts
-│   │   ├── productService.ts
-│   │   ├── orderService.ts
-│   │   └── customerService.ts
-│   ├── store/                  # Zustand stores
-│   │   └── cartStore.ts        # Trạng thái giỏ hàng
+│   ├── store/                  # Zustand stores (giỏ hàng)
 │   ├── types/                  # TypeScript type definitions
+│   ├── hooks/                  # Custom React hooks
 │   ├── utils/                  # Hàm tiện ích
 │   └── proxy.ts                # Middleware bảo vệ route
-├── docs/                       # Tài liệu dự án
-├── .github/                    # GitHub Actions workflows
-├── .husky/                     # Git hooks
+├── .env.local                  # Biến môi trường (TỰ TẠO — xem hướng dẫn)
 ├── .env.example                # Mẫu biến môi trường
 ├── next.config.ts              # Cấu hình Next.js
 ├── tailwind.config.ts          # Cấu hình Tailwind CSS
 ├── tsconfig.json               # Cấu hình TypeScript
-├── vitest.config.ts            # Cấu hình test
 └── package.json
 ```
-
----
-
-## Yêu cầu hệ thống
-
-- **Node.js** >= 18.x
-- **npm** >= 9.x (hoặc pnpm / yarn)
-
----
-
-## Cài đặt & Chạy dự án
-
-### 1. Clone repository
-
-```bash
-git clone <repository-url>
-cd my-project
-```
-
-### 2. Cài đặt dependencies
-
-```bash
-npm install
-```
-
-### 3. Tạo file biến môi trường
-
-```bash
-cp .env.example .env.local
-```
-
-Sau đó chỉnh sửa `.env.local` theo hướng dẫn ở [phần Biến môi trường](#biến-môi-trường).
-
-### 4. Khởi động server phát triển
-
-```bash
-npm run dev
-```
-
-Ứng dụng chạy tại [http://localhost:3000](http://localhost:3000)
-
-### 5. Build production
-
-```bash
-npm run build
-npm run start
-```
-
----
-
-## Biến môi trường
-
-Tạo file `.env.local` ở thư mục gốc dựa trên `.env.example`:
-
-```env
-# URL ứng dụng
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-NEXT_PUBLIC_API_URL=http://localhost:3000/api
-
-# Bảo mật — THAY ĐỔI trước khi deploy production
-AUTH_SECRET=your-super-secret-jwt-key-change-in-production
-SESSION_EXPIRE_SECONDS=86400
-
-# Cơ sở dữ liệu SQL Server (tùy chọn — mặc định dùng mock data)
-# SQLSERVER_HOST=localhost
-# SQLSERVER_PORT=1433
-# SQLSERVER_USER=sa
-# SQLSERVER_PASSWORD=sapassword
-# SQLSERVER_DATABASE=freshfruit
-
-# Cloudinary — upload hình ảnh (tùy chọn)
-NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your-cloud-name
-NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=your-upload-preset
-```
-
-> **Lưu ý:** Không commit file `.env.local` lên git. File này đã được thêm vào `.gitignore`.
-
----
-
-## Tài khoản demo
-
-Dự án có sẵn dữ liệu mock với các tài khoản test:
-
-| Vai trò    | Email                    | Mật khẩu |
-| ---------- | ------------------------ | -------- |
-| Admin      | `admin@freshfruit.com`   | `2`      |
-| Khách hàng | `nguyenvana@example.com` | `1`      |
 
 ---
 
@@ -364,28 +367,33 @@ Dự án sử dụng **JWT tùy chỉnh với HMAC-SHA256** — không phụ thu
 
 ## Cơ sở dữ liệu
 
-### Chế độ mặc định: Mock Database (In-Memory)
+### MongoDB Atlas (Cloud)
 
-Dự án sử dụng hệ thống mock database trong bộ nhớ — **không cần cài đặt database** để chạy:
+Dự án dùng **MongoDB Atlas** — dữ liệu lưu trên cloud, **không cần cài database trên máy**.
 
-- `src/lib/db.ts` — Adapter định tuyến query
-- `src/data/mockDb.ts` — Store in-memory
-- `src/data/mockData.ts` — Dữ liệu seed (~56KB)
+| Collection | Số bản ghi | Mô tả                |
+| ---------- | ---------- | -------------------- |
+| `products` | 30         | Sản phẩm trái cây    |
+| `orders`   | 28         | Đơn hàng mẫu         |
+| `users`    | 12         | Tài khoản người dùng |
 
-> Dữ liệu chỉ tồn tại trong phiên chạy server hiện tại. Khi restart server, dữ liệu reset về ban đầu.
+### Lý do dùng Direct URI thay vì SRV
 
-### Chuyển sang SQL Server (tùy chọn)
+```
+# ❌ Không dùng (lỗi ECONNREFUSED trên một số DNS của Việt Nam)
+mongodb+srv://thehao:...@cluster0.o8olz.mongodb.net/freshfruit
 
-Khi muốn dùng database thực, bỏ comment các biến `SQLSERVER_*` trong `.env.local` và triển khai logic kết nối trong `src/lib/db.ts`.
+# ✅ Dùng cái này (kết nối trực tiếp, ổn định hơn)
+mongodb://thehao:...@cluster0-shard-00-00.o8olz.mongodb.net:27017,...
+```
 
 ### Mô hình dữ liệu
 
-| Bảng       | Các trường chính                                                                                               |
+| Collection | Các trường chính                                                                                               |
 | ---------- | -------------------------------------------------------------------------------------------------------------- |
-| Users      | id, email, password (bcrypt), fullName, phone, address, role, isActive                                         |
-| Products   | productId, name, description, price, image, stock, category, unit, discountPercent, isBestSeller, isNewArrival |
-| Orders     | orderId, orderCode, customerId, orderDate, orderStatus, totalAmount, paymentMethod, shippingMethod             |
-| OrderItems | orderItemId, orderId, productId, quantity, unitPrice, discount, lineTotal                                      |
+| `users`    | id, email, password (bcrypt), fullName, phone, address, role, isActive                                         |
+| `products` | productId, productName, description, price, stock, origin, weight, imageUrl, status, discountPercent, isActive |
+| `orders`   | orderId, orderCode, customerId, orderDate, orderStatus, totalAmount, paymentMethod, items\[\]                  |
 
 ---
 
@@ -407,7 +415,7 @@ npm run test:watch
 
 ```bash
 # Phát triển
-npm run dev          # Khởi động dev server (tự mở browser)
+npm run dev          # Khởi động dev server
 npm run dev:next     # Khởi động dev server Next.js thuần
 
 # Build & Production

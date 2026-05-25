@@ -1,4 +1,3 @@
- 
 'use client';
 
 import Link from 'next/link';
@@ -100,7 +99,7 @@ const menuItems = [
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
       router.push('/login');
@@ -159,10 +158,28 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               })}
             </nav>
 
-            <div className="mt-10 rounded-xl border border-[#d2e9e3] bg-white/80 p-3">
-              <p className="text-sm font-semibold text-[#1f6e5a]">Admin User</p>
-              <p className="text-xs text-[#5b7d73]">Quản lý hệ thống</p>
-            </div>
+            <Link
+              href="/admin/profile"
+              className={`mt-10 flex items-center gap-3 rounded-xl border p-3 transition hover:bg-[#dcf3ee] ${pathname.startsWith('/admin/profile') ? 'border-[#2a8f76] bg-[#ecf6f4]' : 'border-[#d2e9e3] bg-white/80'}`}
+            >
+              <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#2a8f76] to-[#1f6658] text-base font-black text-white">
+                {user?.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt="Avatar"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  (user?.name?.charAt(0) ?? 'A').toUpperCase()
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[#1f6e5a]">
+                  Admin User
+                </p>
+                <p className="text-xs text-[#5b7d73]">Quản lý hệ thống</p>
+              </div>
+            </Link>
           </aside>
 
           <main className="space-y-5 overflow-y-auto p-4 md:p-6">

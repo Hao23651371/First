@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUserFromRequest } from '@/lib/auth';
-import {
-  getLowStockProducts,
-  getOutOfStockProducts,
-  LOW_STOCK_THRESHOLD,
-} from '@/data/mockDb';
+import { connectDB } from '@/lib/mongodb';
+import { ProductModel } from '@/lib/models/Product';
+
+const LOW_STOCK_THRESHOLD = 10;
 
 export async function GET(req: NextRequest) {
   const user = await getAuthenticatedUserFromRequest(req);
@@ -12,8 +11,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
   }
 
-  const lowStock = getLowStockProducts();
-  const outOfStock = getOutOfStockProducts();
+  await connectDB();
+
+  const [lowStock, outOfStock] = await Promise.all([
+    ProductModel.find({
+      isActive: true,
+      stock: { $gt: 0, $lte: LOW_STOCK_THRESHOLD },
+    }).lean(),
+    ProductModel.find({ isActive: true, stock: 0 }).lean(),
+  ]);
 
   return NextResponse.json({
     data: {

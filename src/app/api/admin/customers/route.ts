@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
-import { createUser, getOrders, getUsers } from '@/data/mockDb';
 import { getAuthenticatedUserFromRequest } from '@/lib/auth';
+import { connectDB } from '@/lib/mongodb';
+import { UserModel } from '@/lib/models/User';
+import { OrderModel } from '@/lib/models/Order';
 
 export async function GET(request: Request) {
   try {
@@ -14,15 +16,20 @@ export async function GET(request: Request) {
       return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
     }
 
-    const users = getUsers();
-    const orders = getOrders();
+    await connectDB();
+
+    const users = await UserModel.find({
+      role: 'customer',
+      isActive: true,
+    }).lean();
+    const customerIds = users.map((u) => u.id);
+    const orders = await OrderModel.find({
+      customerId: { $in: customerIds },
+    }).lean();
 
     const rows = users
-      .filter((user) => user.role === 'customer' && user.isActive)
       .map((user) => {
-        const userOrders = orders.filter(
-          (order) => order.customerId === user.id
-        );
+        const userOrders = orders.filter((o) => o.customerId === user.id);
         const latestOrder = [...userOrders].sort(
           (a, b) =>
             new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime()
@@ -42,7 +49,11 @@ export async function GET(request: Request) {
             0
           ),
           latestOrderCode: latestOrder?.orderCode ?? null,
-          latestOrderDate: latestOrder?.orderDate ?? null,
+          latestOrderDate: latestOrder
+            ? latestOrder.orderDate instanceof Date
+              ? latestOrder.orderDate.toISOString()
+              : String(latestOrder.orderDate)
+            : null,
           latestOrderStatus: latestOrder?.orderStatus ?? null,
         };
       })
@@ -130,9 +141,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const existingEmail = getUsers().find(
-      (user) => user.email.toLowerCase() === email.toLowerCase()
-    );
+    await connectDB();
+
+    const existingEmail = await UserModel.findOne({
+      email: email.toLowerCase(),
+    }).lean();
     if (existingEmail) {
       return NextResponse.json(
         { error: 'Email khách hàng đã tồn tại.' },
@@ -140,7 +153,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const customerUsers = getUsers().filter((user) => user.id.startsWith('U'));
+    const customerUsers = await UserModel.find({ id: /^U\d+$/ }).lean();
     const nextNumber =
       customerUsers.reduce((max, user) => {
         const match = user.id.match(/^U(\d+)$/);
@@ -148,6 +161,7 @@ export async function POST(request: Request) {
         return Math.max(max, number);
       }, 0) + 1;
 
+    const now = new Date().toISOString();
     const newUser = {
       id: `U${String(nextNumber).padStart(3, '0')}`,
       email,
@@ -160,11 +174,11 @@ export async function POST(request: Request) {
       ward: null,
       role: 'customer' as const,
       isActive: true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
     };
 
-    createUser(newUser);
+    await UserModel.create(newUser);
 
     return NextResponse.json(
       { message: 'Thêm khách hàng thành công', user: newUser },

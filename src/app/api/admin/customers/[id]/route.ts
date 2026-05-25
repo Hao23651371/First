@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getUserById, updateUser } from '@/data/mockDb';
 import { getAuthenticatedUserFromRequest } from '@/lib/auth';
+import { connectDB } from '@/lib/mongodb';
+import { UserModel } from '@/lib/models/User';
 
 export async function DELETE(
   request: Request,
@@ -19,19 +20,36 @@ export async function DELETE(
 
     const { id } = await params;
     if (!id) {
-      return NextResponse.json({ error: 'Mã khách hàng không hợp lệ' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Mã khách hàng không hợp lệ' },
+        { status: 400 }
+      );
     }
 
-    const user = getUserById(id);
+    await connectDB();
+
+    const user = await UserModel.findOne({ id }).lean();
     if (!user || user.role !== 'customer') {
-      return NextResponse.json({ error: 'Khách hàng không tồn tại' }, { status: 404 });
+      return NextResponse.json(
+        { error: 'Khách hàng không tồn tại' },
+        { status: 404 }
+      );
     }
 
-    updateUser(id, { isActive: false });
+    await UserModel.updateOne(
+      { id },
+      { $set: { isActive: false, updatedAt: new Date().toISOString() } }
+    );
 
-    return NextResponse.json({ message: 'Khách hàng đã được xóa thành công', id }, { status: 200 });
+    return NextResponse.json(
+      { message: 'Khách hàng đã được xóa thành công', id },
+      { status: 200 }
+    );
   } catch (error) {
     console.error('Error deleting admin customer:', error);
-    return NextResponse.json({ error: 'Lỗi khi xóa khách hàng' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Lỗi khi xóa khách hàng' },
+      { status: 500 }
+    );
   }
 }

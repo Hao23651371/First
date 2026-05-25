@@ -12,6 +12,7 @@ type User = {
   city?: string;
   district?: string;
   ward?: string;
+  avatar?: string | null;
   lastOrderCode?: string;
   lastOrderDate?: string;
   lastOrderTotal?: string;

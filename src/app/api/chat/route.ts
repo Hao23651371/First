@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Anthropic from '@anthropic-ai/sdk';
-import { getProducts } from '@/data/mockDb';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+import { connectDB } from '@/lib/mongodb';
+import { ProductModel } from '@/lib/models/Product';
 
 const SYSTEM_PROMPT = `Bạn là trợ lý AI thân thiện của cửa hàng trái cây tươi "Fresh Fruit". Nhiệm vụ của bạn là hỗ trợ khách hàng mua sắm trái cây tươi ngon.
 
@@ -34,11 +35,12 @@ CÁCH TƯ VẤN SẢN PHẨM:
 - Gợi ý theo mùa và xuất xứ
 - Chia sẻ lợi ích dinh dưỡng ngắn gọn`;
 
-function buildProductContext(): string {
+async function buildProductContext(): Promise<string> {
   try {
-    const products = getProducts()
-      .filter((p) => p.isActive)
-      .slice(0, 30);
+    await connectDB();
+    const products = await ProductModel.find({ isActive: true })
+      .limit(30)
+      .lean();
     if (products.length === 0) return '';
     const lines = products.map(
       (p) =>
@@ -51,13 +53,13 @@ function buildProductContext(): string {
 }
 
 export async function POST(req: NextRequest) {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
 
   if (!apiKey) {
     return NextResponse.json(
       {
         error: 'NO_API_KEY',
-        message: 'Chưa cấu hình ANTHROPIC_API_KEY trong .env.local',
+        message: 'Chưa cấu hình GEMINI_API_KEY trong .env.local',
       },
       { status: 503 }
     );
@@ -72,13 +74,11 @@ export async function POST(req: NextRequest) {
           (m): m is { role: 'user' | 'assistant'; content: string } =>
             m !== null &&
             typeof m === 'object' &&
-            (m as { role?: unknown }).role !== undefined &&
-            (m as { content?: unknown }).content !== undefined &&
             ((m as { role?: unknown }).role === 'user' ||
               (m as { role?: unknown }).role === 'assistant') &&
             typeof (m as { content?: unknown }).content === 'string'
         )
-        .slice(-20); // max 20 messages history
+        .slice(-20);
     }
   } catch {
     return NextResponse.json({ error: 'INVALID_BODY' }, { status: 400 });
@@ -91,30 +91,35 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const systemWithProducts = SYSTEM_PROMPT + buildProductContext();
+  const productContext = await buildProductContext();
+  const systemWithProducts = SYSTEM_PROMPT + productContext;
 
-  const client = new Anthropic({ apiKey });
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const model = genAI.getGenerativeModel({
+    model: 'gemini-2.0-flash',
+    systemInstruction: systemWithProducts,
+  });
+
+  // Chuyển lịch sử chat sang định dạng Gemini
+  const history = messages.slice(0, -1).map((m) => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: m.content }],
+  }));
+
+  const lastMessage = messages[messages.length - 1].content;
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
       try {
-        const anthropicStream = await client.messages.stream({
-          model: 'claude-haiku-4-5-20251001',
-          max_tokens: 1024,
-          system: systemWithProducts,
-          messages,
-        });
+        const chat = model.startChat({ history });
+        const result = await chat.sendMessageStream(lastMessage);
 
-        for await (const chunk of anthropicStream) {
-          if (
-            chunk.type === 'content_block_delta' &&
-            chunk.delta.type === 'text_delta'
-          ) {
+        for await (const chunk of result.stream) {
+          const text = chunk.text();
+          if (text) {
             controller.enqueue(
-              encoder.encode(
-                `data: ${JSON.stringify({ text: chunk.delta.text })}\n\n`
-              )
+              encoder.encode(`data: ${JSON.stringify({ text })}\n\n`)
             );
           }
         }

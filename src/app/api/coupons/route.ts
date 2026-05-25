@@ -1,5 +1,85 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { validateCoupon, calculateDiscount } from '@/data/mockDb';
+
+interface Coupon {
+  code: string;
+  type: 'percent' | 'fixed';
+  value: number;
+  minOrder: number;
+  maxUses: number;
+  usedCount: number;
+  expiresAt: string;
+  isActive: boolean;
+}
+
+const defaultCoupons: Coupon[] = [
+  {
+    code: 'FRESH10',
+    type: 'percent',
+    value: 10,
+    minOrder: 100000,
+    maxUses: 999,
+    usedCount: 0,
+    expiresAt: '2027-12-31',
+    isActive: true,
+  },
+  {
+    code: 'SAVE50K',
+    type: 'fixed',
+    value: 50000,
+    minOrder: 300000,
+    maxUses: 100,
+    usedCount: 12,
+    expiresAt: '2027-12-31',
+    isActive: true,
+  },
+  {
+    code: 'NEWUSER',
+    type: 'percent',
+    value: 15,
+    minOrder: 0,
+    maxUses: 1,
+    usedCount: 0,
+    expiresAt: '2027-12-31',
+    isActive: true,
+  },
+  {
+    code: 'SUMMER20',
+    type: 'percent',
+    value: 20,
+    minOrder: 200000,
+    maxUses: 50,
+    usedCount: 30,
+    expiresAt: '2027-12-31',
+    isActive: true,
+  },
+];
+
+function validateCoupon(
+  code: string,
+  orderTotal: number
+): { valid: boolean; coupon?: Coupon; message?: string } {
+  const coupon =
+    defaultCoupons.find((c) => c.code === code.toUpperCase()) ?? null;
+  if (!coupon) return { valid: false, message: 'Mã giảm giá không tồn tại' };
+  if (!coupon.isActive)
+    return { valid: false, message: 'Mã giảm giá đã bị vô hiệu hóa' };
+  if (new Date(coupon.expiresAt) < new Date())
+    return { valid: false, message: 'Mã giảm giá đã hết hạn' };
+  if (coupon.usedCount >= coupon.maxUses)
+    return { valid: false, message: 'Mã giảm giá đã hết lượt sử dụng' };
+  if (orderTotal < coupon.minOrder)
+    return {
+      valid: false,
+      message: `Đơn hàng tối thiểu ${coupon.minOrder.toLocaleString('vi-VN')}đ để dùng mã này`,
+    };
+  return { valid: true, coupon };
+}
+
+function calculateDiscount(coupon: Coupon, subtotal: number): number {
+  if (coupon.type === 'percent')
+    return Math.round((subtotal * coupon.value) / 100);
+  return Math.min(coupon.value, subtotal);
+}
 
 export async function POST(req: NextRequest) {
   try {

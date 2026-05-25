@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUserFromRequest } from '@/lib/auth';
-import { getOrders, getOrderItems } from '@/data/mockDb';
+import { connectDB } from '@/lib/mongodb';
+import { OrderModel } from '@/lib/models/Order';
 
 function parsePositiveInt(value: string | null, fallback: number): number {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return fallback;
   return Math.floor(n);
+}
+
+function toDateStr(d: Date | string): string {
+  return (d instanceof Date ? d : new Date(d)).toISOString();
 }
 
 export async function GET(request: NextRequest) {
@@ -27,25 +32,36 @@ export async function GET(request: NextRequest) {
     const fromRaw = sp.get('from');
     const toRaw = sp.get('to');
     const fromDate = fromRaw ? new Date(fromRaw) : null;
-    const toDate = toRaw ? (() => { const d = new Date(toRaw); d.setDate(d.getDate() + 1); return d; })() : null;
+    const toDate = toRaw
+      ? (() => {
+          const d = new Date(toRaw);
+          d.setDate(d.getDate() + 1);
+          return d;
+        })()
+      : null;
 
-    const allOrders = getOrders();
-    const allItems = getOrderItems();
+    await connectDB();
+    const allOrders = await OrderModel.find({}).lean();
 
     let filtered = allOrders.filter((o) => {
-      const d = new Date(o.orderDate);
+      const d =
+        o.orderDate instanceof Date ? o.orderDate : new Date(o.orderDate);
       if (fromDate && d < fromDate) return false;
       if (toDate && d >= toDate) return false;
       if (status && o.orderStatus !== status) return false;
       if (productId) {
-        const hasProduct = allItems.some((i) => i.orderId === o.orderId && i.productId === productId);
+        const hasProduct = (o.items ?? []).some(
+          (i: { productId: string }) => i.productId === productId
+        );
         if (!hasProduct) return false;
       }
       return true;
     });
 
-    // Sort by date desc
-    filtered = filtered.sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime());
+    filtered = filtered.sort(
+      (a, b) =>
+        new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime()
+    );
 
     const total = filtered.length;
     const offset = (page - 1) * pageSize;
@@ -55,7 +71,7 @@ export async function GET(request: NextRequest) {
       data: pageData.map((o) => ({
         id: String(o.orderId),
         code: o.orderCode || `ORD${String(o.orderId).padStart(6, '0')}`,
-        orderDate: o.orderDate,
+        orderDate: toDateStr(o.orderDate),
         orderStatus: o.orderStatus,
         totalAmount: o.totalAmount,
         paymentMethod: o.paymentMethod ?? '',
@@ -74,6 +90,9 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('Error fetching report drill-down orders:', error);
-    return NextResponse.json({ message: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { message: 'Internal server error' },
+      { status: 500 }
+    );
   }
 }

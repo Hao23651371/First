@@ -59,16 +59,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   let productRoutes: MetadataRoute.Sitemap = [];
   try {
-    const { getProducts } = await import('@/data/mockDb');
-    const products = getProducts();
-    productRoutes = products
-      .filter((p) => p.isActive)
-      .map((p) => ({
-        url: `${BASE_URL}/products/${slugify(p.productName)}`,
-        lastModified: new Date(p.updatedAt || p.createdAt),
-        changeFrequency: 'weekly' as const,
-        priority: 0.8,
-      }));
+    const { connectDB } = await import('@/lib/mongodb');
+    const { ProductModel } = await import('@/lib/models/Product');
+    await connectDB();
+    const products = await ProductModel.find({ isActive: true }).lean();
+    productRoutes = products.map((p) => ({
+      url: `${BASE_URL}/products/${slugify(p.productName)}`,
+      lastModified: new Date(p.updatedAt || p.createdAt),
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    }));
   } catch {
     // ignore if DB unavailable
   }

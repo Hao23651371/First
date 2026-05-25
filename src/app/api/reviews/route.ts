@@ -1,11 +1,83 @@
 import { NextRequest, NextResponse } from 'next/server';
-import {
-  getReviewsByProduct,
-  createReview,
-  hasUserReviewedProduct,
-  getProductRatingSummary,
-} from '@/data/mockDb';
 import { getAuthenticatedUserFromRequest } from '@/lib/auth';
+
+interface Review {
+  reviewId: string;
+  productId: string;
+  userId: string;
+  userName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+const g = global as typeof global & { _reviews?: Review[] };
+
+const defaultReviews: Review[] = [
+  {
+    reviewId: 'R001',
+    productId: 'P001',
+    userId: 'U002',
+    userName: 'Nguyễn Văn A',
+    rating: 5,
+    comment: 'Sản phẩm tươi ngon, giao hàng nhanh! Rất hài lòng.',
+    createdAt: '2025-04-10T08:00:00Z',
+  },
+  {
+    reviewId: 'R002',
+    productId: 'P001',
+    userId: 'U003',
+    userName: 'Trần Thị B',
+    rating: 4,
+    comment: 'Táo ngọt, tươi. Hộp đóng gói đẹp, sẽ mua lại.',
+    createdAt: '2025-04-12T10:30:00Z',
+  },
+  {
+    reviewId: 'R003',
+    productId: 'P002',
+    userId: 'U002',
+    userName: 'Nguyễn Văn A',
+    rating: 5,
+    comment: 'Cam rất ngọt, nhiều nước. Tuyệt vời!',
+    createdAt: '2025-04-15T14:00:00Z',
+  },
+];
+
+function getReviews(): Review[] {
+  return (g._reviews ??= structuredClone(defaultReviews));
+}
+
+function getReviewsByProduct(productId: string): Review[] {
+  return getReviews()
+    .filter((r) => r.productId === productId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+function getProductRatingSummary(productId: string): {
+  average: number;
+  count: number;
+} {
+  const reviews = getReviewsByProduct(productId);
+  if (reviews.length === 0) return { average: 0, count: 0 };
+  const avg = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
+  return { average: Math.round(avg * 10) / 10, count: reviews.length };
+}
+
+function hasUserReviewedProduct(userId: string, productId: string): boolean {
+  return getReviews().some(
+    (r) => r.userId === userId && r.productId === productId
+  );
+}
+
+function createReview(review: Omit<Review, 'reviewId' | 'createdAt'>): Review {
+  const newReview: Review = {
+    reviewId: `R${Date.now()}`,
+    ...review,
+    createdAt: new Date().toISOString(),
+  };
+  getReviews().unshift(newReview);
+  return newReview;
+}
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);

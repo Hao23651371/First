@@ -120,7 +120,7 @@ function getChartDateRange() {
   const from = new Date(to);
   from.setDate(from.getDate() - 6);
   const fmt = (d: Date) =>
-    `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+    `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
   return `${fmt(from)} – ${fmt(to)}`;
 }
 

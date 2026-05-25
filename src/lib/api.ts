@@ -1,6 +1,7 @@
 import type { Product } from '@/types';
 import { normalizeImageUrl } from '@/utils/normalizeImageUrl';
-import { getProducts } from '@/data/mockDb';
+import { connectDB } from '@/lib/mongodb';
+import { ProductModel } from '@/lib/models/Product';
 
 type FetchProductsResult = {
   products: Product[];
@@ -9,32 +10,18 @@ type FetchProductsResult = {
 
 export async function fetchProductsServer(): Promise<FetchProductsResult> {
   try {
-    const rows = getProducts()
-      .filter((product) => product.isActive)
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      )
-      .slice(0, 100)
-      .map((product) => ({
-        id: product.productId,
-        name: product.productName,
-        description: product.description,
-        price: product.price,
-        origin: product.origin,
-        weight: product.weight,
-        imageUrl: product.imageUrl,
-        status: product.status,
-        stock: product.stock,
-        discountPercent: product.discountPercent,
-      }));
+    await connectDB();
+    const rows = await ProductModel.find({ isActive: true })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .lean();
 
     const products: Product[] = rows.map((r) => {
       const status = String(r.status ?? '')
         .trim()
         .toLowerCase();
-      const productId = String(r.id ?? '').trim();
-      const rawName = String(r.name ?? 'Sản phẩm');
+      const productId = String(r.productId ?? '').trim();
+      const rawName = String(r.productName ?? 'Sản phẩm');
       const rawDescription = String(r.description ?? '');
 
       return {

@@ -44,6 +44,12 @@ const PAYMENT_METHODS = [
     icon: '💵',
   },
   {
+    id: 'vnpay',
+    label: 'VNPay',
+    description: 'ATM nội địa / QR / Ví điện tử – thanh toán ngay',
+    icon: '🏧',
+  },
+  {
     id: 'bank',
     label: 'Chuyển khoản ngân hàng',
     description: 'Xác nhận tự động sau khi chuyển',
@@ -302,25 +308,24 @@ export default function CheckoutPage() {
       const result = await response.json();
       const createdOrder = result.data;
 
+      const lastOrderData = {
+        id: createdOrder.id,
+        code: createdOrder.code,
+        fullName: values.fullName,
+        phone: values.phone,
+        email: values.email,
+        address: `${values.address}, ${values.ward}, ${values.district}, ${values.province}`,
+        items: createdOrder.items,
+        subtotal,
+        shipping: shippingFee,
+        total,
+        status: createdOrder.status,
+        paymentMethod: selectedPayment,
+        createdAt: createdOrder.createdAt,
+      };
+
       try {
-        sessionStorage.setItem(
-          'lastOrder',
-          JSON.stringify({
-            id: createdOrder.id,
-            code: createdOrder.code,
-            fullName: values.fullName,
-            phone: values.phone,
-            email: values.email,
-            address: `${values.address}, ${values.ward}, ${values.district}, ${values.province}`,
-            items: createdOrder.items,
-            subtotal,
-            shipping: shippingFee,
-            total,
-            status: createdOrder.status,
-            paymentMethod: selectedPayment,
-            createdAt: createdOrder.createdAt,
-          })
-        );
+        sessionStorage.setItem('lastOrder', JSON.stringify(lastOrderData));
       } catch {
         // ignore
       }
@@ -332,6 +337,32 @@ export default function CheckoutPage() {
         sessionStorage.removeItem('checkoutSingle');
       } catch {
         // ignore
+      }
+
+      // VNPay: redirect sang cổng thanh toán
+      if (selectedPayment === 'vnpay') {
+        const vnpRes = await fetch('/api/payment/vnpay/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            orderCode: createdOrder.code,
+            amount: total,
+          }),
+        });
+        if (vnpRes.ok) {
+          const vnpData = (await vnpRes.json()) as { paymentUrl?: string };
+          if (vnpData.paymentUrl) {
+            window.location.href = vnpData.paymentUrl;
+            return;
+          }
+        }
+        // Fallback nếu lỗi tạo URL VNPay
+        setError(
+          'Không thể kết nối VNPay. Vui lòng thử lại hoặc chọn phương thức khác.'
+        );
+        setIsLoading(false);
+        return;
       }
 
       router.push('/order-success');
@@ -768,8 +799,10 @@ export default function CheckoutPage() {
                       className="rounded-full bg-gradient-to-r from-green-700 to-emerald-600 px-7 py-3 text-sm font-semibold text-white shadow-md transition hover:from-green-800 hover:to-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isLoading
-                        ? 'Đang xử lý đơn hàng...'
-                        : 'Xác nhận đặt hàng'}
+                        ? 'Đang xử lý...'
+                        : selectedPayment === 'vnpay'
+                          ? 'Thanh toán qua VNPay →'
+                          : 'Xác nhận đặt hàng'}
                     </button>
                   </div>
                 </div>

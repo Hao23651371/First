@@ -3,17 +3,28 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { SiteShell } from '@/components/user/SiteShell';
 
 export default function OrderSuccessPage() {
   const [order, setOrder] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
+  const searchParams = useSearchParams();
+
+  const vnpayStatus = searchParams.get('vnpay'); // 'success' | 'failed' | null
+  const vnpayCode = searchParams.get('code');
+  const vnpayReason = searchParams.get('reason');
 
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem('lastOrder');
       if (raw) {
         const parsed = JSON.parse(raw);
+        // Nếu VNPay thành công, cập nhật status hiển thị
+        if (vnpayStatus === 'success') {
+          parsed.status = 'confirmed';
+          parsed.paymentStatus = 'paid';
+        }
         setOrder(parsed);
       }
     } catch (e) {
@@ -21,7 +32,7 @@ export default function OrderSuccessPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [vnpayStatus]);
 
   const getStatusBadge = (status: string) => {
     const statusMap: Record<
@@ -63,15 +74,43 @@ export default function OrderSuccessPage() {
     <SiteShell>
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="rounded-2xl border border-neutral-200 bg-white p-8 text-center">
-          <div className="mx-auto mb-4 h-20 w-20 rounded-full bg-emerald-100 text-3xl text-emerald-700 flex items-center justify-center">
-            ✓
-          </div>
-          <h1 className="text-2xl font-bold text-neutral-900">
-            Đặt hàng thành công!
-          </h1>
-          <p className="mt-2 text-neutral-600">
-            Cảm ơn bạn đã tin tưởng. Đơn hàng của bạn đang được chuẩn bị.
-          </p>
+          {vnpayStatus === 'failed' ? (
+            <>
+              <div className="mx-auto mb-4 h-20 w-20 rounded-full bg-red-100 text-3xl text-red-600 flex items-center justify-center">
+                ✕
+              </div>
+              <h1 className="text-2xl font-bold text-neutral-900">
+                Thanh toán VNPay thất bại
+              </h1>
+              <p className="mt-2 text-neutral-600">
+                {vnpayReason === 'invalid'
+                  ? 'Chữ ký không hợp lệ, vui lòng thử lại.'
+                  : 'Giao dịch bị hủy hoặc có lỗi xảy ra. Đơn hàng vẫn được tạo, bạn có thể thanh toán lại.'}
+              </p>
+              {vnpayCode && (
+                <p className="mt-1 text-sm text-neutral-500">
+                  Mã đơn hàng:{' '}
+                  <span className="font-semibold">{vnpayCode}</span>
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="mx-auto mb-4 h-20 w-20 rounded-full bg-emerald-100 text-3xl text-emerald-700 flex items-center justify-center">
+                ✓
+              </div>
+              <h1 className="text-2xl font-bold text-neutral-900">
+                {vnpayStatus === 'success'
+                  ? 'Thanh toán VNPay thành công!'
+                  : 'Đặt hàng thành công!'}
+              </h1>
+              <p className="mt-2 text-neutral-600">
+                {vnpayStatus === 'success'
+                  ? 'Giao dịch đã được xác nhận. Đơn hàng của bạn đang được xử lý.'
+                  : 'Cảm ơn bạn đã tin tưởng. Đơn hàng của bạn đang được chuẩn bị.'}
+              </p>
+            </>
+          )}
 
           {!loading && order && (
             <div className="mt-6 rounded-lg border border-neutral-100 bg-emerald-50 p-6 text-left text-sm text-neutral-800">

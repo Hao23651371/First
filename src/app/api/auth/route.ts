@@ -63,7 +63,7 @@ export async function POST(request: Request) {
 
     if (!userRow) {
       return NextResponse.json(
-        { message: 'Sai tai khoan hoac mat khau.' },
+        { message: 'Email không tồn tại trong hệ thống.', field: 'email' },
         { status: 401 }
       );
     }
@@ -91,7 +91,7 @@ export async function POST(request: Request) {
 
     if (!passwordValid) {
       return NextResponse.json(
-        { message: 'Sai tai khoan hoac mat khau.' },
+        { message: 'Mật khẩu không chính xác.', field: 'password' },
         { status: 401 }
       );
     }

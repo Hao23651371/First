@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AuthSplitLayout } from '@/components/auth/AuthSplitLayout';
@@ -12,7 +12,6 @@ export default function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [serverError, setServerError] = useState<string | null>(null);
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -28,7 +27,7 @@ export default function LoginForm() {
   }, [searchParams]);
 
   const handleSubmit = form.handleSubmit(async (values) => {
-    setServerError(null);
+    form.clearErrors();
 
     try {
       const response = await fetch('/api/auth', {
@@ -39,12 +38,16 @@ export default function LoginForm() {
 
       const payload = (await response.json()) as {
         message?: string;
+        field?: string;
         token?: string;
         user?: { id: string; name: string; role: 'user' | 'admin' };
       };
 
       if (!response.ok || !payload.token) {
-        setServerError(payload.message ?? 'Đăng nhập thất bại.');
+        const field = payload.field === 'email' ? 'email' : 'password';
+        form.setError(field, {
+          message: payload.message ?? 'Đăng nhập thất bại.',
+        });
         return;
       }
 
@@ -58,7 +61,9 @@ export default function LoginForm() {
         router.refresh();
       }
     } catch {
-      setServerError('Không thể kết nối đến máy chủ. Vui lòng thử lại.');
+      form.setError('password', {
+        message: 'Không thể kết nối đến máy chủ. Vui lòng thử lại.',
+      });
     }
   });
 
@@ -120,16 +125,6 @@ export default function LoginForm() {
               {registeredNotice}
             </p>
           )}
-
-          {serverError && (
-            <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-              {serverError}
-            </p>
-          )}
-
-          <p className="text-xs text-neutral-500">
-            Đăng nhập bằng email đã có trong database.
-          </p>
 
           <button
             type="submit"

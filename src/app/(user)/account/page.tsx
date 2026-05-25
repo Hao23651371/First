@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { SiteShell } from '@/components/user/SiteShell';
 import { useAuth } from '@/hooks/useAuth';
 import { logout } from '@/features/auth';
+import { AvatarUpload } from '@/components/AvatarUpload';
 
 type ProfileFormData = {
   name: string;
@@ -15,17 +16,6 @@ type ProfileFormData = {
   city: string;
   district: string;
   ward: string;
-};
-
-type PurchasedProduct = {
-  productId: string;
-  productName: string;
-  unitPrice: number;
-  quantity: number;
-  lineTotal: number;
-  image?: string | null;
-  orderCode: string;
-  orderDate: string;
 };
 
 // Order view used in this component
@@ -103,7 +93,7 @@ function EmptyRow({ message }: { message: string }) {
 
 export default function AccountPage() {
   const router = useRouter();
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading, refetchAuth } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState<ProfileFormData>({
     name: '',
@@ -116,8 +106,6 @@ export default function AccountPage() {
   });
   const [orders, setOrders] = useState<OrderView[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
-  const [purchasedProducts, setPurchasedProducts] = useState<PurchasedProduct[]>([]);
-  const [purchasedLoading, setPurchasedLoading] = useState(false);
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(
     null
   );
@@ -181,28 +169,18 @@ export default function AccountPage() {
     const fetchOrdersAndProducts = async () => {
       try {
         setOrdersLoading(true);
-        setPurchasedLoading(true);
-
-        // Fetch đơn hàng và sản phẩm đã mua song song
-        const [ordersRes, purchasedRes] = await Promise.all([
-          fetch('/api/orders', { cache: 'no-store', credentials: 'include' }),
-          fetch('/api/users/me/purchased-products', { cache: 'no-store', credentials: 'include' }),
-        ]);
-
+        const ordersRes = await fetch('/api/orders', {
+          cache: 'no-store',
+          credentials: 'include',
+        });
         if (ordersRes.ok) {
           const result = await ordersRes.json();
           setOrders((result.data || []) as OrderView[]);
-        }
-
-        if (purchasedRes.ok) {
-          const purchasedResult = await purchasedRes.json();
-          setPurchasedProducts((purchasedResult.data || []) as PurchasedProduct[]);
         }
       } catch (err) {
         console.error('Failed to fetch orders:', err);
       } finally {
         setOrdersLoading(false);
-        setPurchasedLoading(false);
       }
     };
 
@@ -277,18 +255,14 @@ export default function AccountPage() {
         )
       );
 
-      // Refetch đơn hàng và sản phẩm đã mua sau khi huỷ
-      const [ordersResponse, purchasedResponse] = await Promise.all([
-        fetch('/api/orders', { credentials: 'include', cache: 'no-store' }),
-        fetch('/api/users/me/purchased-products', { credentials: 'include', cache: 'no-store' }),
-      ]);
+      // Refetch đơn hàng sau khi huỷ
+      const ordersResponse = await fetch('/api/orders', {
+        credentials: 'include',
+        cache: 'no-store',
+      });
       if (ordersResponse.ok) {
         const result = await ordersResponse.json();
         setOrders((result.data || []) as OrderView[]);
-      }
-      if (purchasedResponse.ok) {
-        const purchasedResult = await purchasedResponse.json();
-        setPurchasedProducts((purchasedResult.data || []) as PurchasedProduct[]);
       }
     } catch (err: unknown) {
       console.error('Failed to cancel order:', err);
@@ -370,6 +344,22 @@ export default function AccountPage() {
         <div className="space-y-4">
           <Panel title="Thông tin cá nhân">
             <div className="space-y-4">
+              {/* Avatar */}
+              <div className="flex flex-col items-center gap-1 pb-2">
+                <AvatarUpload
+                  currentAvatar={user?.avatar}
+                  fallbackLetter={
+                    formData.name?.charAt(0) || user?.name?.charAt(0) || 'U'
+                  }
+                  apiEndpoint="/api/users/me/avatar"
+                  size="md"
+                  onSuccess={() => void refetchAuth()}
+                />
+                <p className="text-[10px] text-neutral-400">
+                  Bấm vào ảnh để đổi avatar
+                </p>
+              </div>
+
               <div className="space-y-1">
                 {profileFields.map((field) => (
                   <InfoRow
@@ -393,135 +383,90 @@ export default function AccountPage() {
             </div>
           </Panel>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Panel title="Sản phẩm đã mua">
-              <table className="w-full border-separate border-spacing-0">
-                <tbody>
-                  {purchasedLoading ? (
-                    <tr>
-                      <td colSpan={2} className="px-4 py-8 text-center text-sm font-medium text-neutral-500">
-                        <div className="flex items-center justify-center gap-2">
-                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-300 border-t-green-600" />
-                          Đang tải...
-                        </div>
-                      </td>
-                    </tr>
-                  ) : purchasedProducts.length > 0 ? (
-                    purchasedProducts.slice(0, 10).map((product, idx) => (
+          <Panel title="Lịch sử đơn hàng gần đây">
+            {cancelError && (
+              <div className="mb-4 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+                {cancelError}
+              </div>
+            )}
+            <table className="w-full border-separate border-spacing-0">
+              <tbody>
+                {ordersLoading ? (
+                  <tr>
+                    <td
+                      colSpan={3}
+                      className="px-4 py-8 text-center text-sm font-medium text-neutral-500"
+                    >
+                      <div className="flex items-center justify-center gap-2">
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-300 border-t-green-600"></div>
+                        Đang tải...
+                      </div>
+                    </td>
+                  </tr>
+                ) : orders.length > 0 ? (
+                  orders.slice(0, 10).map((order) => {
+                    const statusBadge = getStatusBadge(
+                      String(order.status ?? '')
+                    );
+                    const orderDate = order.createdAt
+                      ? new Date(order.createdAt).toLocaleDateString('vi-VN')
+                      : '';
+                    return (
                       <tr
-                        key={`${product.orderCode}-${product.productId}-${idx}`}
-                        className="border-b border-neutral-100 last:border-b-0 hover:bg-neutral-50 transition-colors"
+                        key={order.id}
+                        className="border-b border-neutral-100 last:border-b-0 align-top hover:bg-neutral-50"
                       >
-                        <td className="py-2.5 align-middle">
-                          <p className="truncate text-sm font-semibold text-neutral-900">
-                            {product.productName}
+                        <td className="py-3 pr-3 text-sm text-neutral-900">
+                          <p className="font-semibold">{order.code}</p>
+                          <p className="text-xs text-neutral-600">
+                            {orderDate}
                           </p>
-                          <p className="text-xs text-neutral-400">
-                            {product.orderCode}
-                            {product.orderDate
-                              ? ` · ${new Date(product.orderDate).toLocaleDateString('vi-VN')}`
-                              : ''}
+                          <p className="text-xs text-neutral-600 mt-1">
+                            {order.fullName} - {order.phone}
                           </p>
                         </td>
-                        <td className="py-2.5 pl-2 text-right align-middle whitespace-nowrap">
-                          <p className="text-sm font-semibold text-[#8a4b3a]">
-                            {product.lineTotal.toLocaleString('vi-VN')}đ
-                          </p>
+                        <td className="py-3 px-3">
+                          <div className="flex flex-col gap-1">
+                            <p className="font-semibold text-neutral-900">
+                              {order.total?.toLocaleString('vi-VN')}đ
+                            </p>
+                            <span
+                              className={`inline-block px-2 py-1 rounded text-xs font-semibold w-fit ${statusBadge.bg} ${statusBadge.text}`}
+                            >
+                              {statusBadge.label}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3 pl-3 text-right">
+                          {order.status === 'pending' ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCancelOrder(String(order.code ?? ''))
+                              }
+                              disabled={cancellingOrderId === order.code}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              {cancellingOrderId === order.code ? (
+                                <>
+                                  <div className="h-3 w-3 animate-spin rounded-full border-2 border-red-300 border-t-red-600"></div>
+                                  Đang hủy...
+                                </>
+                              ) : (
+                                'Hủy đơn'
+                              )}
+                            </button>
+                          ) : null}
                         </td>
                       </tr>
-                    ))
-                  ) : (
-                    <EmptyRow message="Chưa có sản phẩm nào đã giao" />
-                  )}
-                </tbody>
-              </table>
-            </Panel>
-
-            <Panel title="Lịch sử đơn hàng gần đây">
-              {cancelError && (
-                <div className="mb-4 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
-                  {cancelError}
-                </div>
-              )}
-              <table className="w-full border-separate border-spacing-0">
-                <tbody>
-                  {ordersLoading ? (
-                    <tr>
-                      <td
-                        colSpan={3}
-                        className="px-4 py-8 text-center text-sm font-medium text-neutral-500"
-                      >
-                        <div className="flex items-center justify-center gap-2">
-                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-300 border-t-green-600"></div>
-                          Đang tải...
-                        </div>
-                      </td>
-                    </tr>
-                  ) : orders.length > 0 ? (
-                    orders.slice(0, 10).map((order) => {
-                      const statusBadge = getStatusBadge(
-                        String(order.status ?? '')
-                      );
-                      const orderDate = order.createdAt
-                        ? new Date(order.createdAt).toLocaleDateString('vi-VN')
-                        : '';
-                      return (
-                        <tr
-                          key={order.id}
-                          className="border-b border-neutral-100 last:border-b-0 align-top hover:bg-neutral-50"
-                        >
-                          <td className="py-3 pr-3 text-sm text-neutral-900">
-                            <p className="font-semibold">{order.code}</p>
-                            <p className="text-xs text-neutral-600">
-                              {orderDate}
-                            </p>
-                            <p className="text-xs text-neutral-600 mt-1">
-                              {order.fullName} - {order.phone}
-                            </p>
-                          </td>
-                          <td className="py-3 px-3">
-                            <div className="flex flex-col gap-1">
-                              <p className="font-semibold text-neutral-900">
-                                {order.total?.toLocaleString('vi-VN')}đ
-                              </p>
-                              <span
-                                className={`inline-block px-2 py-1 rounded text-xs font-semibold w-fit ${statusBadge.bg} ${statusBadge.text}`}
-                              >
-                                {statusBadge.label}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="py-3 pl-3 text-right">
-                            {order.status === 'pending' ? (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleCancelOrder(String(order.code ?? ''))
-                                }
-                                disabled={cancellingOrderId === order.code}
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                              >
-                                {cancellingOrderId === order.code ? (
-                                  <>
-                                    <div className="h-3 w-3 animate-spin rounded-full border-2 border-red-300 border-t-red-600"></div>
-                                    Đang hủy...
-                                  </>
-                                ) : (
-                                  'Hủy đơn'
-                                )}
-                              </button>
-                            ) : null}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  ) : (
-                    <EmptyRow message="Không có đơn hàng" />
-                  )}
-                </tbody>
-              </table>
-            </Panel>
-          </div>
+                    );
+                  })
+                ) : (
+                  <EmptyRow message="Không có đơn hàng" />
+                )}
+              </tbody>
+            </table>
+          </Panel>
 
           <button
             type="button"

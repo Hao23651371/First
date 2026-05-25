@@ -25,9 +25,11 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.96.0",
+    "@google/generative-ai": "^0.24.1",
     "@hookform/resolvers": "^5.2.2",
     "@tanstack/react-query": "^5.100.9",
     "bcryptjs": "^3.0.3",
+    "mongoose": "^9.6.2",
     "next": "16.2.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",
